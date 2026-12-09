@@ -74,6 +74,29 @@ export interface ResumeContent {
 }
 
 /**
+ * v3 ticket 02: merged Experience document data. Additive migration — the
+ * existing resume fields keep their names and the certifications list keeps
+ * its shape, grouped under `experience`. `content.resume` /
+ * `content.certifications` remain as aliases referencing these same arrays.
+ */
+export interface ExperienceContent extends ResumeContent {
+  certifications: Certification[];
+}
+
+export interface ExperienceCopy {
+  downloadPdf: string;
+  summaryHeading: string;
+  experienceHeading: string;
+  educationHeading: string;
+  skillsHeading: string;
+  certificationsHeading: string;
+  certificationsEmptyState: string;
+  earnedLabel: string;
+  verifyLink: string;
+  verifyAriaLabel: string;
+}
+
+/**
  * Visible UI copy for every window/shell component (additive, code-review #2):
  * components render these strings instead of hard-coding sentences/labels.
  * `{placeholder}` tokens are substituted at render time.
@@ -102,6 +125,7 @@ export interface UiCopy {
     educationHeading: string;
     skillsHeading: string;
   };
+  experience: ExperienceCopy;
   feeds: {
     backToAllPosts: string;
     postDetailLabel: string;
@@ -192,11 +216,103 @@ export interface PortfolioContent {
   certifications: Certification[];
   feedPosts: FeedPost[];
   resume: ResumeContent;
+  /** Merged Resume + Certifications document (v3-02); aliases above reference the same data. */
+  experience: ExperienceContent;
   /** Optional form-service endpoint (e.g. Formspree). Empty = mailto fallback. */
   contactFormEndpoint: string;
   /** All visible component copy (single source; see UiCopy). */
   copy: UiCopy;
 }
+
+// Shared data literals (v3-02 additive migration): `resume`/`certifications`
+// and the merged `experience` group reference these same objects.
+const certificationsData: Certification[] = [
+    {
+      id: 'cert-aws-cloud-practitioner',
+      title: 'AWS Certified Cloud Practitioner',
+      issuer: 'Amazon Web Services',
+      date: '2024-03-14',
+      credentialUrl: 'https://example.com/credentials/aws-cloud-practitioner',
+    },
+    {
+      id: 'cert-meta-frontend',
+      title: 'Meta Front-End Developer Professional Certificate',
+      issuer: 'Meta',
+      date: '2023-09-22',
+      credentialUrl: 'https://example.com/credentials/meta-frontend',
+    },
+    {
+      id: 'cert-google-ux',
+      title: 'Google UX Design Professional Certificate',
+      issuer: 'Google',
+      date: '2022-11-05',
+      // No credentialUrl: the card renders without a verify link (graceful omission).
+    },
+  ];
+const resumeData: ResumeContent = {
+    summary:
+      'Software engineer with six years of experience building interactive web products, design systems, and developer tooling — from playful browser experiences to realtime collaboration surfaces.',
+    experience: [
+      {
+        id: 'exp-senior-software-engineer',
+        role: 'Senior Software Engineer',
+        organization: 'Example Studio',
+        period: '2023 — Present',
+        location: 'Remote',
+        highlights: [
+          'Led the front-end build of a macOS-style portfolio shell with draggable glass windows and a magnifying dock.',
+          'Cut median page interaction latency by wiring code-splitting and virtualised lists into the design system.',
+        ],
+      },
+      {
+        id: 'exp-frontend-developer',
+        role: 'Frontend Developer',
+        organization: 'Example Labs',
+        period: '2020 — 2023',
+        location: 'Bangkok, Thailand',
+        highlights: [
+          'Shipped a realtime kanban board with offline-first sync and keyboard-first navigation.',
+          'Built accessible component primitives (focus rings, reduced-motion support) adopted across three products.',
+        ],
+      },
+    ],
+    education: [
+      {
+        id: 'edu-bsc-computer-science',
+        institution: 'Example University',
+        qualification: 'B.Sc. Computer Science',
+        period: '2016 — 2020',
+        details: 'First-class honours; thesis on playful interaction patterns in web interfaces.',
+      },
+    ],
+  };
+const experienceData: ExperienceContent = { ...resumeData, certifications: certificationsData };
+
+const certificationsCopy = {
+      emptyState: 'No certifications yet. Add an entry to the content module and a card appears here.',
+      earnedLabel: 'Earned',
+      verifyLink: 'Verify credential',
+      verifyAriaLabel: 'Verify {title} credential',
+    };
+const resumeCopy = {
+      downloadPdf: 'Download PDF',
+      summaryHeading: 'Summary',
+      experienceHeading: 'Experience',
+      educationHeading: 'Education',
+      skillsHeading: 'Skills',
+    };
+const experienceCopy: ExperienceCopy = {
+  downloadPdf: resumeCopy.downloadPdf,
+  summaryHeading: resumeCopy.summaryHeading,
+  experienceHeading: resumeCopy.experienceHeading,
+  educationHeading: resumeCopy.educationHeading,
+  skillsHeading: resumeCopy.skillsHeading,
+  certificationsHeading: 'Certifications',
+  certificationsEmptyState: certificationsCopy.emptyState,
+  earnedLabel: certificationsCopy.earnedLabel,
+  verifyLink: certificationsCopy.verifyLink,
+  verifyAriaLabel: certificationsCopy.verifyAriaLabel,
+};
 
 /**
  * Single typed content source. Swap values / asset files at the fixed paths
@@ -263,29 +379,7 @@ export const content: PortfolioContent = {
       liveUrl: 'https://example.com/a11y-audit-toolkit',
     },
   ],
-  certifications: [
-    {
-      id: 'cert-aws-cloud-practitioner',
-      title: 'AWS Certified Cloud Practitioner',
-      issuer: 'Amazon Web Services',
-      date: '2024-03-14',
-      credentialUrl: 'https://example.com/credentials/aws-cloud-practitioner',
-    },
-    {
-      id: 'cert-meta-frontend',
-      title: 'Meta Front-End Developer Professional Certificate',
-      issuer: 'Meta',
-      date: '2023-09-22',
-      credentialUrl: 'https://example.com/credentials/meta-frontend',
-    },
-    {
-      id: 'cert-google-ux',
-      title: 'Google UX Design Professional Certificate',
-      issuer: 'Google',
-      date: '2022-11-05',
-      // No credentialUrl: the card renders without a verify link (graceful omission).
-    },
-  ],
+  certifications: certificationsData,
   feedPosts: [
     {
       id: 'feed-workspace-refresh',
@@ -306,43 +400,8 @@ export const content: PortfolioContent = {
       date: '2025-07-27',
     },
   ],
-  resume: {
-    summary:
-      'Software engineer with six years of experience building interactive web products, design systems, and developer tooling — from playful browser experiences to realtime collaboration surfaces.',
-    experience: [
-      {
-        id: 'exp-senior-software-engineer',
-        role: 'Senior Software Engineer',
-        organization: 'Example Studio',
-        period: '2023 — Present',
-        location: 'Remote',
-        highlights: [
-          'Led the front-end build of a macOS-style portfolio shell with draggable glass windows and a magnifying dock.',
-          'Cut median page interaction latency by wiring code-splitting and virtualised lists into the design system.',
-        ],
-      },
-      {
-        id: 'exp-frontend-developer',
-        role: 'Frontend Developer',
-        organization: 'Example Labs',
-        period: '2020 — 2023',
-        location: 'Bangkok, Thailand',
-        highlights: [
-          'Shipped a realtime kanban board with offline-first sync and keyboard-first navigation.',
-          'Built accessible component primitives (focus rings, reduced-motion support) adopted across three products.',
-        ],
-      },
-    ],
-    education: [
-      {
-        id: 'edu-bsc-computer-science',
-        institution: 'Example University',
-        qualification: 'B.Sc. Computer Science',
-        period: '2016 — 2020',
-        details: 'First-class honours; thesis on playful interaction patterns in web interfaces.',
-      },
-    ],
-  },
+  resume: resumeData,
+  experience: experienceData,
   contactFormEndpoint: '',
   copy: {
     aboutMe: {
@@ -359,19 +418,9 @@ export const content: PortfolioContent = {
       githubAriaLabel: 'GitHub repository for {title}',
       liveDemoAriaLabel: 'Live demo for {title}',
     },
-    certifications: {
-      emptyState: 'No certifications yet. Add an entry to the content module and a card appears here.',
-      earnedLabel: 'Earned',
-      verifyLink: 'Verify credential',
-      verifyAriaLabel: 'Verify {title} credential',
-    },
-    resume: {
-      downloadPdf: 'Download PDF',
-      summaryHeading: 'Summary',
-      experienceHeading: 'Experience',
-      educationHeading: 'Education',
-      skillsHeading: 'Skills',
-    },
+    certifications: certificationsCopy,
+    resume: resumeCopy,
+    experience: experienceCopy,
     feeds: {
       backToAllPosts: '← Back to all posts',
       postDetailLabel: 'Post detail',
@@ -415,6 +464,7 @@ export const content: PortfolioContent = {
         '  about                about {name}',
         '  open <app>           open an app window',
         '  close <app>          close an app window',
+        '  open resume|certifications   aliases for experience',
         '  ls                   list fake files and apps',
         '  cat about|skills|readme   print a file',
         '  projects             list projects',

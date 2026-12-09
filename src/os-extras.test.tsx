@@ -62,8 +62,8 @@ describe('logo menu & About dialog (public UI seam)', () => {
     expect(within(dialog).getByText(new RegExp(content.identity.role))).toBeInTheDocument();
     expect(within(dialog).getByText(new RegExp(content.version.replace(/\./g, '\\.')))).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /about this portfolio/i })).not.toBeInTheDocument();
-    // Modal dialog, not a registry app: no extra dock/desktop entry beyond the seven apps.
-    expect(APPS).toHaveLength(7);
+    // Modal dialog, not a registry app: no extra dock/desktop entry beyond the six apps (v3-02 merge).
+    expect(APPS).toHaveLength(6);
     expect(APPS.some((a) => /about this portfolio/i.test(a.title))).toBe(false);
   });
 
@@ -182,8 +182,10 @@ describe('Spotlight search (public UI seam)', () => {
     await renderApp();
     openSpotlight();
     const input = searchInput();
-    fireEvent.change(input, { target: { value: 'CERT' } });
-    expect(screen.getByRole('option', { name: /certifications/i })).toBeInTheDocument();
+    // v3-02: searching the old Certifications name superseded — Experience matches 'exp'.
+    fireEvent.change(input, { target: { value: 'EXP' } });
+    expect(screen.getByRole('option', { name: /experience/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /certifications/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /^projects$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /about me/i })).not.toBeInTheDocument();
   });
@@ -231,19 +233,20 @@ describe('Spotlight search (public UI seam)', () => {
   it('clicking a result opens that app and closes search', async () => {
     await renderApp();
     openSpotlight();
-    fireEvent.change(searchInput(), { target: { value: 'resume' } });
-    fireEvent.click(screen.getByRole('option', { name: /resume/i }));
-    expect(await screen.findByRole('dialog', { name: /resume/i })).toBeInTheDocument();
+    // v3-02: 'resume' app superseded by Experience in Spotlight.
+    fireEvent.change(searchInput(), { target: { value: 'experience' } });
+    fireEvent.click(screen.getByRole('option', { name: /experience/i }));
+    expect(await screen.findByRole('dialog', { name: /experience/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /spotlight/i })).not.toBeInTheDocument();
   });
 
   it('Esc closes Spotlight without opening anything', async () => {
     await renderApp();
     openSpotlight();
-    fireEvent.change(searchInput(), { target: { value: 'cert' } });
+    fireEvent.change(searchInput(), { target: { value: 'exp' } });
     fireEvent.keyDown(searchInput(), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /spotlight/i })).not.toBeInTheDocument());
-    expect(screen.queryByRole('dialog', { name: /certifications/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /experience/i })).not.toBeInTheDocument();
   });
 
   it('shows a no-results state and Enter is a no-op there', async () => {

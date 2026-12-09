@@ -107,14 +107,14 @@ describe('keyboard-only smoke pass (desktop)', () => {
     fireEvent.click(themeToggle);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
-    // Spotlight by keyboard: Ctrl+K, type, arrow, Enter opens Certifications.
+    // Spotlight by keyboard: Ctrl+K, type, arrow, Enter opens Experience (v3-02, supersedes Certifications).
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     const input = await screen.findByRole('combobox', { name: /search/i });
     expect(document.activeElement).toBe(input);
-    fireEvent.change(input, { target: { value: 'cert' } });
+    fireEvent.change(input, { target: { value: 'exp' } });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await screen.findByRole('dialog', { name: /certifications/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /experience/i })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /spotlight/i })).not.toBeInTheDocument());
   });
 
