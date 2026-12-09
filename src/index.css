@@ -100,6 +100,16 @@ body {
   .dark .glass-window { background: #26262e; }
 }
 
+/* Dock launch bounce (v2 ticket 01): inline animation name set by Dock
+   only when motion is enabled; keyframes alone never trigger it. */
+@keyframes dockLaunchBounce {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-14px); }
+  60% { transform: translateY(0); }
+  80% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
 /* Pulsing power glyph on the off screen (v2 ticket 02). The reduced-motion
    and low-power global rules below/above flatten this to a static glyph. */
 @keyframes power-pulse {

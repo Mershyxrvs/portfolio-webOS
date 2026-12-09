@@ -1,0 +1,270 @@
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import App from './App';
+
+/**
+ * v2 ticket 01 — motion system, exercised through the public UI seam:
+ * pointer drags on a titlebar, dock mouse movement, and icon/dock clicks.
+ * Assertions read the rendered element's inline `transform`/`animation`
+ * style (behavior), never class names.
+ */
+
+function mockMatchMedia(opts: { reducedMotion?: boolean; mobile?: boolean } = {}) {
+  const { reducedMotion = false, mobile = false } = opts;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: mobile ? 375 : 1280 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 800 });
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes('prefers-color-scheme: dark')
+        ? false
+        : query.includes('prefers-reduced-motion')
+          ? reducedMotion
+          : query.includes('max-width')
+            ? mobile
+            : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+// Fake layout: desktop icons stacked at left, dock icons along the bottom,
+// so origin/genie measurement has real rects to read in jsdom.
+function mockRects() {
+  const orig = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    const desktop = this.closest?.('[data-desktop-app]');
+    if (desktop) {
+      const i = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact'].indexOf(desktop.getAttribute('data-desktop-app') ?? '');
+      return { x: 20, y: 60 + i * 90, width: 48, height: 48, left: 20, top: 60 + i * 90, right: 68, bottom: 108 + i * 90, toJSON: () => ({}) } as DOMRect;
+    }
+    const dock = this.closest?.('[data-dock-app]');
+    if (dock) {
+      const i = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact'].indexOf(dock.getAttribute('data-dock-app') ?? '');
+      const left = 400 + i * 56;
+      return { x: left, y: 720, width: 48, height: 48, left, top: 720, right: left + 48, bottom: 768, toJSON: () => ({}) } as DOMRect;
+    }
+    return orig.call(this);
+  };
+  return () => { HTMLElement.prototype.getBoundingClientRect = orig; };
+}
+
+let restoreRects: () => void = () => {};
+
+function parseTransform(el: HTMLElement) {
+  const t = el.style.transform || '';
+  const num = (re: RegExp) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  return {
+    raw: t,
+    skewX: num(/skewX\((-?[\d.]+)deg\)/),
+    scaleX: num(/scaleX\(([\d.]+)\)/),
+    scale: num(/(?:^|\s)scale\(([\d.]+)\)/),
+    translateX: num(/translateX\((-?[\d.]+)px\)/) ?? num(/translate\((-?[\d.]+)px/),
+    translateY: num(/translateY\((-?[\d.]+)px\)/) ?? num(/translate\([\d.]+px,\s*(-?[\d.]+)px\)/),
+  };
+}
+
+async function renderDesktop(opts: { reducedMotion?: boolean; lowPower?: boolean } = {}) {
+  mockMatchMedia({ reducedMotion: opts.reducedMotion ?? false });
+  restoreRects = mockRects();
+  if (opts.lowPower) {
+    Object.defineProperty(window.navigator, 'hardwareConcurrency', { configurable: true, value: 1 });
+  }
+  const utils = render(<App />);
+  const splash = screen.queryByTestId('boot-splash');
+  if (splash) fireEvent.click(splash);
+  return utils;
+}
+
+function dialog(title: RegExp) {
+  return screen.getByRole('dialog', { name: title });
+}
+
+// jsdom has no PointerEvent constructor and TL's pointer events drop
+// clientX, so dispatch MouseEvent instances named pointerdown/move/up
+// (React keys off the event type; real browsers send real PointerEvents).
+function pointer(el: HTMLElement, type: 'pointerdown' | 'pointermove' | 'pointerup', x: number, y: number) {
+  fireEvent(el, new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+}
+
+afterEach(() => { cleanup(); restoreRects(); delete (window.navigator as any).hardwareConcurrency; document.documentElement.removeAttribute('data-low-power'); });
+beforeEach(() => { localStorage.clear(); document.documentElement.className = ''; mockMatchMedia(); });
+
+describe('jello drag wobble', () => {
+  it('applies velocity skew/scale during a fast drag and settles after release', async () => {
+    await renderDesktop();
+    const win = await screen.findByRole('dialog', { name: /about me/i });
+    const titlebar = win.querySelector('div') as HTMLElement;
+    pointer(titlebar, 'pointerdown', 600, 200);
+    pointer(titlebar, 'pointermove', 700, 205);
+    pointer(titlebar, 'pointermove', 830, 210);
+    await waitFor(() => {
+      const p = parseTransform(dialog(/about me/i));
+      const wobbled = (p.skewX !== null && Math.abs(p.skewX) > 0.5) || (p.scaleX !== null && Math.abs(p.scaleX - 1) > 0.005);
+      expect(wobbled, `expected wobble in transform: ${p.raw}`).toBe(true);
+    }, { timeout: 1500 });
+    pointer(titlebar, 'pointerup', 830, 210);
+    await waitFor(() => {
+      const p = parseTransform(dialog(/about me/i));
+      const settled = (p.skewX === null || Math.abs(p.skewX) < 0.5) && (p.scaleX === null || Math.abs(p.scaleX - 1) < 0.02);
+      expect(settled, `expected settled transform, got: ${p.raw}`).toBe(true);
+    }, { timeout: 2500 });
+  });
+
+  it('does not wobble on a stationary hold', async () => {
+    await renderDesktop();
+    const win = await screen.findByRole('dialog', { name: /about me/i });
+    const titlebar = win.querySelector('div') as HTMLElement;
+    pointer(titlebar, 'pointerdown', 600, 200);
+    pointer(titlebar, 'pointermove', 601, 200);
+    pointer(titlebar, 'pointermove', 601, 200);
+    const p = parseTransform(dialog(/about me/i));
+    expect(p.skewX === null || Math.abs(p.skewX) < 0.5, `stationary transform: ${p.raw}`).toBe(true);
+    expect(p.scaleX === null || Math.abs(p.scaleX - 1) < 0.02).toBe(true);
+    pointer(titlebar, 'pointerup', 601, 200);
+  });
+
+  it('no wobble under reduced motion', async () => {
+    await renderDesktop({ reducedMotion: true });
+    const win = await screen.findByRole('dialog', { name: /about me/i });
+    const titlebar = win.querySelector('div') as HTMLElement;
+    pointer(titlebar, 'pointerdown', 600, 200);
+    pointer(titlebar, 'pointermove', 760, 210);
+    const p = parseTransform(dialog(/about me/i));
+    expect(p.skewX === null || Math.abs(p.skewX) < 0.5, `reduced transform: ${p.raw}`).toBe(true);
+    pointer(titlebar, 'pointerup', 760, 210);
+  });
+
+  it('no wobble under low power', async () => {
+    await renderDesktop({ lowPower: true });
+    const win = await screen.findByRole('dialog', { name: /about me/i });
+    const titlebar = win.querySelector('div') as HTMLElement;
+    pointer(titlebar, 'pointerdown', 600, 200);
+    pointer(titlebar, 'pointermove', 760, 210);
+    const p = parseTransform(dialog(/about me/i));
+    expect(p.skewX === null || Math.abs(p.skewX) < 0.5, `low-power transform: ${p.raw}`).toBe(true);
+    pointer(titlebar, 'pointerup', 760, 210);
+  });
+});
+
+describe('origin-aware open/close + genie-lite minimize/restore', () => {
+  it('opens from its desktop icon (initial transform offset toward the icon)', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    const win = await screen.findByRole('dialog', { name: /projects/i });
+    const p = parseTransform(win);
+    // Desktop icon center (44, ~174+90=… projects index1 => y 150+24=174); window center ~(640,400): far up-left.
+    expect(p.translateX, p.raw).not.toBeNull();
+    expect(p.translateX!).toBeLessThan(-300);
+    expect(p.translateY!).toBeLessThan(-100);
+    expect(p.scale).not.toBeNull();
+    expect(p.scale!).toBeLessThan(0.5);
+  });
+
+  it('minimizes toward its dock icon, then restores from the dock', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
+    // Dock icon center ~(480,744): window must travel down (positive Y) and shrink.
+    await waitFor(() => {
+      const p = parseTransform(dialog(/projects/i));
+      const traveling = p.translateY !== null && p.translateY > 150 && p.scale !== null && p.scale < 0.6;
+      expect(traveling, `expected genie travel in transform: ${p.raw}`).toBe(true);
+    }, { timeout: 1500 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    const restored = await screen.findByRole('dialog', { name: /projects/i });
+    const rp = parseTransform(restored);
+    expect(rp.translateY, rp.raw).not.toBeNull();
+    expect(rp.translateY!).toBeGreaterThan(150);
+  });
+
+  it('close animates back toward its desktop icon before unmounting', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    const p = parseTransform(dialog(/projects/i));
+    expect(p.translateX, p.raw).not.toBeNull();
+    expect(p.translateX!).toBeLessThan(-200);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+  });
+
+  it('open/minimize transforms are absent (instant end-state) under reduced motion', async () => {
+    await renderDesktop({ reducedMotion: true });
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    const win = await screen.findByRole('dialog', { name: /projects/i });
+    const p = parseTransform(win);
+    expect(p.scale === null || p.scale >= 0.99, p.raw).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 1000 });
+  });
+});
+
+describe('continuous dock magnification', () => {
+  function dockScale(title: string) {
+    const btn = screen.getByRole('button', { name: new RegExp(`${title}.*dock`, 'i') });
+    const m = (btn.style.transform || '').match(/scale\(([\d.]+)\)/);
+    return m ? Number(m[1]) : null;
+  }
+
+  it('scales multiple neighbours smoothly by cursor distance and settles on leave', async () => {
+    await renderDesktop();
+    const dock = screen.getByRole('navigation', { name: /dock/i });
+    // Projects dock center = 400 + 1*56 + 24 = 480 (mocked rects).
+    fireEvent.mouseMove(dock, { clientX: 480 });
+    expect(dockScale('Projects')).toBeCloseTo(1.28, 2);
+    const about = dockScale('About Me')!;
+    const feeds = dockScale('Feeds')!;
+    expect(about).toBeGreaterThan(1.05);
+    expect(about).toBeLessThan(1.28);
+    expect(feeds).toBeGreaterThan(1.05);
+    expect(feeds).toBeLessThan(1.28);
+    expect(dockScale('Resume')).toBe(1);
+    // Halfway between Projects and Feeds: both neighbours equal & mid-scale.
+    fireEvent.mouseMove(dock, { clientX: 508 });
+    expect(dockScale('Projects')).toBeCloseTo(dockScale('Feeds')!, 2);
+    expect(dockScale('Projects')!).toBeGreaterThan(1.05);
+    expect(dockScale('Projects')!).toBeLessThan(1.28);
+    fireEvent.mouseLeave(dock);
+    expect(dockScale('Projects')).toBe(1);
+  });
+
+  it('no magnification under reduced motion or low power', async () => {
+    await renderDesktop({ reducedMotion: true });
+    const dock = screen.getByRole('navigation', { name: /dock/i });
+    fireEvent.mouseMove(dock, { clientX: 480 });
+    expect(dockScale('Projects')).toBe(1);
+    cleanup();
+    await renderDesktop({ lowPower: true });
+    const dock2 = screen.getByRole('navigation', { name: /dock/i });
+    fireEvent.mouseMove(dock2, { clientX: 480 });
+    expect(dockScale('Projects')).toBe(1);
+  });
+});
+
+describe('dock launch bounce', () => {
+  it('bounces the dock icon when an app is opened from the dock', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    const btn = screen.getByRole('button', { name: /projects.*dock/i });
+    const bouncing = btn.querySelector<HTMLElement>('[data-launch-bounce]');
+    expect(bouncing, 'expected a bouncing dock icon element').not.toBeNull();
+    expect(bouncing!.style.animation).toContain('dockLaunchBounce');
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+  });
+
+  it('no launch bounce under reduced motion', async () => {
+    await renderDesktop({ reducedMotion: true });
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    const btn = screen.getByRole('button', { name: /projects.*dock/i });
+    const bouncing = btn.querySelector<HTMLElement>('[data-launch-bounce]');
+    expect(bouncing?.style.animation ?? '').not.toContain('dockLaunchBounce');
+  });
+});

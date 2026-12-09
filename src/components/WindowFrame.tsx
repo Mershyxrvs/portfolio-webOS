@@ -1,11 +1,19 @@
-import { useRef, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { animate as animateValue, motion, useMotionValue, type AnimationPlaybackControls } from 'framer-motion';
 import type { AppEntry } from '../apps/registry';
 import {
   clampWindowPosition,
   MENU_BAR_HEIGHT,
   type WindowState,
 } from '../os/windowManager';
+import {
+  elementCenterBySelector,
+  jelloForVelocity,
+  originTransformFor,
+  useMotionDisabled,
+  type OriginTransform,
+  type Point,
+} from '../os/motion';
 
 interface Props {
   app: AppEntry;
@@ -16,27 +24,57 @@ interface Props {
   onToggleMaximize: () => void;
   onFocus: () => void;
   onMove: (x: number, y: number, viewport: { width: number; height: number }) => void;
+  /** Center (viewport px) of the icon this window was launched from, if measured. */
+  originPoint?: Point | null;
   children: ReactNode;
 }
 
 const lightBtn =
   'h-3.5 w-3.5 rounded-full ring-1 ring-black/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
-export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, children }: Props) {
-  const reduced = useReducedMotion();
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+/** How long the genie/close travel runs before the real state change unmounts. */
+const TRAVEL_MS = 420;
+
+export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, children }: Props) {
+  const motionDisabled = useMotionDisabled();
+  const dragRef = useRef<{
+    startX: number; startY: number; origX: number; origY: number;
+    lastX: number; lastY: number; lastT: number; vx: number; vy: number;
+  } | null>(null);
+  const travelTimer = useRef<number | undefined>(undefined);
+  const [travel, setTravel] = useState<{ kind: 'minimize' | 'close'; transform: OriginTransform } | null>(null);
+
+  // Jello: motion values set directly from drag velocity while dragging;
+  // on release an under-damped spring animates them back to identity, so
+  // the settle overshoots subtly before coming to rest.
+  const skewX = useMotionValue(0);
+  const scaleX = useMotionValue(1);
+  const scaleY = useMotionValue(1);
+  const skewTarget = skewX;
+  const scaleXTarget = scaleX;
+  const scaleYTarget = scaleY;
+  const jelloControls = useRef<AnimationPlaybackControls[]>([]);
+
+  function setJello(vx: number, vy: number) {
+    const j = jelloForVelocity(vx, vy, !motionDisabled && !win.maximized);
+    skewTarget.set(j.skewX);
+    scaleXTarget.set(j.scaleX);
+    scaleYTarget.set(j.scaleY);
+  }
 
   function onTitlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (win.maximized) return;
     if ((e.target as HTMLElement).closest('button')) return;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: win.geometry.x, origY: win.geometry.y };
+    jelloControls.current.forEach((c) => c.stop());
+    dragRef.current = {
+      startX: e.clientX, startY: e.clientY, origX: win.geometry.x, origY: win.geometry.y,
+      lastX: e.clientX, lastY: e.clientY, lastT: e.timeStamp || Date.now(), vx: 0, vy: 0,
+    };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   }
   function onTitlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const d = dragRef.current;
     if (!d || win.maximized) return;
-    // Clamp with the viewport at drag time so the titlebar (and a usable
-    // slice of the window) can never be dragged off-screen.
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const pos = clampWindowPosition(
       win.geometry,
@@ -45,34 +83,93 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       viewport,
     );
     onMove(pos.x, pos.y, viewport);
+    // Smoothed pointer velocity (px/s) feeds the jello springs.
+    const now = e.timeStamp || Date.now();
+    const dt = Math.max(8, now - d.lastT) / 1000;
+    const instVx = (e.clientX - d.lastX) / dt;
+    const instVy = (e.clientY - d.lastY) / dt;
+    d.vx = d.vx * 0.35 + instVx * 0.65;
+    d.vy = d.vy * 0.35 + instVy * 0.65;
+    d.lastX = e.clientX; d.lastY = e.clientY; d.lastT = now;
+    setJello(d.vx, d.vy);
   }
   function endDrag() {
     dragRef.current = null;
+    // Release: under-damped springs return to identity with subtle overshoot.
+    if (motionDisabled) {
+      skewTarget.set(0);
+      scaleXTarget.set(1);
+      scaleYTarget.set(1);
+      return;
+    }
+    jelloControls.current.forEach((c) => c.stop());
+    jelloControls.current = [
+      animateValue(skewX, 0, { type: 'spring', stiffness: 340, damping: 11, mass: 0.7 }),
+      animateValue(scaleX, 1, { type: 'spring', stiffness: 280, damping: 11, mass: 0.7 }),
+      animateValue(scaleY, 1, { type: 'spring', stiffness: 280, damping: 11, mass: 0.7 }),
+    ];
   }
 
-  // Maximized fills the viewport below the menu bar (full width, down to the
-  // viewport bottom); the floating dock may overlay it.
+  // Window rect at committed geometry (maximized fills below the menu bar).
+  const rect = win.maximized
+    ? { x: 0, y: MENU_BAR_HEIGHT, width: typeof window !== 'undefined' ? window.innerWidth : win.geometry.width, height: typeof window !== 'undefined' ? window.innerHeight - MENU_BAR_HEIGHT : win.geometry.height }
+    : win.geometry;
+
+  const openOrigin = !motionDisabled ? originTransformFor(rect, originPoint ?? null) : null;
+
   const style = win.maximized
     ? { left: 0, top: MENU_BAR_HEIGHT, width: '100%', height: `calc(100% - ${MENU_BAR_HEIGHT}px)`, zIndex: win.zIndex }
     : { left: win.geometry.x, top: win.geometry.y, width: win.geometry.width, height: win.geometry.height, zIndex: win.zIndex };
 
-  const spring = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 30 };
+  const spring = motionDisabled
+    ? { duration: 0 }
+    : { type: 'spring' as const, stiffness: 320, damping: 24 };
 
   // Keyboard activation (click detail 0) of Close/Minimize unmounts this
   // window; without this, focus would drop to <body>. Land it on the app's
   // persistent dock button instead, so Enter restores/reopens right away.
-  // Mouse clicks (detail >= 1) keep their existing focus behaviour.
   function focusDockButton() {
     document.querySelector<HTMLElement>(`[data-dock-app="${app.id}"]`)?.focus();
   }
+
+  /** Start a travel (genie-lite minimize / close-into-icon), then commit. */
+  function travelTo(point: Point | null, kind: 'minimize' | 'close', commit: () => void) {
+    if (motionDisabled) { commit(); return; }
+    const t = originTransformFor(rect, point);
+    if (!t) { commit(); return; } // unmeasured target: plain fallback, no travel
+    setTravel({ kind, transform: t });
+    window.clearTimeout(travelTimer.current);
+    travelTimer.current = window.setTimeout(commit, TRAVEL_MS);
+  }
+
   function onCloseClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) focusDockButton();
-    onClose();
+    const point = elementCenterBySelector(`[data-desktop-app="${app.id}"]`)
+      ?? elementCenterBySelector(`[data-dock-app="${app.id}"]`);
+    travelTo(point, 'close', onClose);
   }
   function onMinimizeClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) focusDockButton();
-    onMinimize();
+    const point = elementCenterBySelector(`[data-dock-app="${app.id}"]`);
+    travelTo(point, 'minimize', onMinimize);
   }
+
+  const initial = motionDisabled
+    ? { opacity: 0 }
+    : openOrigin
+      ? { opacity: 0, x: openOrigin.x, y: openOrigin.y, scale: openOrigin.scale }
+      : { opacity: 0, scale: 0.94, y: 12 };
+  const animate = motionDisabled
+    ? { opacity: 1 }
+    : travel
+      ? { opacity: 0, x: travel.transform.x, y: travel.transform.y, scale: travel.transform.scale }
+      : { opacity: 1, x: 0, y: 0, scale: 1 };
+  // Exit (state-driven unmount, e.g. restart reset): quick v1-style fade so
+  // the AnimatePresence clone clears promptly. After a travel phase the
+  // window is already at its target with opacity 0, so this is invisible.
+  const exit = motionDisabled
+    ? { opacity: 0, transition: { duration: 0 } }
+    : { opacity: 0, scale: 0.94, y: 16, transition: { type: 'spring' as const, stiffness: 500, damping: 40 } };
 
   return (
     <motion.section
@@ -82,12 +179,12 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       data-maximized={win.maximized ? 'true' : 'false'}
       data-focused={focused ? 'true' : 'false'}
       onPointerDown={onFocus}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 12 }}
-      animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 16 }}
-      transition={reduced ? { duration: 0 } : spring}
-      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${focused ? '' : 'opacity-[0.97]'}`}
-      style={style}
+      initial={initial}
+      animate={animate}
+      exit={exit}
+      transition={spring}
+      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${focused ? '' : 'opacity-[0.97]'} ${travel ? 'pointer-events-none' : ''}`}
+      style={{ ...style, skewX, scaleX, scaleY }}
     >
       <div
         className="relative flex h-11 shrink-0 cursor-grab items-center px-3 active:cursor-grabbing"
