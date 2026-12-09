@@ -30,14 +30,6 @@ import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
 import { ActivitiesOverview, type OverviewPreview } from './components/ActivitiesOverview';
 
-function systemPrefersDark(): boolean {
-  try {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  } catch {
-    return false;
-  }
-}
-
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
 
@@ -48,7 +40,7 @@ export default function App() {
     isMobileRef.current = isMobile;
   }, [isMobile]);
   const [theme, setTheme] = useState<Theme>(() =>
-    resolveTheme(readStoredTheme(), systemPrefersDark()),
+    resolveTheme(readStoredTheme()),
   );
   // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
   // glass blur / non-essential animation via CSS; layout is unchanged.
@@ -84,7 +76,18 @@ export default function App() {
   // or dock icon), measured before the window mounts so its open/restore
   // transition can grow from that point. Null when unmeasured -> fallback.
   const [launchOrigins, setLaunchOrigins] = useState<Partial<Record<AppId, Point | null>>>({});
+  // Pending terminal-originated fade-close (v3, repointed from the v2
+  // travel-close seam): the target WindowFrame fades+scales in place, then
+  // settles this request and dispatches the real close. Reopening/focusing
+  // the app clears it, cancelling the pending fade in the frame.
+  const [fadeClose, setFadeClose] = useState<{ appId: AppId; nonce: number } | null>(null);
+  const fadeCloseNonce = useRef(0);
+  const clearFadeClose = useCallback(() => setFadeClose(null), []);
+  const cancelFadeClose = useCallback((id: AppId) => {
+    setFadeClose((prev) => (prev?.appId === id ? null : prev));
+  }, []);
   const openApp = useCallback((id: AppId, source?: 'dock' | 'desktop', originPoint?: Point | null) => {
+    cancelFadeClose(id);
     const point = originPoint !== undefined
       ? originPoint
       : source === 'desktop'
@@ -94,7 +97,7 @@ export default function App() {
           : null;
     setLaunchOrigins((prev) => ({ ...prev, [id]: point }));
     dispatch({ type: 'open', appId: id });
-  }, [dispatch]);
+  }, [dispatch, cancelFadeClose]);
 
   // Mobile presentation state, independent of the desktop window manager:
   // crossing the breakpoint neither opens nor closes desktop windows.
@@ -151,30 +154,24 @@ export default function App() {
     persistTheme(next);
   }, []);
 
-  // Pending terminal-originated travel-close (v2 code-review #9): the
-  // target window plays the existing FLIP travel to its dock icon, then
-  // dispatches the real close. `point` is the measured dock destination.
-  const [travelClose, setTravelClose] = useState<{ appId: AppId; point: Point | null; nonce: number } | null>(null);
-  const travelCloseNonce = useRef(0);
-  const clearTravelClose = useCallback(() => setTravelClose(null), []);
-  const requestTravelClose = useCallback((id: AppId, originPoint?: Point | null) => {
+  // Request a terminal-originated fade-close (repoints the v2 travel-close
+  // seam to the v3 fade). The originPoint parameter is retained for seam
+  // compatibility with TerminalSeams.closeApp; the fade needs no point.
+  // Non-open windows (closed/minimized) close immediately as before.
+  const requestFadeClose = useCallback((id: AppId, _originPoint?: Point | null) => {
     if (windowManagerState.windows[id]?.status !== 'open') {
       dispatch({ type: 'close', appId: id });
       return;
     }
-    travelCloseNonce.current += 1;
-    setTravelClose({
-      appId: id,
-      point: measureElementCenter(dockIconSelector(id)) ?? originPoint ?? null,
-      nonce: travelCloseNonce.current,
-    });
+    fadeCloseNonce.current += 1;
+    setFadeClose({ appId: id, nonce: fadeCloseNonce.current });
   }, [dispatch, windowManagerState]);
 
   // Terminal seams (v2 ticket 04): dispatch the real window manager / mobile
   // sheet and theme. Ids are the closed AppId union at this boundary; the
   // shell validates raw input against the registry and errors helpfully
   // before any seam is called. `exit`/`close terminal` close via the same
-  // seams, with travel-close on desktop.
+  // seams, with fade-close on desktop (v3; TerminalSeams API unchanged).
   const terminalOpenApp = useCallback((id: AppId, originPoint?: Point | null) => {
     if (isMobileRef.current) openMobileApp(id);
     else openApp(id, undefined, originPoint);
@@ -182,12 +179,12 @@ export default function App() {
   const terminalCloseApp = useCallback((id: AppId, originPoint?: Point | null) => {
     if (isMobileRef.current) {
       if (mobileSheet.activeAppId === id) closeMobileSheet();
-    } else requestTravelClose(id, originPoint);
-  }, [mobileSheet.activeAppId, closeMobileSheet, requestTravelClose]);
+    } else requestFadeClose(id, originPoint);
+  }, [mobileSheet.activeAppId, closeMobileSheet, requestFadeClose]);
   const terminalCloseSelf = useCallback(() => {
     if (isMobileRef.current) closeMobileSheet();
-    else requestTravelClose('terminal');
-  }, [closeMobileSheet, requestTravelClose]);
+    else requestFadeClose('terminal');
+  }, [closeMobileSheet, requestFadeClose]);
   // v2 ticket 06 crossing: the session belongs to neither shell alone — it
   // resets only when the terminal is closed in BOTH shells. A breakpoint
   // excursion (sheet open -> desktop closed underneath, or vice versa)
@@ -202,7 +199,7 @@ export default function App() {
   const resetToFreshBoot = useCallback(() => {
     resetWindowManager();
     setLaunchOrigins({});
-    setTravelClose(null);
+    setFadeClose(null);
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
@@ -278,6 +275,7 @@ export default function App() {
 
   const selectOverviewPreview = useCallback(
     (id: AppId) => {
+      cancelFadeClose(id);
       const win = windowManagerState.windows[id];
       if (win?.status === 'minimized') {
         setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
@@ -287,7 +285,7 @@ export default function App() {
       }
       setOverviewOpen(false);
     },
-    [dispatch, windowManagerState],
+    [dispatch, windowManagerState, cancelFadeClose],
   );
 
   // Desktop chrome stagger-in after boot (opacity only on wrappers — a
@@ -415,8 +413,8 @@ export default function App() {
                   onFocus={() => dispatch({ type: 'focus', appId: app.id })}
                   onMove={(x, y, viewport) => dispatch({ type: 'move', appId: app.id, x, y, viewport })}
                   originPoint={launchOrigins[app.id] ?? null}
-                  travelCloseRequest={travelClose?.appId === app.id ? travelClose : null}
-                  onTravelCloseConsumed={clearTravelClose}
+                  fadeCloseRequest={fadeClose?.appId === app.id ? fadeClose : null}
+                  onFadeCloseSettled={clearFadeClose}
                 >
                   {renderAppContent(app)}
                 </WindowFrame>
@@ -448,6 +446,7 @@ export default function App() {
             if (isMobile) openMobileApp(id);
             else if (windowManagerState.windows[id]?.status === 'minimized') {
               // Minimized-restore travels from the dock icon.
+              cancelFadeClose(id);
               setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
               dispatch({ type: 'open', appId: id });
             } else openApp(id, undefined, originPoint);
