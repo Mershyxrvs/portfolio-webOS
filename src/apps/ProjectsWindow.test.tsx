@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { ProjectsWindow, resetProjectDetailViewStateForTests } from './ProjectsWindow';
 import { content, type Project } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 
 beforeEach(() => resetProjectDetailViewStateForTests());
 afterEach(() => cleanup());
@@ -18,7 +19,7 @@ function cardFor(title: string): HTMLElement {
 
 /** The list card's whole-card open control. */
 function openControlFor(title: string): HTMLElement {
-  return screen.getByRole('button', { name: copy.viewProjectLabel.replace('{title}', title) });
+  return screen.getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title }) });
 }
 
 function openDetail(title: string) {
@@ -27,7 +28,7 @@ function openDetail(title: string) {
 }
 
 function detailSection(title: string): HTMLElement {
-  return screen.getByRole('region', { name: copy.detailLabel.replace('{title}', title) });
+  return screen.getByRole('region', { name: fillTemplate(copy.detailLabel, { title }) });
 }
 
 /** Scroll container wrapping the card grid (article -> grid -> scroller). */
@@ -52,7 +53,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       expect(cover).toHaveAttribute('src', project.thumbnailPath);
       // v3 Q8 ruling: card-level GitHub/live buttons are gone from cards.
       expect(within(card).queryByRole('link')).not.toBeInTheDocument();
-      expect(within(card).getByRole('button', { name: copy.viewProjectLabel.replace('{title}', project.title) })).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title: project.title }) })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('article')).toHaveLength(content.projects.length);
   });
@@ -74,7 +75,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).getByText(project.overview!)).toBeInTheDocument();
     // Architecture: every step title/description/tech in content order.
     expect(within(detail).getByRole('heading', { name: copy.architectureHeading })).toBeInTheDocument();
-    const flow = within(detail).getByRole('list', { name: copy.architectureLabel.replace('{title}', project.title) });
+    const flow = within(detail).getByRole('list', { name: fillTemplate(copy.architectureLabel, { title: project.title }) });
     const stepTitles = project.architecture!.map((s) => s.title);
     const renderedSteps = within(flow).getAllByRole('listitem');
     expect(renderedSteps).toHaveLength(stepTitles.length);
@@ -115,7 +116,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(detailSection(project.title)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: copy.detailLabel.replace('{title}', project.title) })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('region', { name: fillTemplate(copy.detailLabel, { title: project.title }) })).not.toBeInTheDocument());
     expect(screen.getAllByRole('article')).toHaveLength(content.projects.length);
     expect(listScrollerFor(project.title).scrollTop).toBe(240);
     expect(document.activeElement).toBe(openControlFor(project.title));

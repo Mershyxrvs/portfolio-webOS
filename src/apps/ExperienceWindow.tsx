@@ -1,4 +1,5 @@
 import { content, type ExperienceContent } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 
 /** Content stores ISO YYYY-MM-DD; display as e.g. "March 2024". Non-ISO values pass through. */
 export function formatCertificationDate(date: string): string {
@@ -129,7 +130,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                         href={cert.credentialUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={copy.verifyAriaLabel.replace('{title}', cert.title)}
+                        aria-label={fillTemplate(copy.verifyAriaLabel, { title: cert.title })}
                         className="inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
                       >
                         {copy.verifyLink}

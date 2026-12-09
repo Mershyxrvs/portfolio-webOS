@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 
 /** Power-sequence budgets (v2 ticket 02): desktop boot ≤1.8s, mobile ~1s. */
 export const BOOT_DURATION_MS = 1600;
@@ -9,9 +10,7 @@ export const SHUTDOWN_DURATION_MS = 1400;
 export const BLACK_BEAT_MS = 400;
 
 function substitute(line: string): string {
-  return line
-    .replace('{name}', content.identity.name)
-    .replace('{version}', content.version);
+  return fillTemplate(line, { name: content.identity.name, version: content.version });
 }
 
 /** Reveals 1..lineCount lines evenly across durationMs (first line immediate). */

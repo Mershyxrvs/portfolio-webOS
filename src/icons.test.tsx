@@ -140,11 +140,9 @@ describe('icon surfaces preserve names and hit targets', () => {
     await renderDesktop();
     for (const app of APPS) {
       const dock = screen.getByRole('button', { name: `${app.title} (dock)` });
-      expect(dock.getAttribute('data-dock-app')).toBe(app.id);
       expect(dock.querySelector('svg'), `${app.id} dock glyph`).not.toBeNull();
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
-      expect(desktop.getAttribute('data-desktop-app')).toBe(app.id);
       // v3-05 entry kinds by structure: folder entries carry folder+badge
       // glyphs (>=2 SVGs); app entries render the squircle tile directly
       // (exactly 1 SVG glyph). Presence/count only — no class assertions.

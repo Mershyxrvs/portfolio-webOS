@@ -1,21 +1,59 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { content, type Project } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
+import { GithubGlyph } from '../components/BrandIcons';
 import { ConfirmPopover } from '../components/ConfirmPopover';
 
 const footerActionClass =
   'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 /**
- * Inline GitHub brand glyph (lucide-react no longer ships brand icons —
- * same rationale as the Dock's social glyphs). Decorative; the button/link
- * accessible name carries the meaning.
+ * Project-detail footer action: an anchor when `href` is present, otherwise
+ * a button that calls `onUnavailable` (dead-link popover). The anchor ref
+ * (for popover anchoring) is wired in both branches.
  */
-function GithubGlyph({ className = '' }: { className?: string }) {
+function FooterAction({
+  href,
+  ariaLabel,
+  label,
+  icon,
+  setAnchor,
+  onUnavailable,
+}: {
+  href?: string;
+  ariaLabel: string;
+  label: string;
+  icon: ReactNode;
+  setAnchor: (el: HTMLElement | null) => void;
+  onUnavailable: () => void;
+}) {
+  if (href) {
+    return (
+      <a
+        ref={(el) => setAnchor(el)}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={ariaLabel}
+        className={footerActionClass}
+      >
+        {icon}
+        {label}
+      </a>
+    );
+  }
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className={className}>
-      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.56 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-    </svg>
+    <button
+      type="button"
+      ref={(el) => setAnchor(el)}
+      onClick={onUnavailable}
+      aria-label={ariaLabel}
+      className={footerActionClass}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
 
@@ -46,7 +84,7 @@ function Cover({ project, large = false }: { project: Project; large?: boolean }
     return (
       <img
         src={project.thumbnailPath}
-        alt={copy.coverAlt.replace('{title}', project.title)}
+        alt={fillTemplate(copy.coverAlt, { title: project.title })}
         className={large ? 'aspect-[16/8] w-full rounded-xl object-cover' : 'aspect-[16/10] w-full object-cover'}
         loading="lazy"
       />
@@ -188,7 +226,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 {project.technologies.length > 0 && (
                   <TechChips
                     technologies={project.technologies}
-                    label={copy.technologiesLabel.replace('{title}', project.title)}
+                    label={fillTemplate(copy.technologiesLabel, { title: project.title })}
                   />
                 )}
               </div>
@@ -200,7 +238,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                   cardButtonRefs.current.set(project.id, el);
                 }}
                 onClick={() => openDetail(project)}
-                aria-label={copy.viewProjectLabel.replace('{title}', project.title)}
+                aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
                 className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-500"
               />
             </article>
@@ -210,7 +248,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
 
       {selectedProject && (
         <section
-          aria-label={copy.detailLabel.replace('{title}', selectedProject.title)}
+          aria-label={fillTemplate(copy.detailLabel, { title: selectedProject.title })}
           className="flex min-h-0 flex-1 flex-col text-neutral-800 dark:text-neutral-100"
         >
           <div
@@ -243,7 +281,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 {technologies.length > 0 && (
                   <TechChips
                     technologies={technologies}
-                    label={copy.technologiesLabel.replace('{title}', selectedProject.title)}
+                    label={fillTemplate(copy.technologiesLabel, { title: selectedProject.title })}
                   />
                 )}
               </div>
@@ -259,7 +297,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 <section className="flex flex-col gap-2">
                   <h3 className="text-base font-semibold">{copy.architectureHeading}</h3>
                   <ol
-                    aria-label={copy.architectureLabel.replace('{title}', selectedProject.title)}
+                    aria-label={fillTemplate(copy.architectureLabel, { title: selectedProject.title })}
                     className="relative flex flex-col"
                   >
                     <span
@@ -314,62 +352,22 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
           {/* Sticky footer: a fixed sibling below the scroll area, so the
               actions stay reachable at any scroll position (incl. sheets). */}
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 py-3 dark:border-white/15">
-            {selectedProject.liveUrl ? (
-              <a
-                ref={(el) => {
-                  liveAnchorRef.current = el;
-                }}
-                href={selectedProject.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={copy.viewLiveAriaLabel.replace('{title}', selectedProject.title)}
-                className={footerActionClass}
-              >
-                <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                {copy.viewLiveLink}
-              </a>
-            ) : (
-              <button
-                type="button"
-                ref={(el) => {
-                  liveAnchorRef.current = el;
-                }}
-                onClick={() => setUnavailableFor('live')}
-                aria-label={copy.viewLiveAriaLabel.replace('{title}', selectedProject.title)}
-                className={footerActionClass}
-              >
-                <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                {copy.viewLiveLink}
-              </button>
-            )}
-            {selectedProject.githubUrl ? (
-              <a
-                ref={(el) => {
-                  githubAnchorRef.current = el;
-                }}
-                href={selectedProject.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={copy.githubAriaLabel.replace('{title}', selectedProject.title)}
-                className={footerActionClass}
-              >
-                <GithubGlyph className="h-4 w-4" />
-                {copy.githubLink}
-              </a>
-            ) : (
-              <button
-                type="button"
-                ref={(el) => {
-                  githubAnchorRef.current = el;
-                }}
-                onClick={() => setUnavailableFor('github')}
-                aria-label={copy.githubAriaLabel.replace('{title}', selectedProject.title)}
-                className={footerActionClass}
-              >
-                <GithubGlyph className="h-4 w-4" />
-                {copy.githubLink}
-              </button>
-            )}
+            <FooterAction
+              href={selectedProject.liveUrl}
+              ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
+              label={copy.viewLiveLink}
+              icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+              setAnchor={(el) => { liveAnchorRef.current = el; }}
+              onUnavailable={() => setUnavailableFor('live')}
+            />
+            <FooterAction
+              href={selectedProject.githubUrl}
+              ariaLabel={fillTemplate(copy.githubAriaLabel, { title: selectedProject.title })}
+              label={copy.githubLink}
+              icon={<GithubGlyph className="h-4 w-4" />}
+              setAnchor={(el) => { githubAnchorRef.current = el; }}
+              onUnavailable={() => setUnavailableFor('github')}
+            />
           </footer>
 
           {unavailableFor && (

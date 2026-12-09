@@ -64,10 +64,9 @@ export function useTerminalSeams(args: {
   }, [dispatch, cancelFadeClose, recordLaunchOrigin]);
 
   // Request a terminal-originated fade-close (repoints the v2 travel-close
-  // seam to the v3 fade). The originPoint parameter is retained for seam
-  // compatibility with TerminalSeams.closeApp; the fade needs no point.
+  // seam to the v3 fade); the fade needs no origin point.
   // Non-open windows (closed/minimized) close immediately as before.
-  const requestFadeClose = useCallback((id: AppId, _originPoint?: Point | null) => {
+  const requestFadeClose = useCallback((id: AppId) => {
     if (windowManagerState.windows[id]?.status !== 'open') {
       dispatch({ type: 'close', appId: id });
       return;
@@ -80,10 +79,13 @@ export function useTerminalSeams(args: {
     if (isMobileRef.current) openMobileApp(id);
     else openApp(id, undefined, originPoint);
   }, [openApp, openMobileApp, isMobileRef]);
-  const terminalCloseApp = useCallback((id: AppId, originPoint?: Point | null) => {
+  // Seam API is internal: the external TerminalSeams.closeApp signature
+  // (id, originPoint?) is unchanged for terminalShell handlers, which may
+  // pass an origin this wrapper simply does not forward to the fade.
+  const terminalCloseApp = useCallback((id: AppId) => {
     if (isMobileRef.current) {
       if (mobileActiveAppId === id) closeMobileSheet();
-    } else requestFadeClose(id, originPoint);
+    } else requestFadeClose(id);
   }, [mobileActiveAppId, closeMobileSheet, requestFadeClose, isMobileRef]);
   const terminalCloseSelf = useCallback(() => {
     if (isMobileRef.current) closeMobileSheet();

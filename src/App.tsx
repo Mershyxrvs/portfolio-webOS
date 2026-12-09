@@ -4,6 +4,7 @@ import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
 import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
 import { content } from './content/content';
+import { fillTemplate } from './os/copyTemplate';
 import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } from './os/theme';
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { useWindowManager } from './os/useWindowManager';
@@ -219,7 +220,7 @@ export default function App() {
     const title = appById(DEFAULT_APP_ID)?.title;
     const winEl = document.querySelector(`[data-app-id="${DEFAULT_APP_ID}"]`);
     Array.from(winEl?.querySelectorAll<HTMLElement>('button') ?? []).find(
-      (b) => b.getAttribute('aria-label') === content.copy.shell.windowCloseLabel.replace('{title}', title ?? ''),
+      (b) => b.getAttribute('aria-label') === fillTemplate(content.copy.shell.windowCloseLabel, { title: title ?? '' }),
     )?.focus();
   }, [powerPhase, isMobile]);
 

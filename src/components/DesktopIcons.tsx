@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import { AppIcon } from './AppIcon';
 
 interface EntryProps {
@@ -34,6 +35,12 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
   const isFinePointer = (e: ReactPointerEvent<HTMLElement>) =>
     !e.pointerType || e.pointerType === 'mouse' || e.pointerType === 'pen';
 
+  const resetHoverState = () => {
+    lastPointerType.current = '';
+    setHovered(false);
+    setPressed(false);
+  };
+
   const animate = motionDisabled
     ? { y: 0, scale: 1 }
     : pressed
@@ -45,7 +52,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
   return (
     <motion.button
       type="button"
-      aria-label={content.copy.shell.openAppLabel.replace('{title}', app.title)}
+      aria-label={fillTemplate(content.copy.shell.openAppLabel, { title: app.title })}
       data-desktop-app={app.id}
       onClick={() => onOpenApp(app.id, 'desktop')}
       // pointerover/out (not enter/leave): React synthesizes enter/leave
@@ -59,22 +66,10 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
         if (!motionDisabled && lastPointerType.current !== 'touch') setHovered(true);
       }}
       onPointerOut={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          lastPointerType.current = '';
-          setHovered(false);
-          setPressed(false);
-        }
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) resetHoverState();
       }}
-      onPointerLeave={() => {
-        lastPointerType.current = '';
-        setHovered(false);
-        setPressed(false);
-      }}
-      onMouseLeave={() => {
-        lastPointerType.current = '';
-        setHovered(false);
-        setPressed(false);
-      }}
+      onPointerLeave={resetHoverState}
+      onMouseLeave={resetHoverState}
       onPointerDown={(e) => {
         lastPointerType.current = e.pointerType ?? '';
         if (!motionDisabled && isFinePointer(e)) setPressed(true);
