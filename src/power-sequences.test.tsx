@@ -1,0 +1,275 @@
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
+import App from './App';
+import { content } from './content/content';
+
+/**
+ * v2 ticket 02 — boot / shutdown / restart log sequences (public UI seam).
+ * Timing literals are the spec budgets, independent of the implementation:
+ * desktop boot ≤1.8s (impl budget 1600ms), mobile boot ~1s (1000ms),
+ * shutdown ~1.4s (1400ms), black beat between shutdown-log and boot-log (400ms).
+ */
+const BOOT_MS = 1600;
+const MOBILE_BOOT_MS = 1000;
+const SHUTDOWN_MS = 1400;
+const BLACK_BEAT_MS = 400;
+
+function mockMatchMedia(opts: { reducedMotion?: boolean; mobile?: boolean } = {}) {
+  const { reducedMotion = false, mobile = false } = opts;
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: mobile ? 375 : 1280,
+  });
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: query.includes('prefers-color-scheme: dark')
+        ? false
+        : query.includes('prefers-reduced-motion')
+          ? reducedMotion
+          : query.includes('max-width')
+            ? mobile
+            : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+function renderFakeTimers(opts?: { reducedMotion?: boolean; mobile?: boolean }) {
+  vi.useFakeTimers();
+  mockMatchMedia(opts);
+  return render(<App />);
+}
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function substitute(template: string): string {
+  return template
+    .replace('{name}', content.identity.name)
+    .replace('{version}', content.version);
+}
+
+function bootLineTexts(slot: HTMLElement): string[] {
+  return Array.from(slot.querySelectorAll('[data-testid="boot-log-line"]')).map((el) => el.textContent ?? '');
+}
+
+function shutdownLineTexts(slot: HTMLElement): string[] {
+  return Array.from(slot.querySelectorAll('[data-testid="shutdown-log-line"]')).map((el) => el.textContent ?? '');
+}
+
+const expectedBootLines = content.copy.shell.bootLines.map(substitute);
+const expectedShutdownLines = content.copy.shell.shutdownLines.map(substitute);
+
+function skipBootByClick() {
+  fireEvent.click(screen.getByTestId('boot-splash'));
+}
+
+function openLogoMenu() {
+  fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  document.documentElement.className = '';
+  document.body.innerHTML = '';
+});
+
+describe('boot log sequence', () => {
+  it('shows ordered mono [ OK ] lines from the content module before the desktop mounts', () => {
+    renderFakeTimers();
+    const splash = screen.getByTestId('boot-splash');
+    expect(splash).toBeInTheDocument();
+    expect(splash.className).toContain('font-mono-os');
+    // Desktop (incl. the auto-opened About Me window) is not mounted yet.
+    expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
+
+    // Lines revealed progressively are always a prefix of the content lines, in order.
+    advance(700);
+    const shown = bootLineTexts(splash);
+    expect(shown.length).toBeGreaterThanOrEqual(1);
+    expect(shown.length).toBeLessThan(expectedBootLines.length);
+    expect(shown).toEqual(expectedBootLines.slice(0, shown.length));
+    for (const line of shown) expect(line.startsWith('[ OK ]')).toBe(true);
+  });
+
+  it('completes within the 1.6s desktop budget (≤1.8s spec) and then shows the fresh desktop', () => {
+    renderFakeTimers();
+    expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
+    advance(BOOT_MS - 1);
+    expect(screen.queryByTestId('boot-splash')).toBeInTheDocument();
+    advance(1);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+  });
+
+  it('uses the faster ~1s mobile boot budget below the breakpoint', () => {
+    renderFakeTimers({ mobile: true });
+    expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
+    advance(MOBILE_BOOT_MS - 1);
+    expect(screen.queryByTestId('boot-splash')).toBeInTheDocument();
+    advance(1);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+  });
+
+  it('click skips straight to the desktop', () => {
+    renderFakeTimers();
+    skipBootByClick();
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+  });
+
+  it('any key skips straight to the desktop', () => {
+    renderFakeTimers();
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+  });
+
+  it('key-skip does not swallow typing in form fields (listener is scoped)', () => {
+    renderFakeTimers();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: 'a' });
+    expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
+    input.remove();
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+  });
+});
+
+describe('shutdown and power-on', () => {
+  it('plays ordered stopping lines (~1.4s), then a black screen with a pulsing power button named from copy', () => {
+    renderFakeTimers();
+    skipBootByClick();
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
+
+    const log = screen.getByTestId('shutdown-log');
+    expect(log).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /power on/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
+
+    advance(700);
+    const shown = shutdownLineTexts(log);
+    expect(shown.length).toBeGreaterThanOrEqual(1);
+    expect(shown.length).toBeLessThan(expectedShutdownLines.length);
+    expect(shown).toEqual(expectedShutdownLines.slice(0, shown.length));
+
+    advance(SHUTDOWN_MS - 700 - 1);
+    expect(screen.queryByTestId('shutdown-log')).toBeInTheDocument();
+    advance(1);
+
+    expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
+    const power = screen.getByRole('button', { name: content.copy.shell.powerOnLabel });
+    expect(power).toBeInTheDocument();
+    expect(screen.getByTestId('power-button-glyph').className).toContain('power-pulse');
+    expect(power.textContent).toContain(content.copy.shell.powerOnHint);
+  });
+
+  it('power-on replays the boot log and lands on the fresh-boot desktop (About Me only)', () => {
+    renderFakeTimers();
+    skipBootByClick();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
+    advance(SHUTDOWN_MS);
+    fireEvent.click(screen.getByRole('button', { name: /power on/i }));
+
+    expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /power on/i })).not.toBeInTheDocument();
+    advance(BOOT_MS);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('restart power cycle', () => {
+  it('runs shutdown log → black beat → single boot log → fresh desktop', () => {
+    renderFakeTimers();
+    skipBootByClick();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /restart/i }));
+
+    // Shutdown leg: no boot splash yet (no duplication).
+    expect(screen.getByTestId('shutdown-log')).toBeInTheDocument();
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+
+    advance(SHUTDOWN_MS);
+    expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('power-black-screen')).toBeInTheDocument();
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+
+    advance(BLACK_BEAT_MS - 1);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    advance(1);
+    expect(screen.queryByTestId('power-black-screen')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('boot-splash')).toHaveLength(1);
+
+    advance(BOOT_MS);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('reduced motion', () => {
+  it('boot is skipped instantly: no log, desktop present immediately', () => {
+    renderFakeTimers({ reducedMotion: true });
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.queryByText(expectedBootLines[0])).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+  });
+
+  it('shutdown and power-on are instant end states under reduced motion', () => {
+    renderFakeTimers({ reducedMotion: true });
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
+    expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
+    const power = screen.getByRole('button', { name: content.copy.shell.powerOnLabel });
+    expect(power).toBeInTheDocument();
+
+    fireEvent.click(power);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+  });
+
+  it('restart under reduced motion goes straight to a fresh desktop', async () => {
+    // Real timers here: the closing window's framer exit settles on real
+    // animation frames (fake timers freeze rAF); the power sequence itself
+    // introduces no timers/logs under reduced motion either way.
+    mockMatchMedia({ reducedMotion: true });
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /restart/i }));
+    expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('power-black-screen')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    // Fresh-boot state, asserted via the dock running dot (immediate state
+    // reflection); the closing window's framer exit node can linger in jsdom
+    // after fake-timer tests in this file — os-extras covers dialog removal
+    // under real timers.
+    await waitFor(() => expect(screen.queryByTestId('dock-dot-projects')).not.toBeInTheDocument());
+  });
+});

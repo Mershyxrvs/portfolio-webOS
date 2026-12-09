@@ -84,7 +84,6 @@ body {
 .dark[data-low-power="true"] .glass { background: #26262e; }
 [data-low-power="true"] .glass-window { background: #ffffff; }
 .dark[data-low-power="true"] .glass-window { background: #26262e; }
-[data-low-power="true"] .boot-bar { animation: none; width: 100%; }
 [data-low-power="true"] *,
 [data-low-power="true"] *::before,
 [data-low-power="true"] *::after {
@@ -101,15 +100,16 @@ body {
   .dark .glass-window { background: #26262e; }
 }
 
-@keyframes boot-bar {
-  from { width: 4%; }
-  to { width: 100%; }
+/* Pulsing power glyph on the off screen (v2 ticket 02). The reduced-motion
+   and low-power global rules below/above flatten this to a static glyph. */
+@keyframes power-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.08); }
 }
-.boot-bar {
-  animation: boot-bar 1.1s ease-out forwards;
+.power-pulse {
+  animation: power-pulse 1.8s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .boot-bar { animation: none; width: 100%; }
   /* CSS transitions/animations (dock grow, link hovers, icon brightness):
      effectively instant. Framer-Motion windows/boot are gated in JS
      (App/WindowFrame/Dock), which also removes the boot splash entirely. */
