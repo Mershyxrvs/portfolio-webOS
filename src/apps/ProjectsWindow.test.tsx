@@ -95,8 +95,9 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     for (const h of project.highlights!) {
       expect(within(detail).getByText(h)).toBeInTheDocument();
     }
-    // Tech stack chips.
-    expect(within(detail).getByRole('heading', { name: copy.techStackHeading })).toBeInTheDocument();
+    // Tech chips render once (under the title); the duplicate bottom
+    // "Tech stack" section was removed as redundant (polish pass).
+    expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
     for (const tech of project.technologies) {
       expect(within(detail).getAllByText(tech).length).toBeGreaterThan(0);
     }
@@ -247,7 +248,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).queryByRole('heading', { name: copy.overviewHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.highlightsHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
-    expect(within(detail).getByRole('heading', { name: copy.techStackHeading })).toBeInTheDocument();
+    expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
     expect(within(detail).getByRole('link', { name: /view live.*Empty Detail Fixture/i })).toHaveAttribute('href', 'https://example.com/empty-detail');
     expect(within(detail).getByRole('button', { name: /github.*Empty Detail Fixture/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));

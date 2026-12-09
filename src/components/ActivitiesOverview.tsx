@@ -108,7 +108,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
                   initial={motionDisabled ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={motionDisabled ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 24, delay: i * 0.03 }}
-                  className="glass-window flex w-full flex-col overflow-hidden rounded-xl text-left shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="glass-window flex w-full flex-col overflow-hidden rounded-xl text-left shadow-2xl transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {/* Mini titlebar */}
                   <span className="flex h-7 shrink-0 items-center gap-1.5 px-2.5" aria-hidden="true">

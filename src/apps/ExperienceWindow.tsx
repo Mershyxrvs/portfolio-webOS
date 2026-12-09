@@ -61,7 +61,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                 <div key={job.id} className="relative">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full bg-indigo-500 ring-2 ring-white dark:ring-neutral-900"
+                    className="absolute -left-[30px] top-1.5 h-2.5 w-2.5 rounded-full bg-indigo-500 ring-2 ring-white dark:ring-neutral-900"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-semibold">{job.role}</p>
@@ -146,7 +146,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
         {skills.length > 0 && (
           <section aria-label={copy.skillsHeading} className="mt-6">
             <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.skillsHeading}</h4>
-            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={copy.skillsHeading}>
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={copy.skillsHeading}>
               {skills.map((s) => (
                 <li
                   key={s}

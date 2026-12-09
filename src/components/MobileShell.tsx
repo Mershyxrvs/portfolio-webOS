@@ -118,7 +118,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                   data-mobile-app={app.id}
                   aria-label={fillTemplate(content.copy.shell.openAppLabel, { title: app.title })}
                   onClick={() => onOpenApp(app.id)}
-                  className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <AppIcon
                     app={app}

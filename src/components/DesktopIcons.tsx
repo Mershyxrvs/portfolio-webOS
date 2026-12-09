@@ -76,6 +76,9 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
       }}
       onPointerUp={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
+      // Keyboard focus gets the same lift/halo feedback as pointer hover.
+      onFocus={() => { if (!motionDisabled) setHovered(true); }}
+      onBlur={resetHoverState}
       initial={false}
       animate={animate}
       transition={
