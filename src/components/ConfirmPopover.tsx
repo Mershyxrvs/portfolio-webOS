@@ -88,9 +88,25 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
   }, [anchorRef]);
 
   // Esc + outside dismissal (both return focus to the trigger).
+  // Tab cycles within the popover (v3-08 gate): without containment, Tab
+  // from the last control escapes behind the still-open dialog.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') dismiss(true);
+      if (e.key === 'Escape') { dismiss(true); return; }
+      if (e.key === 'Tab') {
+        const root = popoverRef.current;
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+        );
+        if (focusables.length === 0) return;
+        e.preventDefault();
+        const index = focusables.indexOf(document.activeElement as HTMLElement);
+        const next = e.shiftKey
+          ? focusables[index <= 0 ? focusables.length - 1 : index - 1]
+          : focusables[index < 0 || index === focusables.length - 1 ? 0 : index + 1];
+        next?.focus();
+      }
     }
     function onPointerDown(e: Event) {
       const target = e.target as Node | null;
