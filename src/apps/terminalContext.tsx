@@ -4,12 +4,14 @@ import {
 } from 'react';
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
-import type { ShellAppRef, ShellSeams } from './terminalShell';
+import type { Point } from '../os/motion';
+import type { AppId } from './registry';
+import type { ShellAppRef, TerminalSeams } from './terminalShell';
 
 export type TerminalSessionStatus = 'open' | 'minimized' | 'closed';
 
 export interface TerminalContextValue {
-  seams: ShellSeams;
+  seams: TerminalSeams;
   closeSelf(): void;
   lines: string[];
   setLines: (update: string[] | ((prev: string[]) => string[])) => void;
@@ -27,8 +29,8 @@ export function terminalWelcomeLines(): string[] {
 interface ProviderProps {
   theme: Theme;
   setTheme(theme: Theme): void;
-  openApp(id: string): void;
-  closeApp(id: string): void;
+  openApp(id: AppId, originPoint?: Point | null): void;
+  closeApp(id: AppId, originPoint?: Point | null): void;
   closeSelf(): void;
   apps: ShellAppRef[];
   /**
@@ -58,7 +60,7 @@ export function TerminalProvider({
     prevStatus.current = sessionStatus;
   }, [sessionStatus]);
 
-  const seams = useMemo<ShellSeams>(
+  const seams = useMemo<TerminalSeams>(
     () => ({
       apps,
       getTheme: () => themeRef.current,

@@ -37,12 +37,16 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
   const bounceTimer = useRef<number | undefined>(undefined);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  function measureCenters(anchorIndex: number, anchorX: number) {
-    const measured = APPS.map((_, i) => {
+  /** Measured center of every dock button (null entries when unmeasured). */
+  function measureButtonCenters(): (Point | null)[] {
+    return APPS.map((_, i) => {
       const el = buttonRefs.current[i + (onHome ? 1 : 0)] ?? buttonRefs.current[i];
-      const c = elementCenter(el);
-      return c ? c.x : null;
+      return elementCenter(el);
     });
+  }
+
+  function measureCenters(anchorIndex: number, anchorX: number) {
+    const measured = measureButtonCenters().map((c) => (c ? c.x : null));
     // No layout available (jsdom/zero rects): synthesize spacing around the
     // anchor so focus/hover magnification still behaves sensibly.
     if (measured.every((c) => c === null)) {
@@ -64,11 +68,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
     if (effectsDisabled) return;
     setCursorX(e.clientX);
     // Refresh centers from live rects (cheap, per move) when measured.
-    const measured = APPS.map((_, i) => {
-      const el = buttonRefs.current[i + (onHome ? 1 : 0)] ?? buttonRefs.current[i];
-      const c = elementCenter(el);
-      return c ? c.x : null;
-    });
+    const measured = measureButtonCenters().map((c) => (c ? c.x : null));
     if (measured.some((c) => c !== null)) setCenters(measured.map((c, i) => c ?? e.clientX + (i * 56)));
   }
 
@@ -76,8 +76,13 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
     setCursorX(null);
   }
 
-  function launch(app: AppEntryLike) {
-    if (!effectsDisabled) {
+  function launch(app: { id: AppId }) {
+    // Bounce only on an actual open transition (closed/minimized ->
+    // opening/restoring); re-clicking an already-open app just focuses it.
+    const currentlyOpen = activeAppId !== undefined
+      ? activeAppId === app.id
+      : windowManagerState.windows[app.id]?.status === 'open';
+    if (!effectsDisabled && !currentlyOpen) {
       setBouncingId(app.id);
       window.clearTimeout(bounceTimer.current);
       bounceTimer.current = window.setTimeout(() => setBouncingId(null), 560);
@@ -155,5 +160,3 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
     </nav>
   );
 }
-
-type AppEntryLike = { id: AppId };

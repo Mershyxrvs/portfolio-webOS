@@ -147,6 +147,9 @@ describe('content contract', () => {
     expect(copy.contact.mailtoStatus).toContain('{email}');
     expect(copy.feeds.postsCount).toContain('{count}');
     expect(copy.shell.versionLabel).toContain('{version}');
+    // Terminal unknown-app error template keeps its {app} placeholder.
+    expect(copy.terminal.unknownAppLine).toContain('{app}');
+    expect(copy.terminal.unknownAppLine.trim().length).toBeGreaterThan(0);
   });
 
   it('registry ids cover exactly the seven apps (v2 ticket 04 adds terminal) and include about-me', () => {

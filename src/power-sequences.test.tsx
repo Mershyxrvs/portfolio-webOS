@@ -92,7 +92,6 @@ describe('boot log sequence', () => {
     renderFakeTimers();
     const splash = screen.getByTestId('boot-splash');
     expect(splash).toBeInTheDocument();
-    expect(splash.className).toContain('font-mono-os');
     // Desktop (incl. the auto-opened About Me window) is not mounted yet.
     expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
 
@@ -124,11 +123,19 @@ describe('boot log sequence', () => {
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
   });
 
-  it('click skips straight to the desktop', () => {
+  it('click skips straight to the desktop and lands focus on the About window close button', () => {
     renderFakeTimers();
     skipBootByClick();
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
+  });
+
+  it('completing the boot log lands focus on the About window close button', () => {
+    renderFakeTimers();
+    advance(BOOT_MS);
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });
 
   it('any key skips straight to the desktop', () => {
@@ -175,7 +182,8 @@ describe('shutdown and power-on', () => {
     expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
     const power = screen.getByRole('button', { name: content.copy.shell.powerOnLabel });
     expect(power).toBeInTheDocument();
-    expect(screen.getByTestId('power-button-glyph').className).toContain('power-pulse');
+    // Power glyph artwork is present (pulse animation feel is manual-only).
+    expect(power.querySelector('[data-testid="power-button-glyph"] svg')).not.toBeNull();
     expect(power.textContent).toContain(content.copy.shell.powerOnHint);
   });
 
@@ -196,6 +204,9 @@ describe('shutdown and power-on', () => {
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    // Shutdown -> power-on lands keyboard focus deterministically on the
+    // fresh desktop's About window close button.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });
 });
 

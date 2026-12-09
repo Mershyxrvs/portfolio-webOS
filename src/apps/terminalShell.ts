@@ -1,5 +1,7 @@
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
+import type { Point } from '../os/motion';
+import type { AppId } from './registry';
 
 /**
  * Pure mini-shell for the Terminal app. A closed switch over command
@@ -14,14 +16,15 @@ export const COMMAND_NAMES = [
 
 export const CAT_FILES = ['about', 'skills', 'readme'] as const;
 
-export interface ShellAppRef { id: string; title: string }
+export interface ShellAppRef { id: AppId; title: string }
 
-export interface ShellSeams {
+export interface TerminalSeams {
   apps: ShellAppRef[];
   getTheme(): Theme;
   setTheme(theme: Theme): void;
-  openApp(id: string): void;
-  closeApp(id: string): void;
+  /** `originPoint` is the launch origin (terminal window center) when measured. */
+  openApp(id: AppId, originPoint?: Point | null): void;
+  closeApp(id: AppId, originPoint?: Point | null): void;
 }
 
 export interface ShellResult {
@@ -112,8 +115,9 @@ function skillsLines(): string[] {
 
 export function executeCommand(
   line: string,
-  seams: ShellSeams,
+  seams: TerminalSeams,
   history: readonly string[],
+  originPoint?: Point | null,
 ): ShellResult {
   const { name, args } = parseCommand(line);
   const t = content.copy.terminal;
@@ -135,20 +139,20 @@ export function executeCommand(
       const app = findApp(args[0]);
       if (!app) {
         return { lines: [args[0]
-          ? fill(t.usageOpenLine, { apps: appIdsLine }) + ` (unknown app: ${args[0]})`
+          ? fill(t.usageOpenLine, { apps: appIdsLine }) + fill(t.unknownAppLine, { app: args[0] })
           : fill(t.usageOpenLine, { apps: appIdsLine })] };
       }
-      seams.openApp(app.id);
+      seams.openApp(app.id, originPoint);
       return { lines: [fill(t.openedLine, { app: app.id })] };
     }
     case 'close': {
       const app = findApp(args[0]);
       if (!app) {
         return { lines: [args[0]
-          ? fill(t.usageCloseLine, { apps: appIdsLine }) + ` (unknown app: ${args[0]})`
+          ? fill(t.usageCloseLine, { apps: appIdsLine }) + fill(t.unknownAppLine, { app: args[0] })
           : fill(t.usageCloseLine, { apps: appIdsLine })] };
       }
-      seams.closeApp(app.id);
+      seams.closeApp(app.id, originPoint);
       return {
         lines: [fill(t.closedLine, { app: app.id })],
         ...(app.id === 'terminal' ? { closesTerminal: true } : {}),

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { AppEntry, AppId } from '../apps/registry';
 import { content } from '../content/content';
+import { elementCenter, type Point } from '../os/motion';
 import { AppIcon } from './AppIcon';
 
 interface Props {
   apps: AppEntry[];
-  onSelect: (appId: AppId) => void;
+  /** `originPoint` = this dialog's measured center at select time (launch origin). */
+  onSelect: (appId: AppId, originPoint?: Point | null) => void;
   onClose: () => void;
 }
 
@@ -20,6 +22,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const results = useMemo(() => filterApps(apps, query), [apps, query]);
   const active = results.length > 0 ? Math.min(activeIndex, results.length - 1) : 0;
@@ -37,7 +40,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
   function select(index: number) {
     const app = results[index];
     if (!app) return;
-    onSelect(app.id);
+    onSelect(app.id, elementCenter(dialogRef.current));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -64,6 +67,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Spotlight search"
