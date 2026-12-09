@@ -17,6 +17,8 @@ import { MobileShell } from './components/MobileShell';
 import { WindowFrame } from './components/WindowFrame';
 import { AboutMeWindow } from './apps/AboutMeWindow';
 import { FeedsWindow } from './apps/FeedsWindow';
+import { ProjectsWindow } from './apps/ProjectsWindow';
+import { CertificationsWindow } from './apps/CertificationsWindow';
 import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
@@ -82,6 +84,10 @@ export default function App() {
   const renderAppContent = useCallback((app: AppEntry): ReactNode =>
     app.id === 'about-me' ? (
       <AboutMeWindow />
+    ) : app.id === 'projects' ? (
+      <ProjectsWindow />
+    ) : app.id === 'certifications' ? (
+      <CertificationsWindow />
     ) : app.id === 'feeds' ? (
       <FeedsWindow />
     ) : (
