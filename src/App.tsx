@@ -16,6 +16,7 @@ import { WindowFrame } from './components/WindowFrame';
 import { AboutMeWindow } from './apps/AboutMeWindow';
 import { ResumeWindow } from './apps/ResumeWindow';
 import { ContactWindow } from './apps/ContactWindow';
+import { FeedsWindow } from './apps/FeedsWindow';
 import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
@@ -154,6 +155,8 @@ export default function App() {
                 <ResumeWindow />
               ) : app.id === 'contact' ? (
                 <ContactWindow />
+              ) : app.id === 'feeds' ? (
+                <FeedsWindow />
               ) : (
                 <PlaceholderApp app={appById(app.id) ?? app} />
               )}

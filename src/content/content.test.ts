@@ -91,6 +91,19 @@ describe('content contract', () => {
     expect(head).toBe('%PDF-');
   });
 
+  it('feed posts have valid ISO YYYY-MM-DD dates and existing image assets', () => {
+    for (const f of content.feedPosts) {
+      expect(f.date, `feed ${f.id} date is ISO`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const [y, mo, d] = f.date.split('-').map(Number);
+      const parsed = new Date(Date.UTC(y, mo - 1, d));
+      expect(parsed.getUTCFullYear(), `feed ${f.id} year valid`).toBe(y);
+      expect(parsed.getUTCMonth(), `feed ${f.id} month valid`).toBe(mo - 1);
+      expect(parsed.getUTCDate(), `feed ${f.id} day valid`).toBe(d);
+      const rel = f.imagePath.replace(/^\//, '');
+      expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.imagePath}`).toBe(true);
+    }
+  });
+
   it('resume path and all referenced assets exist under public/', () => {
     expect(content.identity.resumePath).toMatch(/^\//);
     for (const p of assetPaths(content)) {
