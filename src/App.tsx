@@ -18,6 +18,8 @@ import { WindowFrame } from './components/WindowFrame';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
 import { AboutMeWindow } from './apps/AboutMeWindow';
+import { ResumeWindow } from './apps/ResumeWindow';
+import { ContactWindow } from './apps/ContactWindow';
 import { FeedsWindow } from './apps/FeedsWindow';
 import { ProjectsWindow } from './apps/ProjectsWindow';
 import { CertificationsWindow } from './apps/CertificationsWindow';
@@ -94,6 +96,10 @@ export default function App() {
       <CertificationsWindow />
     ) : app.id === 'feeds' ? (
       <FeedsWindow />
+    ) : app.id === 'resume' ? (
+      <ResumeWindow />
+    ) : app.id === 'contact' ? (
+      <ContactWindow />
     ) : (
       <PlaceholderApp app={appById(app.id) ?? app} />
     ), []);
