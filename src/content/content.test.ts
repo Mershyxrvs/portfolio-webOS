@@ -38,14 +38,26 @@ describe('content contract', () => {
       expect(p.title.trim()).toBeTruthy();
       expect(p.description.trim()).toBeTruthy();
       expect(p.thumbnailPath).toMatch(/^\//);
-      if (p.githubUrl) expect(isWellFormedUrl(p.githubUrl)).toBe(true);
-      if (p.liveUrl) expect(isWellFormedUrl(p.liveUrl)).toBe(true);
+      expect(p.thumbnailPath.trim()).toBe(p.thumbnailPath);
+      for (const tech of p.technologies) expect(tech.trim()).toBeTruthy();
+      // Optional links: absent is canonical; empty string is invalid.
+      if (p.githubUrl !== undefined) {
+        expect(p.githubUrl.trim().length).toBeGreaterThan(0);
+        expect(isWellFormedUrl(p.githubUrl)).toBe(true);
+      }
+      if (p.liveUrl !== undefined) {
+        expect(p.liveUrl.trim().length).toBeGreaterThan(0);
+        expect(isWellFormedUrl(p.liveUrl)).toBe(true);
+      }
     }
     for (const c of content.certifications) {
       expect(c.title.trim()).toBeTruthy();
       expect(c.issuer.trim()).toBeTruthy();
       expect(c.date.trim()).toBeTruthy();
-      if (c.credentialUrl) expect(isWellFormedUrl(c.credentialUrl)).toBe(true);
+      if (c.credentialUrl !== undefined) {
+        expect(c.credentialUrl.trim().length).toBeGreaterThan(0);
+        expect(isWellFormedUrl(c.credentialUrl)).toBe(true);
+      }
     }
     for (const f of content.feedPosts) {
       expect(f.imagePath).toMatch(/^\//);
@@ -64,6 +76,16 @@ describe('content contract', () => {
       expect(parsed.getUTCDate(), `feed ${f.id} day valid`).toBe(d);
       const rel = f.imagePath.replace(/^\//, '');
       expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.imagePath}`).toBe(true);
+    }
+  });
+
+  it('certification dates are valid ISO YYYY-MM-DD dates', () => {
+    for (const c of content.certifications) {
+      expect(c.date, `${c.id} date`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const parsed = new Date(`${c.date}T00:00:00Z`);
+      expect(Number.isNaN(parsed.getTime())).toBe(false);
+      // Round-trip guards against overflow dates like 2024-02-31.
+      expect(parsed.toISOString().slice(0, 10)).toBe(c.date);
     }
   });
 
