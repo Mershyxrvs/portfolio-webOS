@@ -18,7 +18,7 @@ export interface ContactWindowProps {
 }
 
 const inputClass =
-  'w-full rounded-lg bg-white/70 px-3 py-2 text-sm ring-1 ring-black/15 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-white/10 dark:ring-white/20 dark:placeholder:text-neutral-400';
+  'w-full rounded-lg bg-white/70 px-3 py-2 text-sm ring-1 ring-black/15 placeholder:text-neutral-600 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-white/10 dark:ring-white/20 dark:placeholder:text-neutral-400';
 
 type SubmitStatus = { kind: 'mailto' | 'success' | 'failure' } | null;
 
@@ -127,7 +127,7 @@ export function ContactWindow(props: ContactWindowProps) {
             className={inputClass}
           />
           {errors.name && (
-            <p id="contact-name-error" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+            <p id="contact-name-error" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
               {errors.name}
             </p>
           )}
@@ -149,7 +149,7 @@ export function ContactWindow(props: ContactWindowProps) {
             className={inputClass}
           />
           {errors.email && (
-            <p id="contact-email-error" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+            <p id="contact-email-error" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
               {errors.email}
             </p>
           )}
@@ -170,7 +170,7 @@ export function ContactWindow(props: ContactWindowProps) {
             className={inputClass}
           />
           {errors.message && (
-            <p id="contact-message-error" className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+            <p id="contact-message-error" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
               {errors.message}
             </p>
           )}
@@ -191,12 +191,12 @@ export function ContactWindow(props: ContactWindowProps) {
           </p>
         )}
         {status?.kind === 'success' && (
-          <p role="status" className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
             Message sent — thank you, I'll get back to you soon.
           </p>
         )}
         {status?.kind === 'failure' && (
-          <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+          <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
             Could not send your message. Please try again — your text below is preserved.
           </p>
         )}

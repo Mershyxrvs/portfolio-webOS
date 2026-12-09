@@ -83,7 +83,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
             {selected.caption}
           </p>
         )}
-        <time dateTime={selected.date} className="text-xs opacity-60">
+        <time dateTime={selected.date} className="text-xs text-neutral-600 dark:text-neutral-400">
           {formatFeedDate(selected.date)}
         </time>
       </section>
@@ -127,7 +127,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                   {post.caption.trim() && (
                     <span className="line-clamp-2 block break-words text-xs leading-snug">{post.caption}</span>
                   )}
-                  <time dateTime={post.date} className="mt-1 block text-[11px] opacity-60">
+                  <time dateTime={post.date} className="mt-1 block text-[11px] text-neutral-600 dark:text-neutral-400">
                     {formatFeedDate(post.date)}
                   </time>
                 </span>
