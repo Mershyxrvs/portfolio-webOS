@@ -104,7 +104,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
                       : 'text-neutral-900 dark:text-neutral-100'
                   }`}
                 >
-                  <AppIcon app={app} className="h-7 w-7 shrink-0 rounded-md" iconClassName="h-4 w-4" />
+                  <AppIcon app={app} className="h-7 w-7 shrink-0" iconClassName="h-4 w-4" />
                   {app.title}
                 </button>
               </li>

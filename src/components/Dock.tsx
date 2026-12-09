@@ -101,7 +101,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
         >
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-neutral-200/80 to-neutral-400/70 text-white shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10 dark:from-neutral-600/80 dark:to-neutral-800/70"
+            className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br from-neutral-200/80 to-neutral-400/70 text-white shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10 dark:from-neutral-600/80 dark:to-neutral-800/70"
           >
             <Home className="h-6 w-6 max-md:h-5 max-md:w-5" />
           </span>
@@ -138,7 +138,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
             >
               <AppIcon
                 app={app}
-                className="h-12 w-12 rounded-[13px] max-md:h-10 max-md:w-10"
+                className="h-12 w-12 max-md:h-10 max-md:w-10"
                 iconClassName="h-6 w-6 max-md:h-5 max-md:w-5"
               />
             </span>

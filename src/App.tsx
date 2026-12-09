@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Power } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
 import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
@@ -306,7 +307,7 @@ export default function App() {
         className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
         aria-label={content.copy.shell.powerOnLabel}
       >
-        <span data-testid="power-button-glyph" className="power-pulse text-6xl" aria-hidden="true">⏻</span>
+        <span data-testid="power-button-glyph" className="power-pulse" aria-hidden="true"><Power className="h-16 w-16" strokeWidth={1.5} /></span>
         <span className="text-sm text-white/60">{content.copy.shell.powerOnHint}</span>
       </button>
     );
