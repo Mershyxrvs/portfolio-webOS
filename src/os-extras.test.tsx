@@ -128,7 +128,9 @@ describe('logo menu & About dialog (public UI seam)', () => {
     fireEvent.click(splash);
     await waitFor(() => expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    // v2 motion: the pre-reset Projects window exits through AnimatePresence
+    // (spring fade), so poll for it instead of assuming instant unmount.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
   });
 
   it('Shutdown shows a fake shutdown screen; power-on returns to a fresh boot state', async () => {

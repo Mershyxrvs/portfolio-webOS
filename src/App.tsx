@@ -7,6 +7,7 @@ import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } 
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { usePrefersReducedMotion } from './os/usePrefersReducedMotion';
 import { useWindowManager } from './os/useWindowManager';
+import { elementCenterBySelector, type Point } from './os/motion';
 import { BootSplash } from './components/BootSplash';
 import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
@@ -52,7 +53,19 @@ export default function App() {
   }, [lowPower]);
 
   const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(APP_IDS, DEFAULT_APP_ID);
-  const openApp = useCallback((id: AppId) => dispatch({ type: 'open', appId: id }), [dispatch]);
+  // v2 motion: center of the icon a window was launched from (desktop icon
+  // or dock icon), measured before the window mounts so its open/restore
+  // transition can grow from that point. Null when unmeasured -> fallback.
+  const [launchOrigins, setLaunchOrigins] = useState<Partial<Record<AppId, Point | null>>>({});
+  const openApp = useCallback((id: AppId, source?: 'dock' | 'desktop') => {
+    const point = source === 'desktop'
+      ? elementCenterBySelector(`[data-desktop-app="${id}"]`)
+      : source === 'dock'
+        ? elementCenterBySelector(`[data-dock-app="${id}"]`)
+        : null;
+    setLaunchOrigins((prev) => ({ ...prev, [id]: point }));
+    dispatch({ type: 'open', appId: id });
+  }, [dispatch]);
 
   // Mobile presentation state, independent of the desktop window manager:
   // crossing the breakpoint neither opens nor closes desktop windows.
@@ -115,6 +128,7 @@ export default function App() {
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
     resetWindowManager();
+    setLaunchOrigins({});
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
@@ -199,6 +213,7 @@ export default function App() {
                   }
                   onFocus={() => dispatch({ type: 'focus', appId: app.id })}
                   onMove={(x, y, viewport) => dispatch({ type: 'move', appId: app.id, x, y, viewport })}
+                  originPoint={launchOrigins[app.id] ?? null}
                 >
                   {renderAppContent(app)}
                 </WindowFrame>
