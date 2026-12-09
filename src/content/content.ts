@@ -18,6 +18,7 @@ export interface Certification {
   id: string;
   title: string;
   issuer: string;
+  /** ISO calendar date (YYYY-MM-DD); formatted for display at render. */
   date: string;
   credentialUrl?: string;
 }
@@ -108,21 +109,37 @@ export const content: PortfolioContent = {
       technologies: ['TypeScript', 'Tailwind CSS', 'Storybook'],
       githubUrl: 'https://github.com/alex-morgan/glass-design-system',
     },
+    {
+      id: 'project-a11y-audit',
+      title: 'Accessibility Audit Toolkit',
+      description: 'A lightweight toolkit that scores pages against common accessibility checks and explains each fix in plain language.',
+      thumbnailPath: '/assets/project-4.svg',
+      technologies: ['TypeScript', 'Accessibility', 'CLI'],
+      // No githubUrl: the card renders only the live-demo link (graceful omission).
+      liveUrl: 'https://example.com/a11y-audit-toolkit',
+    },
   ],
   certifications: [
     {
       id: 'cert-aws-cloud-practitioner',
       title: 'AWS Certified Cloud Practitioner',
       issuer: 'Amazon Web Services',
-      date: '2024',
+      date: '2024-03-14',
       credentialUrl: 'https://example.com/credentials/aws-cloud-practitioner',
     },
     {
       id: 'cert-meta-frontend',
       title: 'Meta Front-End Developer Professional Certificate',
       issuer: 'Meta',
-      date: '2023',
+      date: '2023-09-22',
       credentialUrl: 'https://example.com/credentials/meta-frontend',
+    },
+    {
+      id: 'cert-google-ux',
+      title: 'Google UX Design Professional Certificate',
+      issuer: 'Google',
+      date: '2022-11-05',
+      // No credentialUrl: the card renders without a verify link (graceful omission).
     },
   ],
   feedPosts: [
