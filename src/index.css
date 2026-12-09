@@ -19,8 +19,16 @@ body {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
+/*
+ * Glass alphas solidified for text contrast (ticket 07): worst-case
+ * compositing over every wallpaper gradient stop (#5b8def / #9b6dd6 /
+ * #f28bb4, incl. the white overlay circles) now keeps small text at
+ * >= ~4.9:1 in both themes — e.g. neutral-600 on light glass was ~3.2:1
+ * at the old 0.28 alpha end, neutral-400 on dark glass was ~3.0:1 at 0.58.
+ * Windows were already near-opaque in dark; light window raised similarly.
+ */
 .glass {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.72));
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.55);
@@ -28,13 +36,13 @@ body {
 }
 
 .dark .glass {
-  background: linear-gradient(135deg, rgba(38, 38, 46, 0.72), rgba(22, 22, 28, 0.58));
+  background: linear-gradient(135deg, rgba(30, 30, 40, 0.9), rgba(24, 24, 32, 0.84));
   border-color: rgba(255, 255, 255, 0.16);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .glass-window {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.62));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.78));
   backdrop-filter: blur(28px) saturate(190%);
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   border: 1px solid rgba(255, 255, 255, 0.7);
@@ -47,8 +55,24 @@ body {
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
+/*
+ * Reduced-transparency / low-power grace: fully solid surfaces, identical
+ * layout (only background + blur change). The same solids apply where the
+ * browser has no backdrop-filter at all.
+ */
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-window { backdrop-filter: none; }
+  .glass, .glass-window { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass { background: #f3f3f5; }
+  .dark .glass { background: #26262e; }
+  .glass-window { background: #ffffff; }
+  .dark .glass-window { background: #26262e; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: #f3f3f5; }
+  .dark .glass { background: #26262e; }
+  .glass-window { background: #ffffff; }
+  .dark .glass-window { background: #26262e; }
 }
 
 @keyframes boot-bar {
@@ -60,4 +84,13 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .boot-bar { animation: none; width: 100%; }
+  /* CSS transitions/animations (dock grow, link hovers, icon brightness):
+     effectively instant. Framer-Motion windows/boot are gated in JS
+     (App/WindowFrame/Dock), which also removes the boot splash entirely. */
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

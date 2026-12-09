@@ -23,7 +23,13 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
   const active = results.length > 0 ? Math.min(activeIndex, results.length - 1) : 0;
 
   useEffect(() => {
+    // Remember who had focus so closing (Esc / select / Cmd+K) returns it
+    // there instead of dropping focus to <body> when the input unmounts.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     inputRef.current?.focus();
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
   }, []);
 
   function select(index: number) {
@@ -76,7 +82,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
             setActiveIndex(0);
           }}
           onKeyDown={onKeyDown}
-          className="w-full bg-transparent px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-500 dark:text-neutral-100"
+          className="w-full bg-transparent px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-600 dark:text-neutral-100 dark:placeholder:text-neutral-300"
         />
         {results.length > 0 ? (
           <ul id="spotlight-listbox" role="listbox" aria-label="Apps" className="max-h-72 overflow-y-auto p-1.5">
@@ -84,12 +90,13 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
               <li key={app.id}>
                 <button
                   type="button"
+                  tabIndex={-1}
                   role="option"
                   id={`spotlight-option-${app.id}`}
                   aria-selected={i === active}
                   onMouseEnter={() => setActiveIndex(i)}
                   onClick={() => select(i)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${
+                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                     i === active
                       ? 'bg-blue-500 text-white'
                       : 'text-neutral-900 dark:text-neutral-100'

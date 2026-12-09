@@ -167,7 +167,7 @@ export default function App() {
       <button
         type="button"
         onClick={restart}
-        className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black text-white"
+        className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
         aria-label="Power on — restart portfolio"
       >
         <span className="text-6xl" aria-hidden="true">⏻</span>

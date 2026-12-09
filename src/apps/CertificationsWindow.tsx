@@ -32,7 +32,7 @@ export function CertificationsWindow({
           key={cert.id}
           className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white/40 p-4 ring-1 ring-white/60 dark:bg-white/5 dark:ring-white/15"
         >
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
             {cert.issuer}
           </p>
           <h3 className="text-base font-semibold leading-snug text-neutral-800 [overflow-wrap:anywhere] dark:text-neutral-100">

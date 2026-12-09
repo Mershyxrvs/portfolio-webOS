@@ -43,6 +43,22 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
 
   const spring = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 30 };
 
+  // Keyboard activation (click detail 0) of Close/Minimize unmounts this
+  // window; without this, focus would drop to <body>. Land it on the app's
+  // persistent dock button instead, so Enter restores/reopens right away.
+  // Mouse clicks (detail >= 1) keep their existing focus behaviour.
+  function focusDockButton() {
+    document.querySelector<HTMLElement>(`[data-dock-app="${app.id}"]`)?.focus();
+  }
+  function onCloseClick(e: React.MouseEvent<HTMLButtonElement>) {
+    if (e.detail === 0) focusDockButton();
+    onClose();
+  }
+  function onMinimizeClick(e: React.MouseEvent<HTMLButtonElement>) {
+    if (e.detail === 0) focusDockButton();
+    onMinimize();
+  }
+
   return (
     <motion.section
       role="dialog"
@@ -67,8 +83,8 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
         style={{ touchAction: 'none' }}
       >
         <div className="flex items-center gap-2">
-          <button type="button" aria-label={`Close ${app.title} window`} onClick={onClose} className={`${lightBtn} bg-[#ff5f57]`} />
-          <button type="button" aria-label={`Minimize ${app.title} window`} onClick={onMinimize} className={`${lightBtn} bg-[#febc2e]`} />
+          <button type="button" aria-label={`Close ${app.title} window`} onClick={onCloseClick} className={`${lightBtn} bg-[#ff5f57]`} />
+          <button type="button" aria-label={`Minimize ${app.title} window`} onClick={onMinimizeClick} className={`${lightBtn} bg-[#febc2e]`} />
           {win.maximized ? (
             <button type="button" aria-label={`Restore ${app.title} window`} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
           ) : (

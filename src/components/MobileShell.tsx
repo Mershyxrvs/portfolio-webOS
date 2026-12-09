@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { APPS, type AppEntry } from '../apps/registry';
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
@@ -21,7 +21,7 @@ function ThemeToggleButton({ theme, onToggleTheme }: { theme: Theme; onToggleThe
       aria-label="Toggle theme"
       onClick={onToggleTheme}
       title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
-      className="glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base focus-visible:outline-2 focus-visible:outline-blue-500"
+      className="glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
     >
       <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
     </button>
@@ -35,6 +35,23 @@ function ThemeToggleButton({ theme, onToggleTheme }: { theme: Theme; onToggleThe
  * caller above this shell (higher z-index) so it stays reachable over sheets.
  */
 export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onCloseSheet, renderAppContent }: Props) {
+  const closeSheetRef = useRef<HTMLButtonElement>(null);
+  const previousActiveAppId = useRef<string | null>(null);
+
+  // Focus management for keyboard users: opening a sheet focuses its close
+  // control; closing it returns focus to the originating home-grid button
+  // (the grid unmounts while a sheet is open, so restore after it remounts).
+  useEffect(() => {
+    if (activeApp) {
+      closeSheetRef.current?.focus();
+    } else if (previousActiveAppId.current) {
+      document
+        .querySelector<HTMLElement>(`[data-mobile-app="${previousActiveAppId.current}"]`)
+        ?.focus();
+    }
+    previousActiveAppId.current = activeApp?.id ?? null;
+  }, [activeApp]);
+
   useEffect(() => {
     if (!activeApp) return;
     const onKey = (e: KeyboardEvent) => {
@@ -57,11 +74,12 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
         >
           <header className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <button
+              ref={closeSheetRef}
               type="button"
               aria-label={`Close ${activeApp.title} sheet`}
               onClick={onCloseSheet}
               title="Back to home screen"
-              className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
               <span aria-hidden="true">‹</span> Home
             </button>
@@ -78,7 +96,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
       ) : (
         <>
           <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <span className="min-w-0 truncate font-mono-os text-sm font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
+            <span className="min-w-0 truncate rounded-full bg-black/45 px-2.5 py-1 font-mono-os text-sm font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
               {content.identity.name}
             </span>
             <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
@@ -93,9 +111,10 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                 <button
                   key={app.id}
                   type="button"
+                  data-mobile-app={app.id}
                   aria-label={`Open ${app.title}`}
                   onClick={() => onOpenApp(app.id)}
-                  className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-white"
+                  className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <span
                     aria-hidden="true"
@@ -103,7 +122,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                   >
                     {app.glyph}
                   </span>
-                  <span className="w-full break-words text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+                  <span className="w-fit max-w-full break-words rounded bg-black/45 px-1 text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
                     {app.title}
                   </span>
                 </button>

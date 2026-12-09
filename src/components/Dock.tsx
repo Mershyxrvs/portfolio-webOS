@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { APPS } from '../apps/registry';
 import { isRunning, type WindowManagerState } from '../os/windowManager';
 
@@ -11,8 +11,37 @@ interface Props {
   onHome?: () => void;
 }
 
+/** Live `prefers-reduced-motion` read (same direct matchMedia pattern App uses). */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(() => {
+    try {
+      return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    let mql: MediaQueryList;
+    try {
+      mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    } catch {
+      return;
+    }
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mql.addEventListener?.('change', onChange);
+    mql.addListener?.(onChange);
+    return () => {
+      mql.removeEventListener?.('change', onChange);
+      mql.removeListener?.(onChange);
+    };
+  }, []);
+  return reduced;
+}
+
 export function Dock({ wm, onOpenApp, activeAppId, onHome }: Props) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  // Reduced motion: no magnification grow (and no transition) at all.
+  const reducedMotion = usePrefersReducedMotion();
 
   return (
     <nav
@@ -37,20 +66,21 @@ export function Dock({ wm, onOpenApp, activeAppId, onHome }: Props) {
       )}
       {APPS.map((app, i) => {
         const distance = hoverIndex === null ? 99 : Math.abs(hoverIndex - i);
-        const scale = distance === 0 ? 1.28 : distance === 1 ? 1.12 : 1;
+        const scale = reducedMotion ? 1 : distance === 0 ? 1.28 : distance === 1 ? 1.12 : 1;
         const running = isRunning(wm, app.id) || activeAppId === app.id;
         return (
           <button
             key={app.id}
             type="button"
+            data-dock-app={app.id}
             aria-label={`${app.title} (dock)`}
             aria-current={activeAppId === app.id ? 'true' : undefined}
             onClick={() => onOpenApp(app.id)}
             onMouseEnter={() => setHoverIndex(i)}
             onFocus={() => setHoverIndex(i)}
             onBlur={() => setHoverIndex(null)}
-            className="group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-blue-500"
-            style={{ transform: `scale(${scale})`, transformOrigin: 'bottom center', transition: 'transform 140ms ease-out' }}
+            className="group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+            style={{ transform: `scale(${scale})`, transformOrigin: 'bottom center', transition: reducedMotion ? 'none' : 'transform 140ms ease-out' }}
           >
             <span
               aria-hidden="true"

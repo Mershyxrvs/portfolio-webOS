@@ -23,6 +23,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
   const now = useClock();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const logoButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -30,7 +31,10 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        logoButtonRef.current?.focus();
+      }
     }
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -42,17 +46,28 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
   const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const timeStr = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
-  const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 dark:hover:bg-white/15';
+  const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/15';
+
+  // Selecting a menu item unmounts it; move focus back to the logo button
+  // first so keyboard users never lose their place to <body>. (The About
+  // dialog then takes focus to its OK button, with the logo as its restore
+  // target — see AboutDialog.)
+  function selectItem(action: () => void) {
+    setMenuOpen(false);
+    logoButtonRef.current?.focus();
+    action();
+  }
 
   return (
     <header className="glass fixed inset-x-0 top-0 z-[90] flex h-9 items-center justify-between px-3 text-[13px] text-neutral-800 dark:text-neutral-100">
       <div ref={menuRef} className="relative flex items-center gap-3">
         <button
+          ref={logoButtonRef}
           type="button"
           aria-label="Apple menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
-          className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-blue-500"
+          className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         >
           {/* Apple-style logo mark (text glyph; no trademarked artwork) */}
           <span aria-hidden="true">●</span>
@@ -60,13 +75,13 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
         <span className="font-mono-os hidden sm:inline">{content.identity.name}</span>
         {menuOpen && (
           <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label="Apple menu items">
-            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onAbout(); }}>
+            <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>
               About This Portfolio
             </button>
-            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onRestart(); }}>
+            <button type="button" role="menuitem" className={item} onClick={() => selectItem(onRestart)}>
               Restart…
             </button>
-            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onShutdown(); }}>
+            <button type="button" role="menuitem" className={item} onClick={() => selectItem(onShutdown)}>
               Shut Down…
             </button>
           </div>
@@ -77,7 +92,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
           type="button"
           aria-label="Toggle theme"
           onClick={onToggleTheme}
-          className="rounded-md px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-blue-500"
+          className="rounded-md px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
           title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
         >
           <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>

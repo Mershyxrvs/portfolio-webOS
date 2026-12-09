@@ -5,7 +5,13 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    // Focus the OK button on open; restore focus to whoever opened the
+    // dialog (the logo menu button) when it closes, instead of <body>.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
   }, []);
 
   useEffect(() => {
