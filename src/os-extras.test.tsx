@@ -62,8 +62,8 @@ describe('logo menu & About dialog (public UI seam)', () => {
     expect(within(dialog).getByText(new RegExp(content.identity.role))).toBeInTheDocument();
     expect(within(dialog).getByText(new RegExp(content.version.replace(/\./g, '\\.')))).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /about this portfolio/i })).not.toBeInTheDocument();
-    // Modal dialog, not a registry app: no extra dock/desktop entry beyond the six apps.
-    expect(APPS).toHaveLength(6);
+    // Modal dialog, not a registry app: no extra dock/desktop entry beyond the seven apps.
+    expect(APPS).toHaveLength(7);
     expect(APPS.some((a) => /about this portfolio/i.test(a.title))).toBe(false);
   });
 
@@ -196,14 +196,14 @@ describe('Spotlight search (public UI seam)', () => {
     expect(screen.getByRole('option', { name: /about me/i })).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(screen.getByRole('option', { name: /^projects$/i })).toHaveAttribute('aria-selected', 'true');
-    // Wrap backwards past the first goes to the last app.
+    // Wrap backwards past the first goes to the last app (Terminal, v2 ticket 04).
     fireEvent.keyDown(input, { key: 'ArrowUp' });
     fireEvent.keyDown(input, { key: 'ArrowUp' });
-    const contact = screen.getByRole('option', { name: /contact/i });
-    expect(contact).toHaveAttribute('aria-selected', 'true');
+    const last = screen.getByRole('option', { name: /terminal/i });
+    expect(last).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(await screen.findByRole('dialog', { name: /contact/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /terminal/i })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /spotlight/i })).not.toBeInTheDocument());
   });
 

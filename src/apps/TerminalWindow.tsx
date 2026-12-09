@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { content } from '../content/content';
+import {
+  completeInput, executeCommand, pushHistory, type ShellSeams,
+} from './terminalShell';
+import { terminalWelcomeLines, useStableNoop, useTerminalContext } from './terminalContext';
+
+const FALLBACK_SEAMS: ShellSeams = {
+  apps: [],
+  getTheme: () => 'light',
+  setTheme: () => {},
+  openApp: () => {},
+  closeApp: () => {},
+};
+
+/**
+ * Simulated terminal window. Input is a real <input> after the prompt for
+ * a11y/keyboard support. Session lines/history come from the provider
+ * above the window frame so they survive minimize (window unmounts) and
+ * reset on close; without a provider, local state is used as a fallback.
+ */
+export function TerminalWindow() {
+  const copy = content.copy.terminal;
+  const ctx = useTerminalContext();
+  const noopCloseSelf = useStableNoop();
+
+  const [localLines, setLocalLines] = useState<string[]>(terminalWelcomeLines);
+  const [localHistory, setLocalHistory] = useState<string[]>([]);
+  const lines = ctx?.lines ?? localLines;
+  const setLines = ctx?.setLines ?? setLocalLines;
+  const history = ctx?.history ?? localHistory;
+  const setHistory = ctx?.setHistory ?? setLocalHistory;
+  const seams = ctx?.seams ?? FALLBACK_SEAMS;
+  const closeSelf = ctx?.closeSelf ?? noopCloseSelf;
+
+  const [input, setInput] = useState('');
+  const [navIndex, setNavIndex] = useState<number | null>(null);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lines]);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const value = input;
+    const nextHistory = pushHistory(history, value);
+    const result = executeCommand(value, seams, nextHistory);
+    if (result.clear) {
+      setLines([]);
+    } else {
+      const echoLine = value.trim() ? `${copy.prompt} ${value}` : copy.prompt;
+      setLines((prev) => [...prev, echoLine, ...result.lines]);
+    }
+    setHistory(nextHistory);
+    setInput('');
+    setNavIndex(null);
+    setDraft('');
+    if (result.exit) closeSelf();
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (history.length === 0) return;
+      if (navIndex === null) {
+        setDraft(input);
+        setNavIndex(history.length - 1);
+        setInput(history[history.length - 1] ?? '');
+      } else if (navIndex > 0) {
+        const next = navIndex - 1;
+        setNavIndex(next);
+        setInput(history[next] ?? '');
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (navIndex === null) return;
+      if (navIndex < history.length - 1) {
+        const next = navIndex + 1;
+        setNavIndex(next);
+        setInput(history[next] ?? '');
+      } else {
+        setNavIndex(null);
+        setInput(draft);
+      }
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      setInput((prev) => completeInput(prev, seams.apps.map((a) => a.id)));
+    }
+  }
+
+  // Dark terminal surface in both themes (Linux-styled); text contrast kept high.
+  return (
+    <div
+      data-testid="terminal"
+      className="flex h-full min-h-0 flex-col bg-neutral-950 font-mono text-[13px] leading-relaxed text-neutral-200"
+      onPointerDown={() => inputRef.current?.focus()}
+    >
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div data-testid="terminal-output" role="log">
+          {lines.map((line, i) => (
+            <div key={i} className="whitespace-pre-wrap break-words">{line || ' '}</div>
+          ))}
+        </div>
+        <form onSubmit={submit} className="flex items-baseline gap-2">
+          <span aria-hidden="true" className="shrink-0 select-none text-green-400">{copy.prompt}</span>
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (navIndex !== null) { setNavIndex(null); setDraft(''); }
+            }}
+            onKeyDown={onKeyDown}
+            aria-label={copy.inputLabel}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            className="min-w-0 flex-1 bg-transparent text-neutral-100 caret-green-300 outline-none"
+          />
+        </form>
+      </div>
+    </div>
+  );
+}
