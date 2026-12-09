@@ -3,6 +3,7 @@ import {
   type ReactNode,
 } from 'react';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import type { Theme } from '../os/theme';
 import type { Point } from '../os/motion';
 import type { AppId } from './registry';
@@ -23,7 +24,7 @@ const TerminalContext = createContext<TerminalContextValue | null>(null);
 
 /** Welcome line for a fresh session — copy from the content module. */
 export function terminalWelcomeLines(): string[] {
-  return [content.copy.terminal.welcomeLine.replace('{name}', content.identity.name)];
+  return [fillTemplate(content.copy.terminal.welcomeLine, { name: content.identity.name })];
 }
 
 interface ProviderProps {

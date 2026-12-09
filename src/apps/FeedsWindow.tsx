@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Share2 } from 'lucide-react';
 import { content, type FeedPost, type Identity } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -27,6 +28,10 @@ export const FEED_PAGE_DELAY_MS = 300;
 export const FEED_TOAST_MS = 2000;
 export const FEED_BURST_MS = 650;
 const SCROLL_FALLBACK_THRESHOLD_PX = 120;
+/** Two touch taps on the same post within this window count as a double-tap. */
+export const DOUBLE_TAP_MS = 300;
+/** Window in which a synthesized dblclick after a touch double-tap is deduped. */
+const DOUBLE_ACTIVATE_DEDUPE_MS = 350;
 
 /** Versioned localStorage key for the visitor's liked post ids. */
 export const FEED_LIKES_STORAGE_KEY = 'pf-feeds-likes-v1';
@@ -126,6 +131,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingRef = useRef(false);
+  const lastImageTapRef = useRef<{ postId: string; at: number } | null>(null);
+  const lastDoubleActivateRef = useRef<{ postId: string; at: number } | null>(null);
 
   const hasMore = visibleCount < posts.length;
   const visiblePosts = posts.slice(0, visibleCount);
@@ -201,12 +208,31 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
 
   /** Double-click/double-tap: burst (motion permitting) and like, never unlike. */
   const handleImageDoubleActivate = (post: FeedPost) => {
+    // Dedupe a dblclick synthesized right after a touch double-tap (same
+    // post, within the dedupe window): like-if-unliked is idempotent, but
+    // the burst must not restart/fire twice.
+    const now = Date.now();
+    const lastActivate = lastDoubleActivateRef.current;
+    if (lastActivate?.postId === post.id && now - lastActivate.at < DOUBLE_ACTIVATE_DEDUPE_MS) return;
+    lastDoubleActivateRef.current = { postId: post.id, at: now };
     if (!motionDisabled) {
       setBurstPostId(post.id);
       if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
       burstTimerRef.current = setTimeout(() => setBurstPostId(null), FEED_BURST_MS);
     }
     if (!likedIds.has(post.id)) setLiked(post.id, true);
+  };
+
+  /** Mobile double-tap: two touchends on the same post <300ms apart. Single tap does nothing. */
+  const handleImageTouchEnd = (post: FeedPost) => {
+    const now = Date.now();
+    const lastTap = lastImageTapRef.current;
+    if (lastTap?.postId === post.id && now - lastTap.at >= 0 && now - lastTap.at < DOUBLE_TAP_MS) {
+      lastImageTapRef.current = null;
+      handleImageDoubleActivate(post);
+    } else {
+      lastImageTapRef.current = { postId: post.id, at: now };
+    }
   };
 
   const showToast = (message: string) => {
@@ -218,8 +244,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const handleShare = async (post: FeedPost) => {
     const url = `${window.location.origin}/#feeds/${post.id}`;
     const shareData = {
-      title: copy.shareTitle.replace('{name}', identity.name),
-      text: post.caption.trim() || copy.shareTextFallback.replace('{date}', formatFeedDate(post.date)),
+      title: fillTemplate(copy.shareTitle, { name: identity.name }),
+      text: post.caption.trim() || fillTemplate(copy.shareTextFallback, { date: formatFeedDate(post.date) }),
       url,
     };
     if (typeof navigator.share === 'function') {
@@ -257,14 +283,14 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
         <header className="flex items-center gap-4">
           <img
             src={identity.avatarPath}
-            alt={copy.avatarAlt.replace('{name}', identity.name)}
+            alt={fillTemplate(copy.avatarAlt, { name: identity.name })}
             className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white/60 dark:ring-white/20"
           />
           <div className="min-w-0">
             <h3 className="truncate text-lg font-bold leading-tight">{identity.name}</h3>
             <p className="text-sm font-medium text-indigo-600 dark:text-indigo-300">{identity.role}</p>
             <p className="mt-0.5 text-xs opacity-70">
-              <strong className="font-semibold">{copy.postsCount.replace('{count}', String(posts.length))}</strong>
+              <strong className="font-semibold">{fillTemplate(copy.postsCount, { count: String(posts.length) })}</strong>
             </p>
           </div>
         </header>
@@ -280,7 +306,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                 return (
                   <li key={post.id} className="min-w-0">
                     <article className="overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20">
-                      <div className="relative cursor-pointer select-none" onDoubleClick={() => handleImageDoubleActivate(post)}>
+                      <div className="relative cursor-pointer select-none" onDoubleClick={() => handleImageDoubleActivate(post)} onTouchEnd={() => handleImageTouchEnd(post)}>
                         <PostImage post={post} />
                         {burstPostId === post.id && !motionDisabled && (
                           <motion.div
@@ -299,7 +325,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                         <button
                           type="button"
                           aria-pressed={liked}
-                          aria-label={(liked ? copy.likedLabel : copy.likeLabel).replace('{caption}', subject)}
+                          aria-label={fillTemplate(liked ? copy.likedLabel : copy.likeLabel, { caption: subject })}
                           onClick={() => setLiked(post.id, !liked)}
                           className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent hover:ring-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
                         >
@@ -312,7 +338,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                         </button>
                         <button
                           type="button"
-                          aria-label={copy.shareLabel.replace('{caption}', subject)}
+                          aria-label={fillTemplate(copy.shareLabel, { caption: subject })}
                           onClick={() => void handleShare(post)}
                           className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent hover:ring-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
                         >

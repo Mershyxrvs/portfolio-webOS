@@ -4,6 +4,7 @@ import { appById, type AppEntry, type AppId } from '../apps/registry';
 import type { WindowState } from '../os/windowManager';
 import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import { AppIcon } from './AppIcon';
 
 export interface OverviewPreview {
@@ -45,7 +46,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
         const title = appById(selectedId)?.title;
         const closeBtn = winEl?.querySelector<HTMLElement>('button')
           ? Array.from(winEl.querySelectorAll<HTMLElement>('button'))
-              .find((b) => b.getAttribute('aria-label') === content.copy.shell.windowCloseLabel.replace('{title}', title ?? ''))
+              .find((b) => b.getAttribute('aria-label') === fillTemplate(content.copy.shell.windowCloseLabel, { title: title ?? '' }))
           : undefined;
         if (closeBtn) { closeBtn.focus(); return; }
       }
@@ -102,7 +103,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
                   data-testid={`overview-preview-${app.id}`}
                   data-status={win.status}
                   data-app-id={app.id}
-                  aria-label={content.copy.shell.activitiesPreviewLabel.replace('{title}', app.title)}
+                  aria-label={fillTemplate(content.copy.shell.activitiesPreviewLabel, { title: app.title })}
                   onClick={() => handleSelect(app.id)}
                   initial={motionDisabled ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}

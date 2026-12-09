@@ -56,8 +56,8 @@ describe('terminal app (real App / window manager seam)', () => {
     expect(APPS).toHaveLength(6);
     expect(APPS.map((a) => a.id)).toContain('terminal');
     await renderDesktopApp();
-    expect(document.querySelector('[data-dock-app="terminal"]')).not.toBeNull();
-    expect(document.querySelector('[data-desktop-app="terminal"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /terminal.*dock/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /open terminal/i })).toBeInTheDocument();
   });
 
   it('opens from the dock with prompt and welcome; help/about/ls/cat/neofetch print content', async () => {

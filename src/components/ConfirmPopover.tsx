@@ -64,14 +64,17 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
   }
 
   // Position once on mount: above the trigger, clamped inside the viewport
-  // (mobile: above the bottom dock, still clamped on both sides).
+  // on both axes (mobile: above the bottom dock, still clamped on both
+  // sides; near the top, shifted down so its top stays >= margin).
   useEffect(() => {
     const anchor = anchorRef.current;
-    const rect = popoverRef.current?.getBoundingClientRect();
+    const popEl = popoverRef.current;
+    const rect = popEl?.getBoundingClientRect();
     const vw = window.innerWidth || POPOVER_MAX_WIDTH;
     const vh = window.innerHeight || 800;
     const measuredWidth = rect && rect.width > 0 ? rect.width : Math.min(POPOVER_MAX_WIDTH, vw - VIEWPORT_MARGIN * 2);
     const width = Math.min(measuredWidth, vw - VIEWPORT_MARGIN * 2);
+    const height = rect && rect.height > 0 ? rect.height : (popEl?.offsetHeight ?? 0);
     let centerX = vw / 2;
     let bottom = 96;
     if (anchor) {
@@ -81,11 +84,20 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
         bottom = Math.max(VIEWPORT_MARGIN, vh - r.top + 12);
       }
     }
+    // Vertical clamp: popover top = vh - bottom - height must stay
+    // >= VIEWPORT_MARGIN; shift down (reduce bottom) to enforce it.
+    // A popover taller than the viewport lands with top === margin.
+    if (height > 0 && vh - bottom - height < VIEWPORT_MARGIN) {
+      bottom = vh - VIEWPORT_MARGIN - height;
+    }
     const left = clamp(centerX - width / 2, VIEWPORT_MARGIN, Math.max(VIEWPORT_MARGIN, vw - width - VIEWPORT_MARGIN));
     setPosition({ left, bottom, originX: clamp(centerX - left, 8, Math.max(8, width - 8)) });
-    // Initial focus: Cancel (confirm-visit) or the dismiss button.
-    primaryRef.current?.focus();
   }, [anchorRef]);
+
+  // Initial focus (Cancel / dismiss) only once positioned + visible.
+  useEffect(() => {
+    if (position) primaryRef.current?.focus();
+  }, [position]);
 
   // Esc + outside dismissal (both return focus to the trigger).
   // Tab cycles within the popover (v3-08 gate): without containment, Tab
@@ -116,12 +128,12 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
       dismiss(true);
     }
     document.addEventListener('keydown', onKeyDown);
+    // Single pointerdown-capture registration (no duplicate mousedown):
+    // pointer events cover mouse+touch in all supported browsers.
     document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('mousedown', onPointerDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('mousedown', onPointerDown, true);
     };
     // dismiss/onDismiss are stable enough for this mount-lifetime listener.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,6 +144,9 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
     left: position ? `${position.left}px` : '50%',
     bottom: position ? `${position.bottom}px` : '96px',
     transformOrigin: position ? `${position.originX}px 100%` : '50% 100%',
+    // Invisible until the measure effect has positioned it (no first-frame
+    // unanchored flash at the 50% fallback).
+    visibility: position ? 'visible' : 'hidden',
     zIndex: 120,
   };
 

@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
 import App from './App';
 import { content } from './content/content';
+import { fillTemplate } from './os/copyTemplate';
 
 /**
  * v2 ticket 02 — boot / shutdown / restart log sequences (public UI seam).
@@ -52,9 +53,7 @@ function advance(ms: number) {
 }
 
 function substitute(template: string): string {
-  return template
-    .replace('{name}', content.identity.name)
-    .replace('{version}', content.version);
+  return fillTemplate(template, { name: content.identity.name, version: content.version });
 }
 
 function bootLineTexts(slot: HTMLElement): string[] {

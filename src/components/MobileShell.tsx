@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import type { Theme } from '../os/theme';
 import { ChevronLeft } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
@@ -75,7 +76,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             <button
               ref={closeSheetRef}
               type="button"
-              aria-label={content.copy.shell.mobileCloseSheetLabel.replace('{title}', activeApp.title)}
+              aria-label={fillTemplate(content.copy.shell.mobileCloseSheetLabel, { title: activeApp.title })}
               onClick={onCloseSheet}
               title={content.copy.shell.mobileBackToHomeTitle}
               className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
@@ -115,7 +116,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                   key={app.id}
                   type="button"
                   data-mobile-app={app.id}
-                  aria-label={content.copy.shell.openAppLabel.replace('{title}', app.title)}
+                  aria-label={fillTemplate(content.copy.shell.openAppLabel, { title: app.title })}
                   onClick={() => onOpenApp(app.id)}
                   className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >

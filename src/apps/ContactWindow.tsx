@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
 import {
   validateContactForm,
@@ -178,7 +179,7 @@ export function ContactWindow(props: ContactWindowProps) {
 
         {status?.kind === 'mailto' && (
           <p role="status" className="text-sm text-neutral-700 dark:text-neutral-200">
-            {copy.mailtoStatus.replace('{email}', identity.email)}
+            {fillTemplate(copy.mailtoStatus, { email: identity.email })}
           </p>
         )}
         {status?.kind === 'success' && (

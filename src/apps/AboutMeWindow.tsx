@@ -1,4 +1,5 @@
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
 
 export function AboutMeWindow() {
@@ -9,7 +10,7 @@ export function AboutMeWindow() {
       <div className="flex shrink-0 flex-col items-center gap-3">
         <img
           src={identity.avatarPath}
-          alt={copy.avatarAlt.replace('{name}', identity.name)}
+          alt={fillTemplate(copy.avatarAlt, { name: identity.name })}
           className="h-24 w-24 rounded-3xl object-cover shadow-lg ring-1 ring-white/60"
         />
         <span aria-hidden="true" className="font-mono-os text-lg font-bold">

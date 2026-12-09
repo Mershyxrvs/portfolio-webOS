@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -46,7 +47,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           {content.copy.shell.aboutDialogHeading}
         </p>
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          {content.copy.shell.versionLabel.replace('{version}', content.version)}
+          {fillTemplate(content.copy.shell.versionLabel, { version: content.version })}
         </p>
         <button
           ref={closeRef}
