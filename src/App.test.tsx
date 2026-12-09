@@ -114,7 +114,7 @@ describe('desktop shell (public UI seam)', () => {
     );
   });
 
-  it('theme toggle defaults to system, toggles, and persists explicit choice', async () => {
+  it('theme toggle defaults to light (v3), toggles, and persists explicit choice', async () => {
     await renderAndSkipBoot();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /dark mode|switch to dark|toggle.*theme|theme/i }));
@@ -122,7 +122,7 @@ describe('desktop shell (public UI seam)', () => {
     expect(localStorage.getItem('pf-theme')).toBe('dark');
   });
 
-  it('persisted theme wins over system on reload', async () => {
+  it('persisted theme wins over the light default on reload', async () => {
     localStorage.setItem('pf-theme', 'dark');
     mockMatchMedia(false, true);
     await renderAndSkipBoot();
