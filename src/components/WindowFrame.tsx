@@ -1,7 +1,11 @@
 import { useRef, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { AppEntry } from '../apps/registry';
-import type { WindowState } from '../os/windowManager';
+import {
+  clampWindowPosition,
+  MENU_BAR_HEIGHT,
+  type WindowState,
+} from '../os/windowManager';
 
 interface Props {
   app: AppEntry;
@@ -11,7 +15,7 @@ interface Props {
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onFocus: () => void;
-  onMove: (x: number, y: number) => void;
+  onMove: (x: number, y: number, viewport: { width: number; height: number }) => void;
   children: ReactNode;
 }
 
@@ -31,14 +35,25 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   function onTitlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const d = dragRef.current;
     if (!d || win.maximized) return;
-    onMove(Math.max(0, d.origX + (e.clientX - d.startX)), Math.max(36, d.origY + (e.clientY - d.startY)));
+    // Clamp with the viewport at drag time so the titlebar (and a usable
+    // slice of the window) can never be dragged off-screen.
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const pos = clampWindowPosition(
+      win.geometry,
+      d.origX + (e.clientX - d.startX),
+      d.origY + (e.clientY - d.startY),
+      viewport,
+    );
+    onMove(pos.x, pos.y, viewport);
   }
   function endDrag() {
     dragRef.current = null;
   }
 
+  // Maximized fills the viewport below the menu bar (full width, down to the
+  // viewport bottom); the floating dock may overlay it.
   const style = win.maximized
-    ? { left: 8, top: 44, width: 'calc(100% - 16px)', height: 'calc(100% - 124px)', zIndex: win.zIndex }
+    ? { left: 0, top: MENU_BAR_HEIGHT, width: '100%', height: `calc(100% - ${MENU_BAR_HEIGHT}px)`, zIndex: win.zIndex }
     : { left: win.geometry.x, top: win.geometry.y, width: win.geometry.width, height: win.geometry.height, zIndex: win.zIndex };
 
   const spring = reduced ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 30 };

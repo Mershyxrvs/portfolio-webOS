@@ -71,9 +71,14 @@ describe('desktop shell (public UI seam)', () => {
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
-    // maximize then restore
+    // maximize then restore: maximized fills the viewport below the menu bar
     fireEvent.click(screen.getByRole('button', { name: /maximize projects window/i }));
-    expect(screen.getByRole('dialog', { name: /projects/i }).dataset.maximized).toBe('true');
+    const maximizedWin = screen.getByRole('dialog', { name: /projects/i });
+    expect(maximizedWin.dataset.maximized).toBe('true');
+    expect(maximizedWin.style.left).toBe('0px');
+    expect(maximizedWin.style.top).toBe('36px');
+    expect(maximizedWin.style.width).toBe('100%');
+    expect(maximizedWin.style.height).toBe('calc(100% - 36px)');
     fireEvent.click(screen.getByRole('button', { name: /restore projects window/i }));
     expect(screen.getByRole('dialog', { name: /projects/i }).dataset.maximized).toBe('false');
 

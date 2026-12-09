@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { APPS, APP_IDS, appById, type AppEntry } from './apps/registry';
+import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
 import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
 import { content } from './content/content';
-import {
-  createInitialWindowState,
-  windowReducer,
-  type WindowAction,
-} from './os/windowManager';
 import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } from './os/theme';
+import { currentDeviceIsLowPower } from './os/lowPower';
+import { usePrefersReducedMotion } from './os/usePrefersReducedMotion';
+import { useWindowManager } from './os/useWindowManager';
 import { BootSplash } from './components/BootSplash';
 import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
@@ -17,13 +15,6 @@ import { MobileShell } from './components/MobileShell';
 import { WindowFrame } from './components/WindowFrame';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
-import { AboutMeWindow } from './apps/AboutMeWindow';
-import { ResumeWindow } from './apps/ResumeWindow';
-import { ContactWindow } from './apps/ContactWindow';
-import { FeedsWindow } from './apps/FeedsWindow';
-import { ProjectsWindow } from './apps/ProjectsWindow';
-import { CertificationsWindow } from './apps/CertificationsWindow';
-import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
   try {
@@ -33,76 +24,61 @@ function systemPrefersDark(): boolean {
   }
 }
 
-function prefersReducedMotion(): boolean {
-  try {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
-
-function viewport() {
-  return {
-    width: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
-    height: typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 800,
-  };
-}
+/** App opened automatically on load: desktop About window / mobile identity-first sheet. */
+const DEFAULT_APP_ID: AppId = 'about-me';
 
 export default function App() {
-  const reducedMotion = useMemo(prefersReducedMotion, []);
+  const reducedMotion = usePrefersReducedMotion();
   const [theme, setTheme] = useState<Theme>(() =>
     resolveTheme(readStoredTheme(), systemPrefersDark()),
   );
-  const [bootVisible, setBootVisible] = useState(() => !prefersReducedMotion());
+  const [bootVisible, setBootVisible] = useState(() => !reducedMotion);
   const [bootKey, setBootKey] = useState(0);
   const [shutdown, setShutdown] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const bootTimer = useRef<number | undefined>(undefined);
 
-  const [wm, setWm] = useState(() =>
-    createInitialWindowState(APP_IDS, { viewport: viewport(), defaultAppId: 'about-me' }),
-  );
+  // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
+  // glass blur / non-essential animation via CSS; layout is unchanged.
+  const [lowPower] = useState(() => currentDeviceIsLowPower());
+  useEffect(() => {
+    const root = document.documentElement;
+    if (lowPower) root.dataset.lowPower = 'true';
+    else delete root.dataset.lowPower;
+    return () => {
+      delete root.dataset.lowPower;
+    };
+  }, [lowPower]);
 
-  const dispatch = useCallback((action: WindowAction) => {
-    setWm((prev) => windowReducer(prev, action));
-  }, []);
-  const openApp = useCallback((id: string) => dispatch({ type: 'open', appId: id }), [dispatch]);
+  const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(APP_IDS, DEFAULT_APP_ID);
+  const openApp = useCallback((id: AppId) => dispatch({ type: 'open', appId: id }), [dispatch]);
 
   // Mobile presentation state, independent of the desktop window manager:
   // crossing the breakpoint neither opens nor closes desktop windows.
+  // Identity-first on first mobile load (code-review #8): the About Me
+  // sheet starts active, closable to the grid like any other sheet.
   const isMobile = useIsMobileViewport();
   const [mobileSheet, dispatchMobileSheet] = useReducer(
     (state: MobileSheetState, action: Parameters<typeof reduceMobileSheet>[1]) =>
       reduceMobileSheet(state, action, APP_IDS),
-    { activeAppId: null },
+    { activeAppId: DEFAULT_APP_ID },
   );
   const mobileActiveApp: AppEntry | null = mobileSheet.activeAppId
     ? (appById(mobileSheet.activeAppId) ?? null)
     : null;
   const openMobileApp = useCallback(
-    (id: string) => dispatchMobileSheet({ type: 'open', appId: id }),
+    (id: AppId) => dispatchMobileSheet({ type: 'open', appId: id }),
     [],
   );
   const closeMobileSheet = useCallback(() => dispatchMobileSheet({ type: 'close' }), []);
 
-  // Single content renderer shared by desktop windows and mobile sheets.
-  const renderAppContent = useCallback((app: AppEntry): ReactNode =>
-    app.id === 'about-me' ? (
-      <AboutMeWindow />
-    ) : app.id === 'projects' ? (
-      <ProjectsWindow />
-    ) : app.id === 'certifications' ? (
-      <CertificationsWindow />
-    ) : app.id === 'feeds' ? (
-      <FeedsWindow />
-    ) : app.id === 'resume' ? (
-      <ResumeWindow />
-    ) : app.id === 'contact' ? (
-      <ContactWindow />
-    ) : (
-      <PlaceholderApp app={appById(app.id) ?? app} />
-    ), []);
+  // Single content renderer shared by desktop windows and mobile sheets;
+  // the app-id -> window-component mapping lives in the app registry.
+  const renderAppContent = useCallback((app: AppEntry): ReactNode => {
+    const Content = app.Window;
+    return <Content />;
+  }, []);
 
   // Title + favicon from the content module.
   useEffect(() => {
@@ -138,10 +114,11 @@ export default function App() {
 
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
-    setWm(createInitialWindowState(APP_IDS, { viewport: viewport(), defaultAppId: 'about-me' }));
+    resetWindowManager();
+    dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
-  }, []);
+  }, [resetWindowManager]);
 
   // Cmd/Ctrl+K toggles Spotlight (not while shut down).
   useEffect(() => {
@@ -159,8 +136,8 @@ export default function App() {
     setShutdown(false);
     resetToFreshBoot();
     setBootKey((k) => k + 1);
-    if (!prefersReducedMotion()) setBootVisible(true);
-  }, [resetToFreshBoot]);
+    if (!reducedMotion) setBootVisible(true);
+  }, [resetToFreshBoot, reducedMotion]);
 
   if (shutdown) {
     return (
@@ -171,7 +148,7 @@ export default function App() {
         aria-label="Power on — restart portfolio"
       >
         <span className="text-6xl" aria-hidden="true">⏻</span>
-        <span className="text-sm text-white/60">Click to power on</span>
+        <span className="text-sm text-white/60">{content.copy.shell.powerOnHint}</span>
       </button>
     );
   }
@@ -207,21 +184,21 @@ export default function App() {
           <DesktopIcons onOpenApp={openApp} />
 
           <AnimatePresence>
-            {APPS.filter((app) => wm.windows[app.id]?.status === 'open').map((app) => {
-              const win = wm.windows[app.id];
+            {APPS.filter((app) => windowManagerState.windows[app.id]?.status === 'open').map((app) => {
+              const win = windowManagerState.windows[app.id];
               return (
                 <WindowFrame
                   key={app.id}
                   app={app}
                   win={win}
-                  focused={wm.focusedId === app.id}
+                  focused={windowManagerState.focusedId === app.id}
                   onClose={() => dispatch({ type: 'close', appId: app.id })}
                   onMinimize={() => dispatch({ type: 'minimize', appId: app.id })}
                   onToggleMaximize={() =>
                     dispatch({ type: win.maximized ? 'unmaximize' : 'maximize', appId: app.id })
                   }
                   onFocus={() => dispatch({ type: 'focus', appId: app.id })}
-                  onMove={(x, y) => dispatch({ type: 'move', appId: app.id, x, y })}
+                  onMove={(x, y, viewport) => dispatch({ type: 'move', appId: app.id, x, y, viewport })}
                 >
                   {renderAppContent(app)}
                 </WindowFrame>
@@ -231,11 +208,12 @@ export default function App() {
         </>
       )}
 
-      {/* Dock stays above mobile sheets (z-[90]) so it is always reachable. */}
+      {/* Dock stays above mobile sheets (z-[90]) so it is always reachable.
+          On mobile its running dot reflects the active sheet only. */}
       <Dock
-        wm={wm}
+        windowManagerState={windowManagerState}
         onOpenApp={isMobile ? openMobileApp : openApp}
-        activeAppId={isMobile ? mobileSheet.activeAppId : null}
+        activeAppId={isMobile ? mobileSheet.activeAppId : undefined}
         onHome={isMobile ? closeMobileSheet : undefined}
       />
 

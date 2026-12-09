@@ -30,9 +30,52 @@ export type WindowAction =
   | { type: 'maximize'; appId: string }
   | { type: 'unmaximize'; appId: string }
   | { type: 'focus'; appId: string }
-  | { type: 'move'; appId: string; x: number; y: number };
+  /** `viewport` = viewport size at drag time; when given, the move is clamped on-screen. */
+  | { type: 'move'; appId: string; x: number; y: number; viewport?: { width: number; height: number } }
+  /** Re-clamp every window's geometry to a new viewport size (window resize). */
+  | { type: 'viewportResize'; viewport: { width: number; height: number } };
 
 export const DEFAULT_WINDOW_SIZE = { width: 640, height: 520 };
+/** Menu bar height (px): windows never slide under it. */
+export const MENU_BAR_HEIGHT = 36;
+/** Title-bar height (px): kept fully on-screen at the bottom edge too. */
+export const TITLEBAR_HEIGHT = 44;
+/** At least this many px of window width always stay reachable on left/right. */
+export const MIN_VISIBLE_WIDTH = 120;
+
+/**
+ * Clamp a drag position so the window can never be lost off-screen: the
+ * title bar stays fully reachable vertically (below the menu bar, above the
+ * viewport bottom) and at least MIN_VISIBLE_WIDTH px stays on-screen
+ * horizontally on both edges.
+ */
+export function clampWindowPosition(
+  geometry: { width: number },
+  x: number,
+  y: number,
+  viewport: { width: number; height: number },
+): { x: number; y: number } {
+  const visibleWidth = Math.min(MIN_VISIBLE_WIDTH, Math.max(1, geometry.width));
+  const minX = visibleWidth - geometry.width;
+  const maxX = Math.max(minX, viewport.width - visibleWidth);
+  const minY = MENU_BAR_HEIGHT;
+  const maxY = Math.max(MENU_BAR_HEIGHT, viewport.height - TITLEBAR_HEIGHT);
+  return {
+    x: Math.min(maxX, Math.max(minX, x)),
+    y: Math.min(maxY, Math.max(minY, y)),
+  };
+}
+
+/** Shrink oversized geometry to fit the viewport, then clamp its position on-screen. */
+export function clampGeometryToViewport(
+  geometry: WindowGeometry,
+  viewport: { width: number; height: number },
+): WindowGeometry {
+  const width = Math.min(geometry.width, Math.max(MIN_VISIBLE_WIDTH, viewport.width));
+  const height = Math.min(geometry.height, Math.max(160, viewport.height - MENU_BAR_HEIGHT));
+  const { x, y } = clampWindowPosition({ width }, geometry.x, geometry.y, viewport);
+  return { x, y, width, height };
+}
 const CASCADE_STEP = 36;
 
 export function centeredGeometry(
@@ -133,6 +176,19 @@ function bringToFront(state: WindowManagerState, appId: string, patch: Partial<W
 }
 
 export function windowReducer(state: WindowManagerState, action: WindowAction): WindowManagerState {
+  if (action.type === 'viewportResize') {
+    const windows: Record<string, WindowState> = {};
+    for (const [id, w] of Object.entries(state.windows)) {
+      windows[id] = {
+        ...w,
+        geometry: clampGeometryToViewport(w.geometry, action.viewport),
+        restoreGeometry: w.restoreGeometry
+          ? clampGeometryToViewport(w.restoreGeometry, action.viewport)
+          : null,
+      };
+    }
+    return { ...state, windows };
+  }
   const win = state.windows[action.appId];
   if (!win) return state;
 
@@ -184,14 +240,18 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
     }
     case 'move': {
       if (win.status !== 'open' || win.maximized) return state;
+      const { x, y } = action.viewport
+        ? clampWindowPosition(win.geometry, action.x, action.y, action.viewport)
+        : { x: action.x, y: Math.max(MENU_BAR_HEIGHT, action.y) };
       return {
         ...state,
         windows: {
           ...state.windows,
-          [action.appId]: { ...win, geometry: { ...win.geometry, x: action.x, y: action.y } },
+          [action.appId]: { ...win, geometry: { ...win.geometry, x, y } },
         },
       };
     }
+    // 'viewportResize' is handled before the per-window lookup above.
     default:
       return state;
   }

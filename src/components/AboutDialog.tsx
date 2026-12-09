@@ -43,10 +43,10 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         </h2>
         <p className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">{content.identity.role}</p>
         <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
-          About This Portfolio
+          {content.copy.shell.aboutDialogHeading}
         </p>
         <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          Version {content.version}
+          {content.copy.shell.versionLabel.replace('{version}', content.version)}
         </p>
         <button
           ref={closeRef}
@@ -55,7 +55,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           className="mt-5 rounded-lg bg-blue-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
         >
-          OK
+          {content.copy.shell.okButton}
         </button>
       </div>
     </div>

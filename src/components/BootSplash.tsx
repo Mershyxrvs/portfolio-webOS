@@ -18,7 +18,7 @@ export function BootSplash({ onSkip }: { onSkip: () => void }) {
       <span className="h-1.5 w-52 overflow-hidden rounded-full bg-white/25">
         <span className="boot-bar block h-full rounded-full bg-white" />
       </span>
-      <span className="text-sm text-white/60">Click to skip</span>
+      <span className="text-sm text-white/60">{content.copy.shell.bootSkipHint}</span>
     </motion.button>
   );
 }

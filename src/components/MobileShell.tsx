@@ -1,31 +1,19 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { APPS, type AppEntry } from '../apps/registry';
+import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
+import { ThemeToggleButton } from './ThemeToggleButton';
+import { AppIcon } from './AppIcon';
 
 interface Props {
   theme: Theme;
   onToggleTheme: () => void;
   /** App whose full-screen sheet is open, or null when on the home grid. */
   activeApp: AppEntry | null;
-  onOpenApp: (id: string) => void;
+  onOpenApp: (id: AppId) => void;
   onCloseSheet: () => void;
   /** Same window-content rendering the desktop windows use. */
   renderAppContent: (app: AppEntry) => ReactNode;
-}
-
-function ThemeToggleButton({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label="Toggle theme"
-      onClick={onToggleTheme}
-      title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
-      className="glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-    >
-      <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
-    </button>
-  );
 }
 
 /**
@@ -78,10 +66,10 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
               type="button"
               aria-label={`Close ${activeApp.title} sheet`}
               onClick={onCloseSheet}
-              title="Back to home screen"
+              title={content.copy.shell.mobileBackToHomeTitle}
               className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
-              <span aria-hidden="true">‹</span> Home
+              <span aria-hidden="true">‹</span> {content.copy.shell.mobileHomeButton}
             </button>
             <h2 className="min-w-0 flex-1 truncate text-center text-base font-semibold">{activeApp.title}</h2>
             <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
@@ -116,12 +104,11 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                   onClick={() => onOpenApp(app.id)}
                   className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`flex aspect-square w-full max-w-14 items-center justify-center rounded-[14px] bg-gradient-to-br ${app.gradient} text-[26px] shadow-lg ring-1 ring-white/50`}
-                  >
-                    {app.glyph}
-                  </span>
+                  <AppIcon
+                    app={app}
+                    className="aspect-square w-full max-w-14 rounded-[14px]"
+                    iconClassName="h-7 w-7"
+                  />
                   <span className="w-fit max-w-full break-words rounded bg-black/45 px-1 text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
                     {app.title}
                   </span>

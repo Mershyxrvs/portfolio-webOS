@@ -4,10 +4,11 @@ const linkClass =
   'inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 export function ProjectsWindow({ projects = content.projects }: { projects?: Project[] }) {
+  const copy = content.copy.projects;
   if (projects.length === 0) {
     return (
       <p className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-300">
-        No projects yet. Add an entry to the content module and a card appears here.
+        {copy.emptyState}
       </p>
     );
   }
@@ -22,7 +23,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
           {project.thumbnailPath ? (
             <img
               src={project.thumbnailPath}
-              alt={`${project.title} cover`}
+              alt={copy.coverAlt.replace('{title}', project.title)}
               className="aspect-[16/10] w-full object-cover"
               loading="lazy"
             />
@@ -42,7 +43,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
               {project.description}
             </p>
             {project.technologies.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5" aria-label={`${project.title} technologies`}>
+              <ul className="flex flex-wrap gap-1.5" aria-label={copy.technologiesLabel.replace('{title}', project.title)}>
                 {project.technologies.map((tech) => (
                   <li
                     key={tech}
@@ -60,10 +61,10 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                     href={project.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`GitHub repository for ${project.title}`}
+                    aria-label={copy.githubAriaLabel.replace('{title}', project.title)}
                     className={linkClass}
                   >
-                    GitHub
+                    {copy.githubLink}
                   </a>
                 )}
                 {project.liveUrl && (
@@ -71,10 +72,10 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Live demo for ${project.title}`}
+                    aria-label={copy.liveDemoAriaLabel.replace('{title}', project.title)}
                     className={linkClass}
                   >
-                    Live demo
+                    {copy.liveDemoLink}
                   </a>
                 )}
               </div>

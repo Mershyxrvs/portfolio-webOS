@@ -157,7 +157,7 @@ describe('accessible names and visible focus on interactive chrome', () => {
         el.getAttribute('aria-label')?.trim() ||
         (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ||
         el.textContent?.trim();
-      if (!name) unnamed.push(`${el.tagName.toLowerCase()} '${el.className}'`);
+      if (!name) unnamed.push(`${el.tagName.toLowerCase()} ${el.getAttribute('id') ?? ''}`);
     }
     expect(unnamed).toEqual([]);
     // Form fields are labelled, not just named by placeholder.
@@ -166,7 +166,7 @@ describe('accessible names and visible focus on interactive chrome', () => {
     expect(screen.getByLabelText(/message/i)).toBeInTheDocument();
   });
 
-  it('interactive chrome carries a focus-visible ring (jsdom proxy for the visual ring)', async () => {
+  it('interactive chrome is focusable and focus lands on it (visual focus ring is manual-only in jsdom)', async () => {
     await renderDesktop();
     const chrome: HTMLElement[] = [
       screen.getByRole('button', { name: /apple menu/i }),
@@ -182,18 +182,24 @@ describe('accessible names and visible focus on interactive chrome', () => {
     chrome.push(screen.getByRole('menuitem', { name: /restart/i }));
 
     for (const el of chrome) {
-      expect(el.className, el.getAttribute('aria-label') || el.textContent || el.tagName).toMatch(/focus-visible:(outline|ring)/);
+      el.focus();
+      expect(document.activeElement, el.getAttribute('aria-label') || el.textContent || el.tagName).toBe(el);
     }
 
-    // Shutdown power-on button too.
+    // Shutdown power-on button too: focusable, and activating it reboots.
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
     const power = await screen.findByRole('button', { name: /power on/i });
-    expect(power.className).toMatch(/focus-visible:(outline|ring)/);
+    power.focus();
+    expect(document.activeElement).toBe(power);
   });
 
   it('mobile: grid buttons are named/focusable, opening a sheet focuses its close control and closing returns focus to the grid', async () => {
     mockMatchMedia({ mobile: true });
     render(<App />);
+    // First load is the identity-first About Me sheet; close it to reach the grid.
+    const initialSheet = await screen.findByRole('dialog', { name: /about me/i });
+    fireEvent.click(within(initialSheet).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const grid = await screen.findByTestId('mobile-home-grid');
     for (const app of APPS) {
       expect(within(grid).getByRole('button', { name: new RegExp(`open ${app.title}`, 'i') })).toBeInTheDocument();

@@ -17,10 +17,11 @@ export function CertificationsWindow({
 }: {
   certifications?: Certification[];
 }) {
+  const copy = content.copy.certifications;
   if (certifications.length === 0) {
     return (
       <p className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-300">
-        No certifications yet. Add an entry to the content module and a card appears here.
+        {copy.emptyState}
       </p>
     );
   }
@@ -39,7 +40,7 @@ export function CertificationsWindow({
             {cert.title}
           </h3>
           <p className="text-sm text-neutral-600 dark:text-neutral-300">
-            Earned{' '}
+            {copy.earnedLabel}{' '}
             <time dateTime={cert.date}>{formatCertificationDate(cert.date)}</time>
           </p>
           {cert.credentialUrl && (
@@ -48,10 +49,10 @@ export function CertificationsWindow({
                 href={cert.credentialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Verify ${cert.title} credential`}
+                aria-label={copy.verifyAriaLabel.replace('{title}', cert.title)}
                 className="inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
               >
-                Verify credential
+                {copy.verifyLink}
               </a>
             </div>
           )}

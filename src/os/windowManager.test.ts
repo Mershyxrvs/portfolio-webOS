@@ -4,6 +4,11 @@ import {
   createInitialWindowState,
   frontmostId,
   windowReducer,
+  clampWindowPosition,
+  clampGeometryToViewport,
+  MENU_BAR_HEIGHT,
+  MIN_VISIBLE_WIDTH,
+  TITLEBAR_HEIGHT,
   DEFAULT_WINDOW_SIZE,
 } from './windowManager';
 
@@ -146,5 +151,54 @@ describe('window manager transitions', () => {
     const s = windowReducer(s0, { type: 'open', appId: 'nope' });
     expect(s.windows['nope']).toBeUndefined();
     expect(s).toBe(s0);
+  });
+});
+
+describe('drag bounds clamping (window can never be lost off-screen)', () => {
+  const geom = { x: 100, y: 100, width: 640, height: 520 };
+  const viewport = { width: 1280, height: 800 };
+
+  it('clamps a drag far right/bottom so the titlebar and a usable width stay reachable', () => {
+    const p = clampWindowPosition(geom, 99999, 99999, viewport);
+    expect(p.x).toBe(viewport.width - MIN_VISIBLE_WIDTH);
+    expect(p.y).toBe(viewport.height - TITLEBAR_HEIGHT);
+  });
+
+  it('clamps a drag far left/up so the window cannot be lost off the left or under the menu bar', () => {
+    const p = clampWindowPosition(geom, -99999, -99999, viewport);
+    expect(p.x).toBe(-(geom.width - MIN_VISIBLE_WIDTH));
+    expect(p.y).toBe(MENU_BAR_HEIGHT);
+  });
+
+  it('leaves in-bounds positions untouched', () => {
+    expect(clampWindowPosition(geom, 200, 150, viewport)).toEqual({ x: 200, y: 150 });
+  });
+
+  it('move action with a viewport clamps geometry in the window-manager path', () => {
+    let s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'about-me' });
+    s = windowReducer(s, { type: 'move', appId: 'about-me', x: 99999, y: 99999, viewport });
+    const g = s.windows['about-me'].geometry;
+    expect(g.x).toBe(viewport.width - MIN_VISIBLE_WIDTH);
+    expect(g.y).toBe(viewport.height - TITLEBAR_HEIGHT);
+    s = windowReducer(s, { type: 'move', appId: 'about-me', x: -99999, y: -99999, viewport });
+    const g2 = s.windows['about-me'].geometry;
+    expect(g2.x).toBe(-(g2.width - MIN_VISIBLE_WIDTH));
+    expect(g2.y).toBe(MENU_BAR_HEIGHT);
+  });
+
+  it('reclamp on viewport shrink pulls geometry (and restore geometry) back on-screen and shrinks oversized windows', () => {
+    let s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'about-me' });
+    s = windowReducer(s, { type: 'move', appId: 'about-me', x: 1100, y: 700, viewport: VP });
+    s = windowReducer(s, { type: 'maximize', appId: 'about-me' });
+    const small = { width: 800, height: 600 };
+    s = windowReducer(s, { type: 'viewportResize', viewport: small });
+    const restored = s.windows['about-me'].restoreGeometry;
+    expect(restored).not.toBeNull();
+    expect(restored!.x).toBeLessThanOrEqual(small.width - MIN_VISIBLE_WIDTH);
+    expect(restored!.y).toBeLessThanOrEqual(small.height - TITLEBAR_HEIGHT);
+    expect(restored!.y).toBeGreaterThanOrEqual(MENU_BAR_HEIGHT);
+    expect(restored!.width).toBeLessThanOrEqual(small.width);
+    // Pure helper agrees with the reducer outcome.
+    expect(clampGeometryToViewport(restored!, small)).toEqual(restored);
   });
 });

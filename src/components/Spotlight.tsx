@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { AppEntry } from '../apps/registry';
+import type { AppEntry, AppId } from '../apps/registry';
+import { content } from '../content/content';
+import { AppIcon } from './AppIcon';
 
 interface Props {
   apps: AppEntry[];
-  onSelect: (appId: string) => void;
+  onSelect: (appId: AppId) => void;
   onClose: () => void;
 }
 
@@ -75,7 +77,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
           aria-expanded={results.length > 0}
           aria-controls="spotlight-listbox"
           aria-activedescendant={results[active] ? `spotlight-option-${results[active].id}` : undefined}
-          placeholder="Search apps…"
+          placeholder={content.copy.shell.spotlightPlaceholder}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -102,19 +104,14 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
                       : 'text-neutral-900 dark:text-neutral-100'
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br text-sm ${app.gradient}`}
-                  >
-                    {app.glyph}
-                  </span>
+                  <AppIcon app={app} className="h-7 w-7 shrink-0 rounded-md" iconClassName="h-4 w-4" />
                   {app.title}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400">No results</p>
+          <p className="px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400">{content.copy.shell.spotlightNoResults}</p>
         )}
       </div>
     </div>
