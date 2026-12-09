@@ -40,8 +40,8 @@ const DEFAULT_APP_ID: AppId = 'about-me';
 
 /**
  * Power phases (v2 ticket 02): boot log → desktop → shutdown log → black
- * beat (restart only) → boot log/off. Reduced motion jumps straight to the
- * phase's end state (desktop/off) with no timers.
+ * beat (restart only) → boot log/off. Reduced motion / low power jumps
+ * straight to the phase's end state (desktop/off) with no timers.
  */
 type PowerPhase = 'boot' | 'desktop' | 'shutdown' | 'black' | 'off';
 
@@ -55,7 +55,13 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     resolveTheme(readStoredTheme(), systemPrefersDark()),
   );
-  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (reducedMotion ? 'desktop' : 'boot'));
+  // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
+  // glass blur / non-essential animation via CSS; layout is unchanged.
+  // Ticket 07 gate: low power also disables the JS-paced effects (boot/
+  // shutdown/stagger) exactly like reduced motion — one gate for all of it.
+  const [lowPower] = useState(() => currentDeviceIsLowPower());
+  const motionDisabled = reducedMotion || lowPower;
+  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (motionDisabled ? 'desktop' : 'boot'));
   const [bootCycle, setBootCycle] = useState(0);
   const [afterShutdown, setAfterShutdown] = useState<'off' | 'boot'>('off');
   const [bootDurationMs, setBootDurationMs] = useState(() =>
@@ -65,9 +71,6 @@ export default function App() {
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
 
-  // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
-  // glass blur / non-essential animation via CSS; layout is unchanged.
-  const [lowPower] = useState(() => currentDeviceIsLowPower());
   useEffect(() => {
     const root = document.documentElement;
     if (lowPower) root.dataset.lowPower = 'true';
@@ -243,24 +246,24 @@ export default function App() {
   // Restart: shutdown log → black beat → boot log → fresh desktop (one cycle).
   const restart = useCallback(() => {
     resetToFreshBoot();
-    if (reducedMotion) {
+    if (motionDisabled) {
       setPowerPhase('desktop');
     } else {
       setAfterShutdown('boot');
       setPowerPhase('shutdown');
     }
-  }, [resetToFreshBoot, reducedMotion]);
+  }, [resetToFreshBoot, motionDisabled]);
 
   const handleShutdown = useCallback(() => {
     setAfterShutdown('off');
-    setPowerPhase(reducedMotion ? 'off' : 'shutdown');
-  }, [reducedMotion]);
+    setPowerPhase(motionDisabled ? 'off' : 'shutdown');
+  }, [motionDisabled]);
 
   const handlePowerOn = useCallback(() => {
     resetToFreshBoot();
-    if (reducedMotion) setPowerPhase('desktop');
+    if (motionDisabled) setPowerPhase('desktop');
     else startBoot();
-  }, [resetToFreshBoot, reducedMotion, startBoot]);
+  }, [resetToFreshBoot, motionDisabled, startBoot]);
 
   // Activities previews: every open or minimized window exactly once,
   // derived from registry + WM state (closed apps excluded).
@@ -288,21 +291,22 @@ export default function App() {
   // spring in via WindowFrame's own mount animation; the whole desktop is
   // only mounted once boot completes/skips, so both start after the log.
   const desktopContainerVariants: Variants = {
-    hidden: { opacity: reducedMotion ? 1 : 0 },
+    hidden: { opacity: motionDisabled ? 1 : 0 },
     show: {
       opacity: 1,
-      transition: { staggerChildren: reducedMotion ? 0 : 0.09, duration: reducedMotion ? 0 : 0.25 },
+      transition: { staggerChildren: motionDisabled ? 0 : 0.09, duration: motionDisabled ? 0 : 0.25 },
     },
   };
   const desktopItemVariants: Variants = {
-    hidden: { opacity: reducedMotion ? 1 : 0 },
-    show: { opacity: 1, transition: { duration: reducedMotion ? 0 : 0.3 } },
+    hidden: { opacity: motionDisabled ? 1 : 0 },
+    show: { opacity: 1, transition: { duration: motionDisabled ? 0 : 0.3 } },
   };
 
   if (powerPhase === 'off') {
     return (
       <button
         type="button"
+        autoFocus
         onClick={handlePowerOn}
         className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
         aria-label={content.copy.shell.powerOnLabel}
@@ -451,7 +455,7 @@ export default function App() {
         />
       )}
 
-      {/* Reduced-motion visitors skip boot/shutdown logs entirely (powerPhase starts/ends at desktop/off). */}
+      {/* Reduced-motion / low-power visitors skip boot/shutdown logs entirely (powerPhase starts/ends at desktop/off). */}
     </div>
     </TerminalProvider>
   );

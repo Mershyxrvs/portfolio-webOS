@@ -132,6 +132,7 @@ export interface UiCopy {
   terminal: {
     prompt: string;
     inputLabel: string;
+    outputLabel: string;
     welcomeLine: string;
     helpLines: string[];
     readmeLines: string[];
@@ -406,6 +407,7 @@ export const content: PortfolioContent = {
     terminal: {
       prompt: 'visitor@portfolio:~$',
       inputLabel: 'Terminal input',
+      outputLabel: 'Terminal output',
       welcomeLine: 'Welcome to the {name} portfolio terminal — type "help" for commands.',
       helpLines: [
         'Available commands:',
