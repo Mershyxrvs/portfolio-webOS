@@ -9,7 +9,7 @@ import {
   useMotionDisabled,
 } from '../os/motion';
 import { content } from '../content/content';
-import { AppIcon } from './AppIcon';
+import { AppIcon, GlassSquircle } from './AppIcon';
 import { ConfirmPopover } from './ConfirmPopover';
 
 interface Props {
@@ -219,12 +219,12 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
           onClick={onHome}
           className="relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-blue-500"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br from-neutral-200/80 to-neutral-400/70 text-white shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10 dark:from-neutral-600/80 dark:to-neutral-800/70"
+          <GlassSquircle
+            gradient="from-neutral-200/80 to-neutral-400/70 text-white dark:from-neutral-600/80 dark:to-neutral-800/70"
+            className="h-12 w-12 max-md:h-10 max-md:w-10"
           >
-            <Home className="h-6 w-6 max-md:h-5 max-md:w-5" />
-          </span>
+            <Home className="relative h-6 w-6 max-md:h-5 max-md:w-5" />
+          </GlassSquircle>
         </button>
       )}
       {APPS.map((app, i) => {
@@ -290,13 +290,12 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
             className={`group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500${touchStatic ? ' active:scale-95' : ''}`}
             {...itemButtonProps(index)}
           >
-            <span
-              aria-hidden="true"
-              className={`relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br text-white shadow-lg ring-1 ring-white/40 max-md:h-10 max-md:w-10 ${icon?.gradient ?? 'from-neutral-500 to-neutral-700'}`}
+            <GlassSquircle
+              gradient={`${icon?.gradient ?? 'from-neutral-500 to-neutral-700'} text-white`}
+              className="h-12 w-12 max-md:h-10 max-md:w-10"
             >
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/35 via-white/5 to-black/10" />
               <Glyph className="relative h-6 w-6 max-md:h-5 max-md:w-5" />
-            </span>
+            </GlassSquircle>
           </MagnifyingButton>
         );
       })}

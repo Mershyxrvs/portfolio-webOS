@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../os/theme';
 import { content } from '../content/content';
+import { Apple } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface Props {
@@ -73,8 +74,8 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
           onClick={() => setMenuOpen((v) => !v)}
           className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         >
-          {/* Apple-style logo mark (text glyph; no trademarked artwork) */}
-          <span aria-hidden="true">●</span>
+          {/* Apple-style logo mark (lucide glyph; no trademarked artwork) */}
+          <Apple aria-hidden="true" className="h-4 w-4" />
         </button>
         <span className="font-mono-os hidden sm:inline">{content.identity.name}</span>
         {onActivities && (

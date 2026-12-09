@@ -4,6 +4,7 @@ import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
+import { ChevronLeft } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { AppIcon } from './AppIcon';
 
@@ -79,7 +80,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
               title={content.copy.shell.mobileBackToHomeTitle}
               className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
-              <span aria-hidden="true">‹</span> {content.copy.shell.mobileHomeButton}
+              <ChevronLeft aria-hidden="true" className="h-4 w-4" /> {content.copy.shell.mobileHomeButton}
             </button>
             <h2 className="font-mono-os min-w-0 flex-1 truncate text-center text-base font-semibold">{activeApp.title}</h2>
             <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
