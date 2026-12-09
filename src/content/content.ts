@@ -1,0 +1,170 @@
+export interface SocialLink {
+  id: string;
+  label: string;
+  url: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  description: string;
+  thumbnailPath: string;
+  technologies: string[];
+  githubUrl?: string;
+  liveUrl?: string;
+}
+
+export interface Certification {
+  id: string;
+  title: string;
+  issuer: string;
+  date: string;
+  credentialUrl?: string;
+}
+
+export interface FeedPost {
+  id: string;
+  imagePath: string;
+  caption: string;
+  date: string;
+}
+
+export interface Identity {
+  name: string;
+  role: string;
+  tagline: string;
+  bio: string[];
+  avatarInitials: string;
+  avatarPath: string;
+  faviconPath: string;
+  wallpaperPath: string;
+  resumePath: string;
+  email: string;
+  skills: string[];
+  tools: string[];
+  socials: SocialLink[];
+}
+
+export interface PortfolioContent {
+  identity: Identity;
+  projects: Project[];
+  certifications: Certification[];
+  feedPosts: FeedPost[];
+  /** Optional form-service endpoint (e.g. Formspree). Empty = mailto fallback (later ticket). */
+  contactFormEndpoint: string;
+}
+
+/**
+ * Single typed content source. Swap values / asset files at the fixed paths
+ * below to personalise the site — no component code should hard-code copy.
+ */
+export const content: PortfolioContent = {
+  identity: {
+    name: 'Alex Morgan',
+    role: 'Software Engineer',
+    tagline: 'Building playful, human-centred software for the web.',
+    bio: [
+      'Alex is a software engineer who enjoys turning fuzzy ideas into fast, friendly products. Recent work spans interactive web experiences, design systems, and developer tooling.',
+      'This bio is realistic placeholder copy: replace it in src/content/content.ts with your real story, and swap the avatar at public/assets/avatar.svg for a photo.',
+    ],
+    avatarInitials: 'AM',
+    avatarPath: '/assets/avatar.svg',
+    faviconPath: '/assets/favicon.svg',
+    wallpaperPath: '/assets/wallpaper.svg',
+    resumePath: '/assets/resume.pdf',
+    email: 'hello@alexmorgan.example',
+    skills: ['TypeScript', 'React', 'Node.js', 'CSS architecture', 'Testing', 'Accessibility'],
+    tools: ['Vite', 'Tailwind CSS', 'Framer Motion', 'Git', 'VS Code', 'Figma'],
+    socials: [
+      { id: 'github', label: 'GitHub', url: 'https://github.com/alex-morgan' },
+      { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/alex-morgan' },
+      { id: 'twitter', label: 'Twitter / X', url: 'https://x.com/alexmorgan_dev' },
+      { id: 'email', label: 'Email', url: 'mailto:hello@alexmorgan.example' },
+    ],
+  },
+  projects: [
+    {
+      id: 'project-desktop-os',
+      title: 'Desktop OS Portfolio',
+      description: 'A macOS-style portfolio with draggable glass windows, a magnifying dock, and a boot splash — this very site.',
+      thumbnailPath: '/assets/project-1.svg',
+      technologies: ['React', 'TypeScript', 'Framer Motion'],
+      githubUrl: 'https://github.com/alex-morgan/desktop-os-portfolio',
+    },
+    {
+      id: 'project-task-board',
+      title: 'Realtime Task Board',
+      description: 'A collaborative kanban board with offline-first sync and keyboard-first navigation.',
+      thumbnailPath: '/assets/project-2.svg',
+      technologies: ['React', 'Node.js', 'WebSockets'],
+      githubUrl: 'https://github.com/alex-morgan/task-board',
+      liveUrl: 'https://example.com/task-board',
+    },
+    {
+      id: 'project-design-system',
+      title: 'Glass Design System',
+      description: 'A small component library of frosted-glass surfaces, tokens, and spring-motion primitives.',
+      thumbnailPath: '/assets/project-3.svg',
+      technologies: ['TypeScript', 'Tailwind CSS', 'Storybook'],
+      githubUrl: 'https://github.com/alex-morgan/glass-design-system',
+    },
+  ],
+  certifications: [
+    {
+      id: 'cert-aws-cloud-practitioner',
+      title: 'AWS Certified Cloud Practitioner',
+      issuer: 'Amazon Web Services',
+      date: '2024',
+      credentialUrl: 'https://example.com/credentials/aws-cloud-practitioner',
+    },
+    {
+      id: 'cert-meta-frontend',
+      title: 'Meta Front-End Developer Professional Certificate',
+      issuer: 'Meta',
+      date: '2023',
+      credentialUrl: 'https://example.com/credentials/meta-frontend',
+    },
+  ],
+  feedPosts: [
+    {
+      id: 'feed-workspace-refresh',
+      imagePath: '/assets/feed-1.svg',
+      caption: 'Refreshed the home workspace — new desk setup, same bottomless coffee.',
+      date: '2025-11-02',
+    },
+    {
+      id: 'feed-shipped-v2',
+      imagePath: '/assets/feed-2.svg',
+      caption: 'Shipped v2 of the task board: offline sync finally feels instant.',
+      date: '2025-09-18',
+    },
+    {
+      id: 'feed-conference',
+      imagePath: '/assets/feed-3.svg',
+      caption: 'Notes from a weekend web conference — the glassmorphism talks were a highlight.',
+      date: '2025-07-27',
+    },
+  ],
+  contactFormEndpoint: '',
+};
+
+export function isWellFormedUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'mailto:';
+  } catch {
+    return false;
+  }
+}
+
+/** Every asset path referenced by the content, for contract checks. */
+export function assetPaths(c: PortfolioContent = content): string[] {
+  return [
+    c.identity.avatarPath,
+    c.identity.faviconPath,
+    c.identity.wallpaperPath,
+    c.identity.resumePath,
+    ...c.projects.map((p) => p.thumbnailPath),
+    ...c.feedPosts.map((f) => f.imagePath),
+  ];
+}

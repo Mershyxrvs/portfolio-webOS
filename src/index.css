@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body,
+#root {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-os {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.dark .glass {
+  background: linear-gradient(135deg, rgba(38, 38, 46, 0.72), rgba(22, 22, 28, 0.58));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.glass-window {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.62));
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 24px 70px rgba(31, 38, 135, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.dark .glass-window {
+  background: linear-gradient(160deg, rgba(44, 44, 54, 0.9), rgba(28, 28, 36, 0.84));
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-window { backdrop-filter: none; }
+}
+
+@keyframes boot-bar {
+  from { width: 4%; }
+  to { width: 100%; }
+}
+.boot-bar {
+  animation: boot-bar 1.1s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-bar { animation: none; width: 100%; }
+}
