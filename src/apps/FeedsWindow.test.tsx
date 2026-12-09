@@ -1,14 +1,18 @@
-import { describe, expect, it, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { FeedsWindow } from './FeedsWindow';
+import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
+import { FeedsWindow, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
 import App from '../App';
 import { content, type FeedPost } from '../content/content';
 
-afterEach(() => cleanup());
+// v3-06 supersedes the v1 grid + post-detail UI: the stream renders batches
+// of 4 with a sentinel, like/share actions and persisted likes. Seams used
+// (all public UI): the scroll region, post images, Like/Share buttons, the
+// IntersectionObserver callback captured by a mock, fake timers for the
+// skeleton delay, and navigator.share / clipboard mocks.
 
-beforeEach(() => {
-  localStorage.clear();
-  document.documentElement.className = '';
+let reducedMotion = true;
+
+function mockMatchMedia() {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
@@ -16,120 +20,402 @@ beforeEach(() => {
       matches: query.includes('prefers-color-scheme: dark')
         ? false
         : query.includes('prefers-reduced-motion')
-          ? true
+          ? reducedMotion
           : false,
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},
     }),
   });
+}
+
+// IntersectionObserver mock: captures the latest callback so tests can fire
+// the sentinel the way a browser would when it scrolls into view.
+type IOCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
+let ioCallback: IOCallback | null = null;
+class MockIntersectionObserver {
+  constructor(cb: IOCallback) {
+    ioCallback = cb;
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+function triggerSentinel() {
+  if (!ioCallback) throw new Error('no IntersectionObserver registered');
+  act(() => ioCallback?.([{ isIntersecting: true }]));
+}
+
+function makePosts(n: number, prefix = 'p', baseLikes = 10): FeedPost[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `${prefix}-${i + 1}`,
+    imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
+    caption: `${prefix} fixture post ${i + 1}`,
+    date: `2025-${String(12 - i).padStart(2, '0')}-15`,
+    likes: baseLikes + i * 7,
+  }));
+}
+
+const scrollRegion = () => screen.getByRole('region', { name: /feed posts/i });
+const postList = () => screen.queryAllByRole('listitem').length;
+
+function stubNavigatorShare(impl: (data: unknown) => Promise<void>) {
+  const share = vi.fn(impl);
+  Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+  return share;
+}
+function stubClipboard(impl: (text: string) => Promise<void>) {
+  const writeText = vi.fn(impl);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  return writeText;
+}
+
+beforeEach(() => {
+  vi.useRealTimers();
+  reducedMotion = true;
+  localStorage.clear();
+  document.documentElement.className = '';
+  mockMatchMedia();
+  ioCallback = null;
+  Object.defineProperty(globalThis, 'IntersectionObserver', {
+    configurable: true,
+    writable: true,
+    value: MockIntersectionObserver,
+  });
 });
 
-const fixturePosts: FeedPost[] = [
-  { id: 'p-one', imagePath: '/assets/feed-1.svg', caption: 'First fixture post caption', date: '2025-11-02' },
-  { id: 'p-two', imagePath: '/assets/feed-2.svg', caption: 'Second fixture post caption', date: '2025-09-18' },
-];
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  // @ts-expect-error test cleanup of stubbed navigator members
+  delete navigator.share;
+  // @ts-expect-error test cleanup of stubbed navigator members
+  delete navigator.clipboard;
+});
 
-describe('Feeds window (slice 1: header + grid)', () => {
-  it('shows profile header (avatar, identity, derived post count) from content', () => {
-    render(<FeedsWindow posts={fixturePosts} />);
+describe('Feeds stream (v3-06: header + first batch)', () => {
+  it('shows profile header with post count derived from total content posts', () => {
+    render(<FeedsWindow posts={makePosts(9)} />);
     const avatar = screen.getByRole('img', { name: new RegExp(content.identity.name) });
     expect(avatar).toHaveAttribute('src', content.identity.avatarPath);
     expect(screen.getByText(content.identity.name)).toBeInTheDocument();
     expect(screen.getByText(content.identity.role)).toBeInTheDocument();
-    // Stats: posts count is derived, not invented followers/following.
-    expect(screen.getByText(/2\s+posts/i)).toBeInTheDocument();
+    expect(screen.getByText(/9\s+posts/i)).toBeInTheDocument();
   });
 
-  it('renders every feed entry with image, caption preview and date', () => {
-    render(<FeedsWindow posts={fixturePosts} />);
-    for (const post of fixturePosts) {
-      expect(screen.getByText(post.caption)).toBeInTheDocument();
-      const img = screen.getByRole('img', { name: new RegExp(post.caption.slice(0, 12)) }).closest('button');
-      expect(img).not.toBeNull();
-    }
-    // ISO dates in data are formatted for display, machine value preserved in <time>.
-    expect(screen.getByText('Nov 2, 2025')).toBeInTheDocument();
-    expect(screen.getByText('Sep 18, 2025')).toBeInTheDocument();
-    expect(document.querySelector('time[dateTime="2025-11-02"]')).not.toBeNull();
-    // Default (no props) renders the real content entries.
+  it('renders only the first batch of 4 in content order, with dates, and no end line yet', () => {
+    render(<FeedsWindow posts={makePosts(9)} />);
+    expect(postList()).toBe(4);
+    expect(screen.getByText('p fixture post 1')).toBeInTheDocument();
+    expect(screen.getByText('p fixture post 4')).toBeInTheDocument();
+    expect(screen.queryByText('p fixture post 5')).not.toBeInTheDocument();
+    expect(screen.getByText('Dec 15, 2025')).toBeInTheDocument();
+    expect(document.querySelector('time[dateTime="2025-12-15"]')).not.toBeNull();
+    expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
+    // Default (no props) renders the first batch of the real content entries.
     cleanup();
     render(<FeedsWindow />);
-    for (const post of content.feedPosts) {
-      expect(screen.getByText(post.caption)).toBeInTheDocument();
-    }
+    expect(postList()).toBe(4);
+    expect(screen.getByText(content.feedPosts[0].caption)).toBeInTheDocument();
+    expect(screen.queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
     expect(screen.getByText(new RegExp(`${content.feedPosts.length}\\s+posts`, 'i'))).toBeInTheDocument();
   });
 });
 
-describe('Feeds window (slice 2: post detail)', () => {
-  it('clicking a post opens detail with full caption/date/image; dismiss returns to grid with focus on the card', () => {
-    render(<FeedsWindow posts={fixturePosts} />);
-    const card = screen.getByRole('button', { name: /First fixture post caption/ });
-    fireEvent.click(card);
+describe('Feeds stream (v3-06: pagination)', () => {
+  it('sentinel trigger shows skeleton, then loads +4 per batch until exhausted, then the end line', () => {
+    vi.useFakeTimers();
+    render(<FeedsWindow posts={makePosts(9)} />);
+    expect(postList()).toBe(4);
 
-    const detail = screen.getByRole('region', { name: /post detail/i });
-    expect(within(detail).getByText('First fixture post caption')).toBeInTheDocument();
-    expect(within(detail).getByText('Nov 2, 2025')).toBeInTheDocument();
-    expect(within(detail).getByRole('img', { name: /First fixture post caption/ })).toHaveAttribute(
-      'src',
-      '/assets/feed-1.svg',
-    );
-    // Grid is replaced by detail.
-    expect(screen.queryByText('Second fixture post caption')).not.toBeInTheDocument();
+    triggerSentinel();
+    // Skeleton shimmer is shown while the next batch "loads".
+    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
+    expect(postList()).toBe(4);
 
-    fireEvent.click(within(detail).getByRole('button', { name: /back/i }));
-    expect(screen.queryByRole('region', { name: /post detail/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Second fixture post caption')).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /First fixture post caption/ }));
+    act(() => vi.advanceTimersByTime(300));
+    expect(postList()).toBe(8);
+    expect(screen.queryByText(/loading more posts/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
+
+    triggerSentinel();
+    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(300));
+    expect(postList()).toBe(9);
+    expect(screen.getByText('p fixture post 9')).toBeInTheDocument();
+    expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
+
+    // Further sentinel triggers are no-ops once exhausted.
+    triggerSentinel();
+    act(() => vi.advanceTimersByTime(600));
+    expect(postList()).toBe(9);
   });
-});
 
-describe('Feeds window (slice 3: edge cases)', () => {
-  it('empty feed renders header with 0 posts and an empty state, no crash', () => {
+  it('falls back to scroll events when IntersectionObserver is unsupported', () => {
+    vi.useFakeTimers();
+    Object.defineProperty(globalThis, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: undefined,
+    });
+    render(<FeedsWindow posts={makePosts(9)} />);
+    expect(postList()).toBe(4);
+    fireEvent.scroll(scrollRegion());
+    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(300));
+    expect(postList()).toBe(8);
+  });
+
+  it('a feed with fewer than 4 posts renders all of them plus the end line', () => {
+    render(<FeedsWindow posts={makePosts(2)} />);
+    expect(postList()).toBe(2);
+    expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\s+posts/i)).toBeInTheDocument();
+  });
+
+  it('a single-post feed renders it with the end line', () => {
+    render(<FeedsWindow posts={makePosts(1)} />);
+    expect(postList()).toBe(1);
+    expect(screen.getByText(/1\s+posts/i)).toBeInTheDocument();
+    expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
+  });
+
+  it('empty feed renders header, empty state, no end line, no crash', () => {
     render(<FeedsWindow posts={[]} />);
     expect(screen.getByText('0 posts')).toBeInTheDocument();
     expect(screen.getByText(/no posts yet/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /view post/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
+    expect(postList()).toBe(0);
+  });
+});
+
+describe('Feeds stream (v3-06: like)', () => {
+  it('heart button toggles liked state and count = base + (liked ? 1 : 0), isolated per post', () => {
+    render(<FeedsWindow posts={makePosts(3, 'like', 12)} />);
+    const likeFirst = screen.getByRole('button', { name: /like post: like fixture post 1/i });
+    const likeSecond = screen.getByRole('button', { name: /like post: like fixture post 2/i });
+    expect(likeFirst).toHaveAttribute('aria-pressed', 'false');
+    expect(likeFirst.textContent).toContain('12');
+    expect(likeSecond.textContent).toContain('19');
+
+    fireEvent.click(likeFirst);
+    expect(screen.getByRole('button', { name: /liked post: like fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: /liked post: like fixture post 1/i }).textContent).toContain('13');
+    // Isolation: the other post is untouched.
+    expect(screen.getByRole('button', { name: /like post: like fixture post 2/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /liked post: like fixture post 1/i }));
+    const backAgain = screen.getByRole('button', { name: /like post: like fixture post 1/i });
+    expect(backAgain).toHaveAttribute('aria-pressed', 'false');
+    expect(backAgain.textContent).toContain('12');
   });
 
-  it('empty caption and missing image render a gradient fallback and date-only detail', () => {
-    const posts: FeedPost[] = [{ id: 'p-empty', imagePath: '', caption: '', date: '2025-01-05' }];
+  it('likes persist across remount via localStorage', () => {
+    render(<FeedsWindow posts={makePosts(2, 'persist', 30)} />);
+    fireEvent.click(screen.getByRole('button', { name: /like post: persist fixture post 2/i }));
+    expect(JSON.parse(localStorage.getItem(FEED_LIKES_STORAGE_KEY) ?? 'null')).toEqual(['persist-2']);
+
+    cleanup();
+    render(<FeedsWindow posts={makePosts(2, 'persist', 30)} />);
+    const liked = screen.getByRole('button', { name: /liked post: persist fixture post 2/i });
+    expect(liked).toHaveAttribute('aria-pressed', 'true');
+    expect(liked.textContent).toContain('38'); // base 37 + 1
+    expect(screen.getByRole('button', { name: /like post: persist fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('corrupted or absent stored likes degrade to unliked', () => {
+    localStorage.setItem(FEED_LIKES_STORAGE_KEY, 'not-json{{{');
+    render(<FeedsWindow posts={makePosts(1, 'corrupt', 5)} />);
+    expect(screen.getByRole('button', { name: /like post: corrupt fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    cleanup();
+    localStorage.setItem(FEED_LIKES_STORAGE_KEY, JSON.stringify({ liked: 'persist-2' }));
+    render(<FeedsWindow posts={makePosts(1, 'corrupt', 5)} />);
+    expect(screen.getByRole('button', { name: /like post: corrupt fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('storage exceptions (private mode) degrade to unliked and do not crash', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    render(<FeedsWindow posts={makePosts(1, 'privmode', 5)} />);
+    expect(screen.getByRole('button', { name: /like post: privmode fixture post 1/i })).toBeInTheDocument();
+    // Toggling still works in-memory even though persistence fails.
+    fireEvent.click(screen.getByRole('button', { name: /like post: privmode fixture post 1/i }));
+    expect(screen.getByRole('button', { name: /liked post: privmode fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('double-clicking the image bursts a heart and likes when unliked; a second double-click never unlikes', () => {
+    reducedMotion = false;
+    mockMatchMedia();
+    vi.useFakeTimers();
+    render(<FeedsWindow posts={makePosts(2, 'burst', 20)} />);
+    const img = screen.getByRole('img', { name: /burst fixture post 1/i });
+    fireEvent.doubleClick(img);
+    expect(screen.getByRole('img', { name: /^liked$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /liked post: burst fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    act(() => vi.advanceTimersByTime(700));
+    expect(screen.queryByRole('img', { name: /^liked$/i })).not.toBeInTheDocument();
+
+    fireEvent.doubleClick(screen.getByRole('img', { name: /burst fixture post 1/i }));
+    const still = screen.getByRole('button', { name: /liked post: burst fixture post 1/i });
+    expect(still).toHaveAttribute('aria-pressed', 'true');
+    expect(still.textContent).toContain('21'); // base 20 + 1, never unliked, never double-counted
+  });
+
+  it('with reduced motion the burst is gated off but double-click still likes', () => {
+    render(<FeedsWindow posts={makePosts(1, 'calm', 3)} />);
+    fireEvent.doubleClick(screen.getByRole('img', { name: /calm fixture post 1/i }));
+    expect(screen.queryByRole('img', { name: /^liked$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /liked post: calm fixture post 1/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+});
+
+describe('Feeds stream (v3-06: share)', () => {
+  it('uses navigator.share with title/text/post-anchor url when available', async () => {
+    const share = stubNavigatorShare(() => Promise.resolve());
+    const writeText = stubClipboard(() => Promise.resolve());
+    render(<FeedsWindow posts={makePosts(2, 'share')} />);
+    fireEvent.click(screen.getByRole('button', { name: /share post: share fixture post 1/i }));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share).toHaveBeenCalledWith({
+      title: `Post by ${content.identity.name}`,
+      text: 'share fixture post 1',
+      url: `${window.location.origin}/#feeds/share-1`,
+    });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('share cancel (AbortError) is silent: no toast, no clipboard fallback', async () => {
+    const abort = new Error('user cancelled');
+    abort.name = 'AbortError';
+    stubNavigatorShare(() => Promise.reject(abort));
+    const writeText = stubClipboard(() => Promise.resolve());
+    render(<FeedsWindow posts={makePosts(1, 'abort')} />);
+    fireEvent.click(screen.getByRole('button', { name: /share post: abort fixture post 1/i }));
+    await waitFor(() => expect(writeText).not.toHaveBeenCalled());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('without navigator.share, copies the post anchor link and toasts "Link copied"', async () => {
+    const writeText = stubClipboard(() => Promise.resolve());
+    render(<FeedsWindow posts={makePosts(1, 'copy')} />);
+    fireEvent.click(screen.getByRole('button', { name: /share post: copy fixture post 1/i }));
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent('Link copied');
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#feeds/copy-1`);
+  });
+
+  it('copy toast auto-dismisses after ~2s', async () => {
+    stubClipboard(() => Promise.resolve());
+    render(<FeedsWindow posts={makePosts(1, 'toast')} />);
+    fireEvent.click(screen.getByRole('button', { name: /share post: toast fixture post 1/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied');
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument(), { timeout: 4000 });
+  });
+
+  it('clipboard failure shows the copy-failed toast instead of crashing', async () => {
+    stubClipboard(() => Promise.reject(new Error('denied')));
+    render(<FeedsWindow posts={makePosts(1, 'failcopy')} />);
+    fireEvent.click(screen.getByRole('button', { name: /share post: failcopy fixture post 1/i }));
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent('Could not copy the link');
+  });
+});
+
+describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
+  it('empty caption and missing image render the gradient fallback, date, and named like/share actions', () => {
+    const posts: FeedPost[] = [{ id: 'edge-empty', imagePath: '', caption: '', date: '2025-01-05', likes: 0 }];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText('Jan 5, 2025')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /feed post image/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /view post from Jan 5, 2025/i }));
-    const detail = screen.getByRole('region', { name: /post detail/i });
-    expect(within(detail).getByText('Jan 5, 2025')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /like post: Jan 5, 2025/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /share post: Jan 5, 2025/i })).toBeInTheDocument();
     expect(screen.queryByText(/no caption/i)).not.toBeInTheDocument();
   });
 
-  it('very long caption renders in grid and in full in detail', () => {
+  it('very long caption renders in full in the stream', () => {
     const longCaption = `Long update ${'with-an-unbroken-token-'.repeat(30)}${'word '.repeat(60)}end.`;
     const posts: FeedPost[] = [
-      { id: 'p-long', imagePath: '/assets/feed-3.svg', caption: longCaption, date: '2025-06-15' },
+      { id: 'edge-long', imagePath: '/assets/feed-3.svg', caption: longCaption, date: '2025-06-15', likes: 9 },
     ];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText(longCaption)).toBeInTheDocument();
+    expect(screen.getByText('Jun 15, 2025')).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /view post/i }));
-    const detail = screen.getByRole('region', { name: /post detail/i });
-    expect(within(detail).getByText(longCaption)).toBeInTheDocument();
-    expect(within(detail).getByText('Jun 15, 2025')).toBeInTheDocument();
+  it('scroll position and loaded batches survive a remount within the session (mobile sheet close/reopen)', () => {
+    vi.useFakeTimers();
+    const posts = makePosts(9, 'scrollposts');
+    const { unmount } = render(<FeedsWindow posts={posts} />);
+    triggerSentinel();
+    act(() => vi.advanceTimersByTime(300));
+    expect(postList()).toBe(8);
+    const region = scrollRegion();
+    region.scrollTop = 240;
+    fireEvent.scroll(region);
+    unmount();
+
+    vi.useRealTimers();
+    render(<FeedsWindow posts={posts} />);
+    expect(postList()).toBe(8);
+    expect(scrollRegion().scrollTop).toBe(240);
   });
 });
 
 describe('Feeds window (slice 5: app wiring)', () => {
-  it('opening Feeds from the desktop shows real content-module posts, not the placeholder', async () => {
+  it('opening Feeds from the desktop shows the stream first batch of real content posts', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /open feeds/i }));
     const dialog = await screen.findByRole('dialog', { name: /feeds/i });
     expect(within(dialog).getByText(content.identity.name)).toBeInTheDocument();
     expect(within(dialog).getByText(`${content.feedPosts.length} posts`)).toBeInTheDocument();
-    for (const post of content.feedPosts) {
+    for (const post of content.feedPosts.slice(0, 4)) {
       expect(within(dialog).getByText(post.caption)).toBeInTheDocument();
     }
+    expect(within(dialog).queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/placeholder in the desktop shell/i)).not.toBeInTheDocument();
+  });
+
+  it('scroll position is preserved across desktop minimize/restore', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /open feeds/i }));
+    const dialog = await screen.findByRole('dialog', { name: /feeds/i });
+    const region = within(dialog).getByRole('region', { name: /feed posts/i });
+    region.scrollTop = 120;
+    fireEvent.scroll(region);
+    expect(region.scrollTop).toBe(120);
+
+    fireEvent.click(screen.getByRole('button', { name: /minimize feeds window/i }));
+    fireEvent.click(screen.getByRole('button', { name: /feeds.*dock/i }));
+    const restored = within(await screen.findByRole('dialog', { name: /feeds/i })).getByRole('region', {
+      name: /feed posts/i,
+    });
+    expect(restored.scrollTop).toBe(120);
   });
 });
