@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import type { Theme } from '../os/theme';
+import { content } from '../content/content';
+
+interface Props {
+  theme: Theme;
+  onToggleTheme: () => void;
+  onAbout: () => void;
+  onRestart: () => void;
+  onShutdown: () => void;
+}
+
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
+}
+
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }: Props) {
+  const now = useClock();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const timeStr = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 dark:hover:bg-white/15';
+
+  return (
+    <header className="glass fixed inset-x-0 top-0 z-[90] flex h-9 items-center justify-between px-3 text-[13px] text-neutral-800 dark:text-neutral-100">
+      <div className="relative flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Apple menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((v) => !v)}
+          className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-blue-500"
+        >
+          {/* Apple-style logo mark (text glyph; no trademarked artwork) */}
+          <span aria-hidden="true">●</span>
+        </button>
+        <span className="font-mono-os hidden sm:inline">{content.identity.name}</span>
+        {menuOpen && (
+          <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label="Apple menu items">
+            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onAbout(); }}>
+              About This Portfolio
+            </button>
+            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onRestart(); }}>
+              Restart…
+            </button>
+            <button type="button" role="menuitem" className={item} onClick={() => { setMenuOpen(false); onShutdown(); }}>
+              Shut Down…
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Toggle theme"
+          onClick={onToggleTheme}
+          className="rounded-md px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-blue-500"
+          title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+        </button>
+        <span data-testid="menu-clock" className="tabular-nums">
+          {dateStr} · {timeStr}
+        </span>
+      </div>
+    </header>
+  );
+}
