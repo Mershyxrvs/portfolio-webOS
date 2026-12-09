@@ -21,6 +21,7 @@ import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
 import { MobileShell } from './components/MobileShell';
 import { WindowFrame } from './components/WindowFrame';
+import { TerminalProvider } from './apps/terminalContext';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
 import { ActivitiesOverview, type OverviewPreview } from './components/ActivitiesOverview';
@@ -139,6 +140,30 @@ export default function App() {
       return next;
     });
   }, []);
+
+  const handleSetTheme = useCallback((next: Theme) => {
+    setTheme(next);
+    persistTheme(next);
+  }, []);
+
+  // Terminal seams (v2 ticket 04): dispatch the real window manager / mobile
+  // sheet and theme. `exit`/`close terminal` closes via the same seams.
+  const terminalOpenApp = useCallback((id: string) => {
+    if (isMobileRef.current) openMobileApp(id as AppId);
+    else openApp(id as AppId);
+  }, [openApp, openMobileApp]);
+  const terminalCloseApp = useCallback((id: string) => {
+    if (isMobileRef.current) {
+      if (mobileSheet.activeAppId === id) closeMobileSheet();
+    } else dispatch({ type: 'close', appId: id as AppId });
+  }, [dispatch, mobileSheet.activeAppId, closeMobileSheet]);
+  const terminalCloseSelf = useCallback(() => {
+    if (isMobileRef.current) closeMobileSheet();
+    else dispatch({ type: 'close', appId: 'terminal' });
+  }, [dispatch, closeMobileSheet]);
+  const terminalSessionStatus = isMobile
+    ? (mobileSheet.activeAppId === 'terminal' ? 'open' as const : 'closed' as const)
+    : (windowManagerState.windows['terminal']?.status ?? 'closed');
 
   // Boot log: ≤1.8s desktop / ~1s mobile (captured at boot start), click/any-key skip.
   useEffect(() => {
@@ -303,6 +328,15 @@ export default function App() {
   }
 
   return (
+    <TerminalProvider
+      theme={theme}
+      setTheme={handleSetTheme}
+      openApp={terminalOpenApp}
+      closeApp={terminalCloseApp}
+      closeSelf={terminalCloseSelf}
+      apps={APPS.map((a) => ({ id: a.id, title: a.title }))}
+      sessionStatus={terminalSessionStatus}
+    >
     <div className="relative h-full w-full overflow-hidden text-neutral-900 dark:text-neutral-100">
       {/* Generated wallpaper: asset file, also a CSS gradient fallback underneath. */}
       <div
@@ -413,5 +447,6 @@ export default function App() {
 
       {/* Reduced-motion visitors skip boot/shutdown logs entirely (powerPhase starts/ends at desktop/off). */}
     </div>
+    </TerminalProvider>
   );
 }

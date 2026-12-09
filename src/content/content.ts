@@ -129,6 +129,33 @@ export interface UiCopy {
     failureStatus: string;
     validation: { name: string; email: string; message: string };
   };
+  terminal: {
+    prompt: string;
+    inputLabel: string;
+    welcomeLine: string;
+    helpLines: string[];
+    readmeLines: string[];
+    sudoLine: string;
+    exitLine: string;
+    unknownLine: string;
+    historyEmptyLine: string;
+    lsFilesLine: string;
+    lsAppsLine: string;
+    emailLine: string;
+    skillsLine: string;
+    toolsLine: string;
+    techLine: string;
+    openedLine: string;
+    closedLine: string;
+    usageOpenLine: string;
+    usageCloseLine: string;
+    usageCatLine: string;
+    catUnknownLine: string;
+    themeStateLine: string;
+    themeChangedLine: string;
+    themeUsageLine: string;
+    neofetchLines: string[];
+  };
   shell: {
     bootSkipHint: string;
     bootSkipLabel: string;
@@ -375,6 +402,62 @@ export const content: PortfolioContent = {
         email: 'Please enter a valid email address.',
         message: 'Please enter a message.',
       },
+    },
+    terminal: {
+      prompt: 'visitor@portfolio:~$',
+      inputLabel: 'Terminal input',
+      welcomeLine: 'Welcome to the {name} portfolio terminal — type "help" for commands.',
+      helpLines: [
+        'Available commands:',
+        '  help                 show this help',
+        '  about                about {name}',
+        '  open <app>           open an app window',
+        '  close <app>          close an app window',
+        '  ls                   list fake files and apps',
+        '  cat about|skills|readme   print a file',
+        '  projects             list projects',
+        '  socials              list social links',
+        '  theme [dark|light]   report or set the theme',
+        '  neofetch             portfolio readout',
+        '  echo <text>          print text',
+        '  history              command history',
+        '  clear                clear the terminal',
+        '  exit                 close the terminal',
+        '  sudo                 try it',
+      ],
+      readmeLines: [
+        'Portfolio README',
+        'This is a simulated terminal running entirely in your browser.',
+        'Try: about, projects, ls, cat skills, neofetch.',
+        'No real commands are executed and no files are accessed.',
+      ],
+      sudoLine: 'Nice try — this visitor has no sudo privileges here. Permission denied (politely).',
+      exitLine: 'logout',
+      unknownLine: '{cmd}: command not found. Type "help" for available commands.',
+      historyEmptyLine: '(no commands yet)',
+      lsFilesLine: 'Files: {files}',
+      lsAppsLine: 'Apps: {apps}',
+      emailLine: 'Email: {email}',
+      skillsLine: 'Skills: {skills}',
+      toolsLine: 'Tools: {tools}',
+      techLine: 'Tech: {tech}',
+      openedLine: 'Opened {app}.',
+      closedLine: 'Closed {app}.',
+      usageOpenLine: 'Usage: open <app> — available apps: {apps}',
+      usageCloseLine: 'Usage: close <app> — available apps: {apps}',
+      usageCatLine: 'Usage: cat <file> — try: about, skills, readme (or type "help")',
+      catUnknownLine: 'cat: {file}: no such file. Try: about, skills, readme',
+      themeStateLine: 'Theme: {theme}',
+      themeChangedLine: 'Theme set to {theme}.',
+      themeUsageLine: 'Usage: theme [dark|light] — current theme: {theme}',
+      neofetchLines: [
+        '{name} ({role})',
+        'OS: PortfolioOS {version}',
+        'Theme: {theme}',
+        'Projects: {projects}',
+        'Skills: {skills}',
+        'Email: {email}',
+      ],
     },
     shell: {
       bootSkipHint: 'Click or press any key to skip',

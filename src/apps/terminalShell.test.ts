@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from 'vitest';
+import { content } from '../content/content';
+import {
+  COMMAND_NAMES,
+  completeInput,
+  executeCommand,
+  parseCommand,
+  pushHistory,
+  type ShellSeams,
+} from './terminalShell';
+
+function makeSeams(overrides: Partial<ShellSeams> = {}): ShellSeams & {
+  opened: string[]; closed: string[]; themes: string[];
+} {
+  const opened: string[] = []; const closed: string[] = []; const themes: string[] = [];
+  let theme = 'light';
+  return {
+    opened, closed, themes,
+    apps: [
+      { id: 'about-me', title: 'About Me' },
+      { id: 'projects', title: 'Projects' },
+      { id: 'terminal', title: 'Terminal' },
+    ],
+    getTheme: () => theme as 'light' | 'dark',
+    setTheme: (t) => { theme = t; themes.push(t); },
+    openApp: (id) => { opened.push(id); },
+    closeApp: (id) => { closed.push(id); },
+    ...overrides,
+  };
+}
+
+describe('parseCommand', () => {
+  it('lowercases the command name and splits args, preserving arg case', () => {
+    expect(parseCommand('  EcHo Hello  World ')).toEqual({ name: 'echo', args: ['Hello', 'World'] });
+  });
+  it('empty line parses to no command', () => {
+    expect(parseCommand('   ')).toEqual({ name: '', args: [] });
+  });
+});
+
+describe('executeCommand', () => {
+  it('empty line produces no output', () => {
+    expect(executeCommand('   ', makeSeams(), [])).toEqual({ lines: [] });
+  });
+
+  it('help lists every command', () => {
+    const r = executeCommand('help', makeSeams(), []);
+    const text = r.lines.join('\n');
+    for (const cmd of COMMAND_NAMES) expect(text, cmd).toContain(cmd);
+  });
+
+  it('about prints identity data from the content module', () => {
+    const text = executeCommand('about', makeSeams(), []).lines.join('\n');
+    expect(text).toContain(content.identity.name);
+    expect(text).toContain(content.identity.role);
+    expect(text).toContain(content.identity.tagline);
+    expect(text).toContain(content.identity.email);
+    for (const para of content.identity.bio) expect(text).toContain(para);
+  });
+
+  it('projects prints every project title and tech from content', () => {
+    const text = executeCommand('projects', makeSeams(), []).lines.join('\n');
+    for (const p of content.projects) {
+      expect(text).toContain(p.title);
+      expect(text).toContain(p.description);
+      for (const t of p.technologies) expect(text).toContain(t);
+    }
+  });
+
+  it('socials prints every social label and url from content', () => {
+    const text = executeCommand('socials', makeSeams(), []).lines.join('\n');
+    for (const s of content.identity.socials) {
+      expect(text).toContain(s.label);
+      expect(text).toContain(s.url);
+    }
+  });
+
+  it('ls shows the fake files and app ids', () => {
+    const text = executeCommand('ls', makeSeams(), []).lines.join('\n');
+    for (const f of ['about', 'skills', 'readme']) expect(text).toContain(f);
+    for (const a of ['about-me', 'projects', 'terminal']) expect(text).toContain(a);
+  });
+
+  it('cat skills prints skills and tools from content', () => {
+    const text = executeCommand('cat skills', makeSeams(), []).lines.join('\n');
+    for (const s of content.identity.skills) expect(text).toContain(s);
+    for (const t of content.identity.tools) expect(text).toContain(t);
+  });
+
+  it('cat about prints identity bio; cat readme prints readme copy', () => {
+    expect(executeCommand('cat about', makeSeams(), []).lines.join('\n')).toContain(content.identity.bio[0]);
+    const readme = executeCommand('cat readme', makeSeams(), []).lines.join('\n');
+    for (const line of content.copy.terminal.readmeLines) expect(readme).toContain(line);
+  });
+
+  it('cat with no/invalid file errors helpfully', () => {
+    expect(executeCommand('cat', makeSeams(), []).lines.join('\n')).toContain('help');
+    const bad = executeCommand('cat nope', makeSeams(), []).lines.join('\n');
+    expect(bad).toContain('nope');
+    expect(bad).toContain('about');
+  });
+
+  it('open <app> dispatches the seam; invalid/missing app errors and lists apps', () => {
+    const seams = makeSeams();
+    const r = executeCommand('open projects', seams, []);
+    expect(seams.opened).toEqual(['projects']);
+    expect(r.lines.join('\n')).toContain('projects');
+    const bad = executeCommand('open nope-app', seams, []);
+    expect(seams.opened).toEqual(['projects']);
+    expect(bad.lines.join('\n')).toContain('nope-app');
+    expect(bad.lines.join('\n')).toContain('projects');
+    expect(executeCommand('open', seams, []).lines.join('\n').length).toBeGreaterThan(0);
+  });
+
+  it('close <app> dispatches the seam; invalid app errors', () => {
+    const seams = makeSeams();
+    executeCommand('close projects', seams, []);
+    expect(seams.closed).toEqual(['projects']);
+    const bad = executeCommand('close nope', seams, []);
+    expect(seams.closed).toEqual(['projects']);
+    expect(bad.lines.join('\n')).toContain('nope');
+  });
+
+  it('theme bare reports state; theme dark/light flips via seam; invalid errors', () => {
+    const seams = makeSeams();
+    expect(executeCommand('theme', seams, []).lines.join('\n')).toContain('light');
+    const r = executeCommand('theme dark', seams, []);
+    expect(seams.themes).toEqual(['dark']);
+    expect(r.lines.join('\n')).toContain('dark');
+    expect(executeCommand('theme', seams, []).lines.join('\n')).toContain('dark');
+    const bad = executeCommand('theme blue', seams, []);
+    expect(seams.themes).toEqual(['dark']);
+    expect(bad.lines.join('\n')).toContain('dark');
+    expect(bad.lines.join('\n')).toContain('light');
+  });
+
+  it('neofetch prints a content-derived readout incl. current theme', () => {
+    const text = executeCommand('neofetch', makeSeams(), []).lines.join('\n');
+    expect(text).toContain(content.identity.name);
+    expect(text).toContain(content.version);
+    expect(text).toContain('light');
+    expect(text).toContain(String(content.projects.length));
+  });
+
+  it('echo prints its args joined; bare echo prints an empty line', () => {
+    expect(executeCommand('echo hello there', makeSeams(), []).lines).toEqual(['hello there']);
+    expect(executeCommand('echo', makeSeams(), []).lines).toEqual(['']);
+  });
+
+  it('history lists numbered entries (including itself when pushed first)', () => {
+    const text = executeCommand('history', makeSeams(), ['about', 'history']).lines.join('\n');
+    expect(text).toContain('about');
+    expect(text).toContain('history');
+    expect(executeCommand('history', makeSeams(), []).lines.join('\n').length).toBeGreaterThan(0);
+  });
+
+  it('clear flags clear with no lines; exit flags exit', () => {
+    expect(executeCommand('clear', makeSeams(), [])).toEqual({ lines: [], clear: true });
+    const r = executeCommand('exit', makeSeams(), []);
+    expect(r.exit).toBe(true);
+    expect(r.lines.join('\n').length).toBeGreaterThan(0);
+  });
+
+  it('sudo prints the easter egg line from copy', () => {
+    expect(executeCommand('sudo make me a sandwich', makeSeams(), []).lines)
+      .toEqual([content.copy.terminal.sudoLine]);
+  });
+
+  it('unknown command errors and suggests help', () => {
+    const text = executeCommand('frobnicate', makeSeams(), []).lines.join('\n');
+    expect(text).toContain('frobnicate');
+    expect(text).toContain('help');
+  });
+});
+
+describe('pushHistory', () => {
+  it('appends trimmed commands, skips empty and consecutive duplicates', () => {
+    expect(pushHistory([], '  about ')).toEqual(['about']);
+    expect(pushHistory(['about'], 'about')).toEqual(['about']);
+    expect(pushHistory(['about'], '   ')).toEqual(['about']);
+    expect(pushHistory(['about'], 'ls')).toEqual(['about', 'ls']);
+    // non-consecutive duplicate is kept
+    expect(pushHistory(['about', 'ls'], 'about')).toEqual(['about', 'ls', 'about']);
+  });
+});
+
+describe('completeInput', () => {
+  const appIds = ['about-me', 'projects', 'terminal'];
+  it('single command match completes with a trailing space', () => {
+    expect(completeInput('the', appIds)).toBe('theme ');
+    expect(completeInput('neof', appIds)).toBe('neofetch ');
+  });
+  it('multiple matches complete only the longest common prefix', () => {
+    expect(completeInput('c', appIds)).toBe('c');
+    expect(completeInput('cl', appIds)).toBe('cl');
+    expect(completeInput('cle', appIds)).toBe('clear ');
+  });
+  it('no match and empty prefix stay unchanged', () => {
+    expect(completeInput('zz', appIds)).toBe('zz');
+    expect(completeInput('', appIds)).toBe('');
+  });
+  it('completes app names after open/close', () => {
+    expect(completeInput('open proj', appIds)).toBe('open projects');
+    expect(completeInput('open ', appIds)).toBe('open ');
+    expect(completeInput('close term', appIds)).toBe('close terminal');
+  });
+  it('completes cat files and theme values', () => {
+    expect(completeInput('cat sk', appIds)).toBe('cat skills');
+    expect(completeInput('theme d', appIds)).toBe('theme dark');
+  });
+  it('does not complete args for other commands', () => {
+    expect(completeInput('echo he', appIds)).toBe('echo he');
+  });
+});
+
+describe('copy wiring', () => {
+  it('terminal copy has a prompt and no empty strings', () => {
+    const t = content.copy.terminal;
+    expect(t.prompt).toBe('visitor@portfolio:~$');
+    for (const v of Object.values(t)) {
+      if (typeof v === 'string') expect(v.trim().length).toBeGreaterThan(0);
+      if (Array.isArray(v)) expect(v.length).toBeGreaterThan(0);
+    }
+  });
+  it('seams object is not mutated by vi.fn sanity (openApp is injectable)', () => {
+    const seams = makeSeams({ openApp: vi.fn() });
+    executeCommand('open about-me', seams, []);
+    expect(seams.openApp).toHaveBeenCalledWith('about-me');
+  });
+});

@@ -1,0 +1,216 @@
+import { content } from '../content/content';
+import type { Theme } from '../os/theme';
+
+/**
+ * Pure mini-shell for the Terminal app. A closed switch over command
+ * handlers operating on injected seams (apps/theme) and the content
+ * module — no eval/exec/Function and no filesystem access anywhere.
+ */
+
+export const COMMAND_NAMES = [
+  'help', 'about', 'open', 'close', 'ls', 'cat', 'projects', 'socials',
+  'theme', 'neofetch', 'echo', 'history', 'clear', 'exit', 'sudo',
+] as const;
+
+export const CAT_FILES = ['about', 'skills', 'readme'] as const;
+
+export interface ShellAppRef { id: string; title: string }
+
+export interface ShellSeams {
+  apps: ShellAppRef[];
+  getTheme(): Theme;
+  setTheme(theme: Theme): void;
+  openApp(id: string): void;
+  closeApp(id: string): void;
+}
+
+export interface ShellResult {
+  lines: string[];
+  clear?: boolean;
+  exit?: boolean;
+}
+
+export function parseCommand(line: string): { name: string; args: string[] } {
+  const trimmed = line.trim();
+  if (!trimmed) return { name: '', args: [] };
+  const parts = trimmed.split(/\s+/);
+  return { name: (parts[0] ?? '').toLowerCase(), args: parts.slice(1) };
+}
+
+export function pushHistory(history: readonly string[], line: string): string[] {
+  const trimmed = line.trim();
+  if (!trimmed || history[history.length - 1] === trimmed) return [...history];
+  return [...history, trimmed];
+}
+
+function fill(template: string, vars: Record<string, string | number>): string {
+  return Object.entries(vars).reduce(
+    (acc, [k, v]) => acc.split(`{${k}}`).join(String(v)),
+    template,
+  );
+}
+
+function longestCommonPrefix(values: string[]): string {
+  if (values.length === 0) return '';
+  let prefix = values[0] ?? '';
+  for (const v of values.slice(1)) {
+    while (prefix && !v.startsWith(prefix)) prefix = prefix.slice(0, -1);
+  }
+  return prefix;
+}
+
+/**
+ * Tab completion (deterministic): complete the last token against command
+ * names (first token), app ids (after open/close), cat files, or theme
+ * values. A single match completes (plus a trailing space for commands);
+ * multiple matches complete only their longest common prefix.
+ */
+export function completeInput(input: string, appIds: readonly string[]): string {
+  const tokenStart = input.lastIndexOf(' ') + 1;
+  const prefix = input.slice(tokenStart);
+  const head = input.slice(0, tokenStart).trim().split(/\s+/).filter(Boolean);
+  const isFirst = head.length === 0;
+  let candidates: readonly string[];
+  if (isFirst) {
+    candidates = COMMAND_NAMES;
+  } else {
+    const cmd = (head[0] ?? '').toLowerCase();
+    if (cmd === 'open' || cmd === 'close') candidates = appIds;
+    else if (cmd === 'cat') candidates = CAT_FILES;
+    else if (cmd === 'theme') candidates = ['dark', 'light'];
+    else return input;
+  }
+  const matches = candidates.filter((c) => c.startsWith(prefix.toLowerCase()));
+  if (matches.length === 0) return input;
+  if (matches.length === 1) {
+    return input.slice(0, tokenStart) + (matches[0] ?? prefix) + (isFirst ? ' ' : '');
+  }
+  const lcp = longestCommonPrefix([...matches]);
+  if (lcp.length <= prefix.length) return input;
+  return input.slice(0, tokenStart) + lcp;
+}
+
+function aboutLines(): string[] {
+  const { identity } = content;
+  return [
+    `${identity.name} — ${identity.role}`,
+    identity.tagline,
+    ...identity.bio,
+    fill(content.copy.terminal.emailLine, { email: identity.email }),
+  ];
+}
+
+function skillsLines(): string[] {
+  const t = content.copy.terminal;
+  return [
+    fill(t.skillsLine, { skills: content.identity.skills.join(', ') }),
+    fill(t.toolsLine, { tools: content.identity.tools.join(', ') }),
+  ];
+}
+
+export function executeCommand(
+  line: string,
+  seams: ShellSeams,
+  history: readonly string[],
+): ShellResult {
+  const { name, args } = parseCommand(line);
+  const t = content.copy.terminal;
+  const appIdsLine = seams.apps.map((a) => a.id).join(', ');
+  const findApp = (raw: string | undefined) => {
+    if (!raw) return undefined;
+    const id = raw.toLowerCase();
+    return seams.apps.find((a) => a.id === id);
+  };
+
+  switch (name) {
+    case '':
+      return { lines: [] };
+    case 'help':
+      return { lines: t.helpLines.map((l) => fill(l, { name: content.identity.name })) };
+    case 'about':
+      return { lines: aboutLines() };
+    case 'open': {
+      const app = findApp(args[0]);
+      if (!app) {
+        return { lines: [args[0]
+          ? fill(t.usageOpenLine, { apps: appIdsLine }) + ` (unknown app: ${args[0]})`
+          : fill(t.usageOpenLine, { apps: appIdsLine })] };
+      }
+      seams.openApp(app.id);
+      return { lines: [fill(t.openedLine, { app: app.id })] };
+    }
+    case 'close': {
+      const app = findApp(args[0]);
+      if (!app) {
+        return { lines: [args[0]
+          ? fill(t.usageCloseLine, { apps: appIdsLine }) + ` (unknown app: ${args[0]})`
+          : fill(t.usageCloseLine, { apps: appIdsLine })] };
+      }
+      seams.closeApp(app.id);
+      return { lines: [fill(t.closedLine, { app: app.id })] };
+    }
+    case 'ls':
+      return {
+        lines: [
+          fill(t.lsFilesLine, { files: CAT_FILES.join('  ') }),
+          fill(t.lsAppsLine, { apps: seams.apps.map((a) => a.id).join('  ') }),
+        ],
+      };
+    case 'cat': {
+      const file = (args[0] ?? '').toLowerCase();
+      if (file === 'about') return { lines: aboutLines() };
+      if (file === 'skills') return { lines: skillsLines() };
+      if (file === 'readme') return { lines: [...t.readmeLines] };
+      if (!file) return { lines: [t.usageCatLine] };
+      return { lines: [fill(t.catUnknownLine, { file: args[0] ?? '' })] };
+    }
+    case 'projects': {
+      const lines: string[] = [];
+      content.projects.forEach((p, i) => {
+        lines.push(`${i + 1}. ${p.title}`);
+        lines.push(p.description);
+        lines.push(fill(t.techLine, { tech: p.technologies.join(', ') }));
+        if (p.githubUrl) lines.push(p.githubUrl);
+        if (p.liveUrl) lines.push(p.liveUrl);
+      });
+      return { lines };
+    }
+    case 'socials':
+      return { lines: content.identity.socials.map((s) => `${s.label}: ${s.url}`) };
+    case 'theme': {
+      const value = (args[0] ?? '').toLowerCase();
+      if (!value) return { lines: [fill(t.themeStateLine, { theme: seams.getTheme() })] };
+      if ((value === 'dark' || value === 'light') && args.length === 1) {
+        seams.setTheme(value);
+        return { lines: [fill(t.themeChangedLine, { theme: value })] };
+      }
+      return { lines: [fill(t.themeUsageLine, { theme: seams.getTheme() })] };
+    }
+    case 'neofetch':
+      return {
+        lines: t.neofetchLines.map((l) =>
+          fill(l, {
+            name: content.identity.name,
+            role: content.identity.role,
+            version: content.version,
+            theme: seams.getTheme(),
+            projects: content.projects.length,
+            skills: content.identity.skills.length,
+            email: content.identity.email,
+          })),
+      };
+    case 'echo':
+      return { lines: [args.join(' ')] };
+    case 'history':
+      if (history.length === 0) return { lines: [t.historyEmptyLine] };
+      return { lines: history.map((h, i) => `${i + 1}  ${h}`) };
+    case 'clear':
+      return { lines: [], clear: true };
+    case 'exit':
+      return { lines: [t.exitLine], exit: true };
+    case 'sudo':
+      return { lines: [t.sudoLine] };
+    default:
+      return { lines: [fill(t.unknownLine, { cmd: name })] };
+  }
+}

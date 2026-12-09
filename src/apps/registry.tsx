@@ -1,14 +1,15 @@
 import type { ComponentType } from 'react';
-import { Award, Briefcase, Camera, FileText, Mail, User, type LucideIcon } from 'lucide-react';
+import { Award, Briefcase, Camera, FileText, Mail, Terminal, User, type LucideIcon } from 'lucide-react';
 import { AboutMeWindow } from './AboutMeWindow';
 import { ProjectsWindow } from './ProjectsWindow';
 import { CertificationsWindow } from './CertificationsWindow';
 import { FeedsWindow } from './FeedsWindow';
 import { ResumeWindow } from './ResumeWindow';
 import { ContactWindow } from './ContactWindow';
+import { TerminalWindow } from './TerminalWindow';
 
-/** Closed set of the six portfolio apps; adding an app extends this union. */
-export type AppId = 'about-me' | 'projects' | 'feeds' | 'certifications' | 'resume' | 'contact';
+/** Closed set of the portfolio apps; adding an app extends this union. */
+export type AppId = 'about-me' | 'projects' | 'feeds' | 'certifications' | 'resume' | 'contact' | 'terminal';
 
 export interface AppEntry {
   id: AppId;
@@ -34,6 +35,8 @@ export const APPS: AppEntry[] = [
   { id: 'certifications', title: 'Certifications', icon: Award, gradient: 'from-amber-400 to-orange-500', windowPath: '~/certifications', Window: CertificationsWindow },
   { id: 'resume', title: 'Resume', icon: FileText, gradient: 'from-emerald-400 to-teal-500', windowPath: '~/resume', Window: ResumeWindow },
   { id: 'contact', title: 'Contact', icon: Mail, gradient: 'from-violet-400 to-purple-600', windowPath: '~/contact', Window: ContactWindow },
+  // Placeholder glyph/gradient; final Terminal icon design is owned by ticket 05.
+  { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', windowPath: '~/terminal', Window: TerminalWindow },
 ];
 
 export const APP_IDS: AppId[] = APPS.map((a) => a.id);

@@ -149,10 +149,10 @@ describe('content contract', () => {
     expect(copy.shell.versionLabel).toContain('{version}');
   });
 
-  it('registry ids cover exactly the six apps and include about-me', () => {
+  it('registry ids cover exactly the seven apps (v2 ticket 04 adds terminal) and include about-me', () => {
     assertUnique([...APP_IDS], 'app');
     expect([...APP_IDS].sort()).toEqual(
-      ['about-me', 'certifications', 'contact', 'feeds', 'projects', 'resume'].sort(),
+      ['about-me', 'certifications', 'contact', 'feeds', 'projects', 'resume', 'terminal'].sort(),
     );
   });
 });
