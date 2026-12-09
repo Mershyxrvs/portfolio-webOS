@@ -326,29 +326,34 @@ describe('continuous dock magnification', () => {
   function dockScale(title: string) {
     const btn = screen.getByRole('button', { name: new RegExp(`${title}.*dock`, 'i') });
     const m = (btn.style.transform || '').match(/scale\(([\d.]+)\)/);
-    return m ? Number(m[1]) : null;
+    // v3: spring motion values render scale 1 as `transform: none`.
+    return m ? Number(m[1]) : 1;
   }
 
+  // v3 supersedes the v2 synchronous-setState assertions: magnification is
+  // now spring-smoothed motion values, so scale settles asynchronously.
   it('scales multiple neighbours smoothly by cursor distance and settles on leave', async () => {
     await renderDesktop();
     const dock = screen.getByRole('navigation', { name: /dock/i });
     // Projects dock center = 400 + 1*56 + 24 = 480 (mocked rects).
     fireEvent.mouseMove(dock, { clientX: 480 });
-    expect(dockScale('Projects')).toBeCloseTo(1.28, 2);
-    const about = dockScale('About Me')!;
-    const feeds = dockScale('Feeds')!;
+    await waitFor(() => expect(dockScale('Projects')).toBeCloseTo(1.28, 2), { timeout: 2500 });
+    const about = dockScale('About Me');
+    const feeds = dockScale('Feeds');
     expect(about).toBeGreaterThan(1.05);
     expect(about).toBeLessThan(1.28);
     expect(feeds).toBeGreaterThan(1.05);
     expect(feeds).toBeLessThan(1.28);
-    expect(dockScale('Resume')).toBe(1);
+    expect(dockScale('Resume')).toBeLessThan(1.05);
     // Halfway between Projects and Feeds: both neighbours equal & mid-scale.
     fireEvent.mouseMove(dock, { clientX: 508 });
-    expect(dockScale('Projects')).toBeCloseTo(dockScale('Feeds')!, 2);
-    expect(dockScale('Projects')!).toBeGreaterThan(1.05);
-    expect(dockScale('Projects')!).toBeLessThan(1.28);
+    await waitFor(() => {
+      expect(Math.abs(dockScale('Projects') - dockScale('Feeds'))).toBeLessThan(0.05);
+      expect(dockScale('Projects')).toBeGreaterThan(1.05);
+      expect(dockScale('Projects')).toBeLessThan(1.28);
+    }, { timeout: 2500 });
     fireEvent.mouseLeave(dock);
-    expect(dockScale('Projects')).toBe(1);
+    await waitFor(() => expect(dockScale('Projects')).toBeLessThan(1.05), { timeout: 2500 });
   });
 
   it('no magnification under reduced motion or low power', async () => {

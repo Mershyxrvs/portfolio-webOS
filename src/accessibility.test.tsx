@@ -247,7 +247,8 @@ describe('prefers-reduced-motion', () => {
     await renderDesktop(false);
     const allowedDockBtn = dockButton('Projects');
     fireEvent.focus(allowedDockBtn);
-    expect(allowedDockBtn.style.transform).toContain('scale(1.28)');
+    // v3: magnification is spring-smoothed motion values (async settle).
+    await waitFor(() => expect(allowedDockBtn.style.transform).toContain('scale(1.28)'), { timeout: 2500 });
   });
 
   it('Restart under reduced motion goes straight to a fresh desktop, no splash', async () => {

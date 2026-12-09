@@ -158,6 +158,19 @@ export interface UiCopy {
     themeUsageLine: string;
     neofetchLines: string[];
   };
+  confirmPopover: {
+    /** Confirm-visit title template; `{label}` = social/project label. */
+    titleVisit: string;
+    /** Confirm-visit body template; `{destination}` = destination URL/text. */
+    bodyVisit: string;
+    cancel: string;
+    visit: string;
+    unavailableTitle: string;
+    unavailableBody: string;
+    unavailableDismiss: string;
+    /** Dock social accessible-name template; `{label}` = social label. */
+    socialAriaLabel: string;
+  };
   shell: {
     bootSkipHint: string;
     bootSkipLabel: string;
@@ -461,6 +474,16 @@ export const content: PortfolioContent = {
         'Skills: {skills}',
         'Email: {email}',
       ],
+    },
+    confirmPopover: {
+      titleVisit: 'Visit {label}?',
+      bodyVisit: 'This opens {destination} in a new tab.',
+      cancel: 'Cancel',
+      visit: 'Visit',
+      unavailableTitle: "Sorry, this link isn't available yet",
+      unavailableBody: "This link isn't available yet — please check back later.",
+      unavailableDismiss: 'OK',
+      socialAriaLabel: '{label} (dock)',
     },
     shell: {
       bootSkipHint: 'Click or press any key to skip',
