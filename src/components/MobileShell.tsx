@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { APPS, type AppEntry, type AppId } from '../apps/registry';
+import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
 import type { Theme } from '../os/theme';
 import { ThemeToggleButton } from './ThemeToggleButton';
@@ -23,6 +25,9 @@ interface Props {
  * caller above this shell (higher z-index) so it stays reachable over sheets.
  */
 export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onCloseSheet, renderAppContent }: Props) {
+  // v2 ticket 06: spring slide/fade sheet entrance, gated identically to
+  // desktop motion (reduced-motion OR low-power => instant end state).
+  const motionDisabled = useMotionDisabled();
   const closeSheetRef = useRef<HTMLButtonElement>(null);
   const previousActiveAppId = useRef<string | null>(null);
 
@@ -55,9 +60,14 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
       className="fixed inset-0 z-[60] flex w-full max-w-full flex-col overflow-x-hidden"
     >
       {activeApp ? (
-        <section
+        <motion.section
+          key={activeApp.id}
           role="dialog"
           aria-label={activeApp.title}
+          data-motion-disabled={motionDisabled ? 'true' : 'false'}
+          initial={motionDisabled ? { opacity: 1 } : { opacity: 0, x: 48 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={motionDisabled ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
           className="glass-window absolute inset-0 flex w-full max-w-full flex-col overflow-x-hidden"
         >
           <header className="flex shrink-0 items-center gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -78,9 +88,13 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             data-testid="mobile-sheet-scroll"
             className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-32"
           >
-            <div className="min-w-0">{renderAppContent(activeApp)}</div>
+            {/* h-full gives sheet apps (terminal/feeds) a bounded height so
+                their internal scroll areas work and the terminal prompt row
+                stays visible above the soft keyboard; longer natural-height
+                apps overflow this wrapper and the sheet scroll still applies. */}
+            <div className="h-full min-w-0">{renderAppContent(activeApp)}</div>
           </div>
-        </section>
+        </motion.section>
       ) : (
         <>
           <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
