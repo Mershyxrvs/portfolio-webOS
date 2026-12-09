@@ -174,6 +174,10 @@ export interface UiCopy {
     okButton: string;
     spotlightPlaceholder: string;
     spotlightNoResults: string;
+    activitiesButton: string;
+    activitiesEmptyState: string;
+    activitiesPreviewLabel: string;
+    activitiesMinimized: string;
     mobileHomeButton: string;
     mobileBackToHomeTitle: string;
   };
@@ -484,6 +488,10 @@ export const content: PortfolioContent = {
       okButton: 'OK',
       spotlightPlaceholder: 'Search apps…',
       spotlightNoResults: 'No results',
+      activitiesButton: 'Activities',
+      activitiesEmptyState: 'No open windows',
+      activitiesPreviewLabel: 'Show {title} window',
+      activitiesMinimized: 'Minimized',
       mobileHomeButton: 'Home',
       mobileBackToHomeTitle: 'Back to home screen',
     },

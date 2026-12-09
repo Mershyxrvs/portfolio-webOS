@@ -24,6 +24,7 @@ import { WindowFrame } from './components/WindowFrame';
 import { TerminalProvider } from './apps/terminalContext';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
+import { ActivitiesOverview, type OverviewPreview } from './components/ActivitiesOverview';
 
 function systemPrefersDark(): boolean {
   try {
@@ -61,6 +62,7 @@ export default function App() {
   );
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
 
   // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
   // glass blur / non-essential animation via CSS; layout is unchanged.
@@ -201,7 +203,25 @@ export default function App() {
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
+    setOverviewOpen(false);
   }, [resetWindowManager]);
+
+  // Overview is desktop-phase desktop-viewport only: leaving either closes
+  // it rather than letting it reappear when the desktop returns.
+  useEffect(() => {
+    if (powerPhase !== 'desktop' || isMobile) setOverviewOpen(false);
+  }, [powerPhase, isMobile]);
+
+  // Super/Meta key toggles the Activities overview (desktop phase/viewport only).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Meta') return;
+      if (powerPhase !== 'desktop' || isMobile) return;
+      setOverviewOpen((v) => !v);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [powerPhase, isMobile]);
 
   // Cmd/Ctrl+K toggles Spotlight (not while shut down).
   useEffect(() => {
@@ -236,6 +256,27 @@ export default function App() {
     if (reducedMotion) setPowerPhase('desktop');
     else startBoot();
   }, [resetToFreshBoot, reducedMotion, startBoot]);
+
+  // Activities previews: every open or minimized window exactly once,
+  // derived from registry + WM state (closed apps excluded).
+  const overviewPreviews: OverviewPreview[] = APPS.flatMap((app) => {
+    const win = windowManagerState.windows[app.id];
+    return win && (win.status === 'open' || win.status === 'minimized') ? [{ app, win }] : [];
+  });
+
+  const selectOverviewPreview = useCallback(
+    (id: AppId) => {
+      const win = windowManagerState.windows[id];
+      if (win?.status === 'minimized') {
+        setLaunchOrigins((prev) => ({ ...prev, [id]: elementCenterBySelector(`[data-dock-app="${id}"]`) }));
+        dispatch({ type: 'restore', appId: id });
+      } else if (win?.status === 'open') {
+        dispatch({ type: 'focus', appId: id });
+      }
+      setOverviewOpen(false);
+    },
+    [dispatch, windowManagerState],
+  );
 
   // Desktop chrome stagger-in after boot (opacity only on wrappers — a
   // transform here would break the fixed-position chrome inside). Windows
@@ -322,12 +363,24 @@ export default function App() {
               onAbout={() => setAboutOpen(true)}
               onRestart={restart}
               onShutdown={handleShutdown}
+              onActivities={() => setOverviewOpen((v) => !v)}
+              activitiesOpen={overviewOpen}
             />
           )}
         </motion.div>
 
         {!isMobile && (
           <>
+            {/* Top-left hot corner: invisible 10px hover zone in the extreme
+                corner, left of the menu-bar logo (12px padding) and above
+                the desktop icons, so neighbours stay clickable. This branch
+                only renders in the desktop power phase. */}
+            <div
+              data-testid="hot-corner"
+              aria-hidden="true"
+              className="fixed left-0 top-0 z-[95] h-2.5 w-2.5"
+              onMouseEnter={() => setOverviewOpen(true)}
+            />
             <motion.div variants={desktopItemVariants}>
               <DesktopIcons onOpenApp={openApp} />
             </motion.div>
@@ -381,6 +434,14 @@ export default function App() {
             setSpotlightOpen(false);
           }}
           onClose={() => setSpotlightOpen(false)}
+        />
+      )}
+
+      {overviewOpen && !isMobile && (
+        <ActivitiesOverview
+          previews={overviewPreviews}
+          onSelect={selectOverviewPreview}
+          onClose={() => setOverviewOpen(false)}
         />
       )}
 

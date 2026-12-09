@@ -9,6 +9,9 @@ interface Props {
   onAbout: () => void;
   onRestart: () => void;
   onShutdown: () => void;
+  /** Activities overview opener (v2 ticket 03); omitted = no button. */
+  onActivities?: () => void;
+  activitiesOpen?: boolean;
 }
 
 function useClock() {
@@ -20,7 +23,7 @@ function useClock() {
   return now;
 }
 
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }: Props) {
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onActivities, activitiesOpen }: Props) {
   const now = useClock();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -74,6 +77,16 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
           <span aria-hidden="true">●</span>
         </button>
         <span className="font-mono-os hidden sm:inline">{content.identity.name}</span>
+        {onActivities && (
+          <button
+            type="button"
+            aria-expanded={activitiesOpen ?? false}
+            onClick={onActivities}
+            className="rounded-md px-2 py-0.5 font-medium leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15"
+          >
+            {content.copy.shell.activitiesButton}
+          </button>
+        )}
         {menuOpen && (
           <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label="Apple menu items">
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>
