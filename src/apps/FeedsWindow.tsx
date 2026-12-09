@@ -23,7 +23,8 @@ export interface FeedsWindowProps {
 }
 
 function PostImage({ post, large = false }: { post: FeedPost; large?: boolean }) {
-  const alt = post.caption.trim() ? post.caption : 'Feed post image';
+  const copy = content.copy.feeds;
+  const alt = post.caption.trim() ? post.caption : copy.imageAltFallback;
   if (!post.imagePath) {
     // Self-generated gradient/pattern fallback — no external stock imagery.
     return (
@@ -32,7 +33,7 @@ function PostImage({ post, large = false }: { post: FeedPost; large?: boolean })
         aria-label={alt}
         className={`flex items-center justify-center bg-gradient-to-br from-indigo-400 via-fuchsia-400 to-rose-400 font-bold text-white ${large ? 'aspect-[4/3] w-full text-2xl' : 'aspect-square w-full text-lg'}`}
       >
-        Feed
+        {copy.imageFallbackText}
       </div>
     );
   }
@@ -46,6 +47,7 @@ function PostImage({ post, large = false }: { post: FeedPost; large?: boolean })
 }
 
 export function FeedsWindow({ posts = content.feedPosts, identity = content.identity }: FeedsWindowProps) {
+  const copy = content.copy.feeds;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const cardRefs = useRef(new Map<string, HTMLButtonElement | null>());
   const focusCardId = useRef<string | null>(null);
@@ -67,7 +69,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   if (selected) {
     return (
       <section
-        aria-label="Post detail"
+        aria-label={copy.postDetailLabel}
         className="flex h-full flex-col gap-4 overflow-y-auto p-5 text-neutral-800 dark:text-neutral-100"
       >
         <button
@@ -75,7 +77,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
           onClick={() => dismissDetail(selected.id)}
           className="self-start rounded-full bg-white/50 px-3 py-1.5 text-sm font-medium ring-1 ring-black/10 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
         >
-          ← Back to all posts
+          {copy.backToAllPosts}
         </button>
         <PostImage post={selected} large />
         {selected.caption.trim() && (
@@ -95,22 +97,22 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       <header className="flex items-center gap-4">
         <img
           src={identity.avatarPath}
-          alt={`${identity.name} avatar`}
+          alt={copy.avatarAlt.replace('{name}', identity.name)}
           className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white/60 dark:ring-white/20"
         />
         <div className="min-w-0">
           <h3 className="truncate text-lg font-bold leading-tight">{identity.name}</h3>
           <p className="text-sm font-medium text-indigo-600 dark:text-indigo-300">{identity.role}</p>
           <p className="mt-0.5 text-xs opacity-70">
-            <strong className="font-semibold">{`${posts.length} posts`}</strong>
+            <strong className="font-semibold">{copy.postsCount.replace('{count}', String(posts.length))}</strong>
           </p>
         </div>
       </header>
 
       {posts.length === 0 ? (
-        <p className="py-8 text-center text-sm opacity-70">No posts yet.</p>
+        <p className="py-8 text-center text-sm opacity-70">{copy.emptyState}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Feed posts">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={copy.feedPostsLabel}>
           {posts.map((post) => (
             <li key={post.id} className="min-w-0">
               <button
@@ -119,7 +121,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                   cardRefs.current.set(post.id, el);
                 }}
                 onClick={() => setSelectedId(post.id)}
-                aria-label={post.caption.trim() ? `View post: ${post.caption}` : `View post from ${formatFeedDate(post.date)}`}
+                aria-label={post.caption.trim() ? copy.viewPostLabel.replace('{caption}', post.caption) : copy.viewPostDateLabel.replace('{date}', formatFeedDate(post.date))}
                 className="block w-full overflow-hidden rounded-xl bg-white/40 text-left ring-1 ring-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20"
               >
                 <PostImage post={post} />

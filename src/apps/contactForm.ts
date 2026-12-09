@@ -1,3 +1,5 @@
+import { content } from '../content/content';
+
 export interface ContactFormValues {
   name: string;
   email: string;
@@ -16,10 +18,11 @@ export function isPlausibleEmail(value: string): boolean {
 }
 
 export function validateContactForm(values: ContactFormValues): ContactFormErrors {
+  const messages = content.copy.contact.validation;
   const errors: ContactFormErrors = {};
-  if (!values.name.trim()) errors.name = 'Please enter your name.';
-  if (!isPlausibleEmail(values.email)) errors.email = 'Please enter a valid email address.';
-  if (!values.message.trim()) errors.message = 'Please enter a message.';
+  if (!values.name.trim()) errors.name = messages.name;
+  if (!isPlausibleEmail(values.email)) errors.email = messages.email;
+  if (!values.message.trim()) errors.message = messages.message;
   return errors;
 }
 

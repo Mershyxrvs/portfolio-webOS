@@ -80,6 +80,7 @@ Submissions now POST to Formspree (with in-page success/failure feedback; your t
 - **Feeds is a mock Instagram-style window** driven by the content module — not a live Instagram connection.
 - **Contact form needs Formspree activation** (above); until then it relies on the visitor's mail app via mailto.
 - **Visual polish is unverified by automation**: glass/wallpaper appearance, dock magnification feel, window drag feel, spring animation feel, and the mobile layout on a real phone should be eyeballed by a human. Automated tests (jsdom) verify behaviour, accessibility names/focus, theme persistence, and content wiring — not pixels.
+- **Accepted deviations (code-review rulings, kept deliberately)**: on mobile the Dock shows its own Home button in addition to each sheet's Home control (both simply return to the home grid — the dock copy stays reachable with a sheet open, at the cost of the duplication); and the shutdown screen's power-on behaves exactly like a fresh boot — Restart and power-on both reset to the same fresh-boot state (About Me only, centered) rather than restoring the pre-shutdown desktop.
 
 ## Owner handoff checklist
 

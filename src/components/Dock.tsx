@@ -1,44 +1,24 @@
-import { useEffect, useState } from 'react';
-import { APPS } from '../apps/registry';
+import { useState } from 'react';
+import { Home } from 'lucide-react';
+import { APPS, type AppId } from '../apps/registry';
 import { isRunning, type WindowManagerState } from '../os/windowManager';
+import { usePrefersReducedMotion } from '../os/usePrefersReducedMotion';
+import { AppIcon } from './AppIcon';
 
 interface Props {
-  wm: WindowManagerState;
-  onOpenApp: (id: string) => void;
-  /** Mobile only: app whose sheet is open (shown as the active dock item). */
-  activeAppId?: string | null;
+  windowManagerState: WindowManagerState;
+  onOpenApp: (id: AppId) => void;
+  /**
+   * Mobile only: app whose sheet is open. When provided (including null),
+   * the running dot reflects the active mobile sheet ONLY; when omitted
+   * (desktop), dots reflect desktop window-manager running state.
+   */
+  activeAppId?: AppId | null;
   /** Mobile only: when set, a Home button returns to the home-screen grid. */
   onHome?: () => void;
 }
 
-/** Live `prefers-reduced-motion` read (same direct matchMedia pattern App uses). */
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(() => {
-    try {
-      return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    let mql: MediaQueryList;
-    try {
-      mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    } catch {
-      return;
-    }
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mql.addEventListener?.('change', onChange);
-    mql.addListener?.(onChange);
-    return () => {
-      mql.removeEventListener?.('change', onChange);
-      mql.removeListener?.(onChange);
-    };
-  }, []);
-  return reduced;
-}
-
-export function Dock({ wm, onOpenApp, activeAppId, onHome }: Props) {
+export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Props) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   // Reduced motion: no magnification grow (and no transition) at all.
   const reducedMotion = usePrefersReducedMotion();
@@ -58,16 +38,17 @@ export function Dock({ wm, onOpenApp, activeAppId, onHome }: Props) {
         >
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-neutral-200/80 to-neutral-400/70 text-[22px] shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10 dark:from-neutral-600/80 dark:to-neutral-800/70"
+            className="flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br from-neutral-200/80 to-neutral-400/70 text-white shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10 dark:from-neutral-600/80 dark:to-neutral-800/70"
           >
-            ⌂
+            <Home className="h-6 w-6 max-md:h-5 max-md:w-5" />
           </span>
         </button>
       )}
       {APPS.map((app, i) => {
         const distance = hoverIndex === null ? 99 : Math.abs(hoverIndex - i);
         const scale = reducedMotion ? 1 : distance === 0 ? 1.28 : distance === 1 ? 1.12 : 1;
-        const running = isRunning(wm, app.id) || activeAppId === app.id;
+        const running =
+          activeAppId !== undefined ? activeAppId === app.id : isRunning(windowManagerState, app.id);
         return (
           <button
             key={app.id}
@@ -82,12 +63,11 @@ export function Dock({ wm, onOpenApp, activeAppId, onHome }: Props) {
             className="group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             style={{ transform: `scale(${scale})`, transformOrigin: 'bottom center', transition: reducedMotion ? 'none' : 'transform 140ms ease-out' }}
           >
-            <span
-              aria-hidden="true"
-              className={`flex h-12 w-12 items-center justify-center rounded-[13px] bg-gradient-to-br ${app.gradient} text-[22px] shadow-lg ring-1 ring-white/50 max-md:h-10 max-md:w-10`}
-            >
-              {app.glyph}
-            </span>
+            <AppIcon
+              app={app}
+              className="h-12 w-12 rounded-[13px] max-md:h-10 max-md:w-10"
+              iconClassName="h-6 w-6 max-md:h-5 max-md:w-5"
+            />
             {running && (
               <span
                 data-testid={`dock-dot-${app.id}`}

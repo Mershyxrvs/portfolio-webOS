@@ -2,6 +2,7 @@ import { content } from '../content/content';
 
 export function ResumeWindow() {
   const { identity, resume } = content;
+  const copy = content.copy.resume;
   return (
     <div className="p-6 text-neutral-800 dark:text-neutral-100">
       <article className="mx-auto max-w-prose rounded-md bg-white/80 p-6 shadow-sm ring-1 ring-black/10 dark:bg-white/5 dark:ring-white/15 sm:p-8">
@@ -16,18 +17,18 @@ export function ResumeWindow() {
             download
             className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-indigo-400"
           >
-            Download PDF
+            {copy.downloadPdf}
           </a>
         </header>
 
-        <section aria-label="Summary" className="mt-6">
-          <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">Summary</h4>
+        <section aria-label={copy.summaryHeading} className="mt-6">
+          <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.summaryHeading}</h4>
           <p className="mt-2 text-sm leading-relaxed">{resume.summary}</p>
         </section>
 
         {resume.experience.length > 0 && (
-          <section aria-label="Experience" className="mt-6">
-            <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">Experience</h4>
+          <section aria-label={copy.experienceHeading} className="mt-6">
+            <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.experienceHeading}</h4>
             <div className="mt-3 flex flex-col gap-4">
               {resume.experience.map((job) => (
                 <div key={job.id}>
@@ -51,8 +52,8 @@ export function ResumeWindow() {
         )}
 
         {resume.education.length > 0 && (
-          <section aria-label="Education" className="mt-6">
-            <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">Education</h4>
+          <section aria-label={copy.educationHeading} className="mt-6">
+            <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.educationHeading}</h4>
             <div className="mt-3 flex flex-col gap-4">
               {resume.education.map((edu) => (
                 <div key={edu.id}>
@@ -68,9 +69,9 @@ export function ResumeWindow() {
           </section>
         )}
 
-        <section aria-label="Skills" className="mt-6">
-          <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">Skills</h4>
-          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Skills">
+        <section aria-label={copy.skillsHeading} className="mt-6">
+          <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.skillsHeading}</h4>
+          <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={copy.skillsHeading}>
             {identity.skills.map((s) => (
               <li
                 key={s}

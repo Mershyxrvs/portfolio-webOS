@@ -73,6 +73,80 @@ export interface ResumeContent {
   // they live on `identity.skills` / `identity.resumePath` (single source).
 }
 
+/**
+ * Visible UI copy for every window/shell component (additive, code-review #2):
+ * components render these strings instead of hard-coding sentences/labels.
+ * `{placeholder}` tokens are substituted at render time.
+ */
+export interface UiCopy {
+  aboutMe: { skillsHeading: string; toolsHeading: string; avatarAlt: string };
+  projects: {
+    emptyState: string;
+    githubLink: string;
+    liveDemoLink: string;
+    coverAlt: string;
+    technologiesLabel: string;
+    githubAriaLabel: string;
+    liveDemoAriaLabel: string;
+  };
+  certifications: {
+    emptyState: string;
+    earnedLabel: string;
+    verifyLink: string;
+    verifyAriaLabel: string;
+  };
+  resume: {
+    downloadPdf: string;
+    summaryHeading: string;
+    experienceHeading: string;
+    educationHeading: string;
+    skillsHeading: string;
+  };
+  feeds: {
+    backToAllPosts: string;
+    postDetailLabel: string;
+    feedPostsLabel: string;
+    emptyState: string;
+    postsCount: string;
+    imageAltFallback: string;
+    imageFallbackText: string;
+    avatarAlt: string;
+    viewPostLabel: string;
+    viewPostDateLabel: string;
+  };
+  contact: {
+    heading: string;
+    emailIntroPrefix: string;
+    emailIntroSuffix: string;
+    emailShortcutLabel: string;
+    nameLabel: string;
+    emailLabel: string;
+    messageLabel: string;
+    sendButton: string;
+    sendingButton: string;
+    mailtoStatus: string;
+    successStatus: string;
+    failureStatus: string;
+    validation: { name: string; email: string; message: string };
+  };
+  shell: {
+    bootSkipHint: string;
+    powerOnHint: string;
+    menuAboutItem: string;
+    menuRestartItem: string;
+    menuShutdownItem: string;
+    switchToLight: string;
+    switchToDark: string;
+    aboutDialogHeading: string;
+    versionLabel: string;
+    okButton: string;
+    spotlightPlaceholder: string;
+    spotlightNoResults: string;
+    mobileHomeButton: string;
+    mobileBackToHomeTitle: string;
+  };
+}
+
 export interface PortfolioContent {
   /** Portfolio version shown in the About dialog (additive, ticket 06). */
   version: string;
@@ -83,6 +157,8 @@ export interface PortfolioContent {
   resume: ResumeContent;
   /** Optional form-service endpoint (e.g. Formspree). Empty = mailto fallback. */
   contactFormEndpoint: string;
+  /** All visible component copy (single source; see UiCopy). */
+  copy: UiCopy;
 }
 
 /**
@@ -231,6 +307,83 @@ export const content: PortfolioContent = {
     ],
   },
   contactFormEndpoint: '',
+  copy: {
+    aboutMe: {
+      skillsHeading: 'Skills',
+      toolsHeading: 'Tools',
+      avatarAlt: '{name} avatar',
+    },
+    projects: {
+      emptyState: 'No projects yet. Add an entry to the content module and a card appears here.',
+      githubLink: 'GitHub',
+      liveDemoLink: 'Live demo',
+      coverAlt: '{title} cover',
+      technologiesLabel: '{title} technologies',
+      githubAriaLabel: 'GitHub repository for {title}',
+      liveDemoAriaLabel: 'Live demo for {title}',
+    },
+    certifications: {
+      emptyState: 'No certifications yet. Add an entry to the content module and a card appears here.',
+      earnedLabel: 'Earned',
+      verifyLink: 'Verify credential',
+      verifyAriaLabel: 'Verify {title} credential',
+    },
+    resume: {
+      downloadPdf: 'Download PDF',
+      summaryHeading: 'Summary',
+      experienceHeading: 'Experience',
+      educationHeading: 'Education',
+      skillsHeading: 'Skills',
+    },
+    feeds: {
+      backToAllPosts: '← Back to all posts',
+      postDetailLabel: 'Post detail',
+      feedPostsLabel: 'Feed posts',
+      emptyState: 'No posts yet.',
+      postsCount: '{count} posts',
+      imageAltFallback: 'Feed post image',
+      imageFallbackText: 'Feed',
+      avatarAlt: '{name} avatar',
+      viewPostLabel: 'View post: {caption}',
+      viewPostDateLabel: 'View post from {date}',
+    },
+    contact: {
+      heading: 'Get in touch',
+      emailIntroPrefix: 'Email me at',
+      emailIntroSuffix: ', reach out via a social shortcut, or send a message below.',
+      emailShortcutLabel: 'Email',
+      nameLabel: 'Name',
+      emailLabel: 'Email',
+      messageLabel: 'Message',
+      sendButton: 'Send message',
+      sendingButton: 'Sending…',
+      mailtoStatus:
+        'Your mail app should open with the message addressed to {email} — just press send there to deliver it.',
+      successStatus: "Message sent — thank you, I'll get back to you soon.",
+      failureStatus: 'Could not send your message. Please try again — your text below is preserved.',
+      validation: {
+        name: 'Please enter your name.',
+        email: 'Please enter a valid email address.',
+        message: 'Please enter a message.',
+      },
+    },
+    shell: {
+      bootSkipHint: 'Click to skip',
+      powerOnHint: 'Click to power on',
+      menuAboutItem: 'About This Portfolio',
+      menuRestartItem: 'Restart…',
+      menuShutdownItem: 'Shut Down…',
+      switchToLight: 'Switch to light',
+      switchToDark: 'Switch to dark',
+      aboutDialogHeading: 'About This Portfolio',
+      versionLabel: 'Version {version}',
+      okButton: 'OK',
+      spotlightPlaceholder: 'Search apps…',
+      spotlightNoResults: 'No results',
+      mobileHomeButton: 'Home',
+      mobileBackToHomeTitle: 'Back to home screen',
+    },
+  },
 };
 
 export function isWellFormedUrl(value: string): boolean {

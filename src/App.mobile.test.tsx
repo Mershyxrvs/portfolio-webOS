@@ -62,26 +62,49 @@ beforeEach(() => {
 });
 
 describe('mobile home-screen shell (public UI seam)', () => {
-  it('at phone width shows a home-screen grid with every registry app, replacing the desktop', async () => {
+  it('on first load at phone width About Me is the initial sheet (identity first), closable to the grid', async () => {
     render(<App />);
+    // Identity immediately visible: About Me sheet is open on first load.
+    const sheet = await screen.findByRole('dialog', { name: /about me/i });
+    expect(within(sheet).getByText(content.identity.name)).toBeInTheDocument();
+    // Desktop presentation replaced: no menu-bar clock.
+    expect(screen.queryByTestId('menu-clock')).not.toBeInTheDocument();
+    // Closable to the grid like any sheet.
+    fireEvent.click(within(sheet).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const grid = homeGrid();
     for (const app of APPS) {
       expect(within(grid).getByRole('button', { name: new RegExp(`open ${app.title}`, 'i') })).toBeInTheDocument();
     }
-    // Desktop presentation replaced: no menu-bar clock, no auto-opened desktop window.
-    expect(screen.queryByTestId('menu-clock')).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('mobile dock running dot reflects the active sheet only (About on fresh load, none for other apps)', async () => {
+    render(<App />);
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.getByTestId('dock-dot-about-me')).toBeInTheDocument();
+    expect(screen.queryByTestId('dock-dot-projects')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close about me sheet|close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('dock-dot-about-me')).not.toBeInTheDocument();
+    expect(homeGrid()).toBeInTheDocument();
   });
 
   it('every app in the registry opens as a full-screen sheet and closes back to the grid', async () => {
     render(<App />);
+    // Close the initial About Me sheet to reach the grid first.
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /about me/i })).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     for (const app of APPS) {
       fireEvent.click(within(homeGrid()).getByRole('button', { name: new RegExp(`open ${app.title}`, 'i') }));
       const sheet = await screen.findByRole('dialog', { name: new RegExp(app.title, 'i') });
       expect(sheet).toBeInTheDocument();
-      // Sheet body is the scrollable region (no dragging needed to read content).
-      expect(screen.getByTestId('mobile-sheet-scroll').className).toContain('overflow-y-auto');
-      fireEvent.click(within(sheet).getByRole('button', { name: new RegExp(`close ${app.title}`, 'i') }));
+      // Sheet content is reachable: titled header + a closable control whose
+      // activation returns to the grid (visual scroll styling is manual-only).
+      expect(within(sheet).getByRole('heading', { name: new RegExp(app.title, 'i') })).toBeInTheDocument();
+      const closeBtn = within(sheet).getByRole('button', { name: new RegExp(`close ${app.title}`, 'i') });
+      closeBtn.focus();
+      expect(document.activeElement).toBe(closeBtn);
+      fireEvent.click(closeBtn);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(homeGrid()).toBeInTheDocument();
     }
@@ -89,7 +112,6 @@ describe('mobile home-screen shell (public UI seam)', () => {
 
   it('the About Me sheet reuses the same content as the desktop window', async () => {
     render(<App />);
-    fireEvent.click(within(homeGrid()).getByRole('button', { name: /open about me/i }));
     const sheet = await screen.findByRole('dialog', { name: /about me/i });
     expect(within(sheet).getByText(content.identity.name)).toBeInTheDocument();
     expect(within(sheet).getByText(content.identity.tagline)).toBeInTheDocument();
@@ -97,6 +119,8 @@ describe('mobile home-screen shell (public UI seam)', () => {
 
   it('bottom dock stays reachable with a sheet open: switching apps and going home from the dock', async () => {
     render(<App />);
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /about me/i })).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(within(homeGrid()).getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
@@ -112,6 +136,9 @@ describe('mobile home-screen shell (public UI seam)', () => {
 
   it('theme toggle is available without the menu bar (home header and sheet header) and persists', async () => {
     render(<App />);
+    // Close the initial About Me sheet to reach the home header toggle.
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /about me/i })).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /toggle theme/i }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -131,10 +158,13 @@ describe('mobile home-screen shell (public UI seam)', () => {
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
-    // Cross to mobile: desktop windows are replaced by the home grid, nothing closed.
+    // Cross to mobile: desktop windows are replaced (identity-first About
+    // sheet shows), nothing closed underneath.
     resizeTo(375);
-    expect(await screen.findByTestId('mobile-home-grid')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
+    fireEvent.click(within(screen.getByRole('dialog', { name: /about me/i })).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByTestId('mobile-home-grid')).toBeInTheDocument());
 
     // Mobile keeps its own sheet state.
     fireEvent.click(within(homeGrid()).getByRole('button', { name: /open contact/i }));

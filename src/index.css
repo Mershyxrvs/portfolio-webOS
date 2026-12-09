@@ -68,6 +68,32 @@ body {
   .dark .glass-window { background: #26262e; }
 }
 
+/*
+ * Low-powered-device grace (code-review #9, story 30): App sets
+ * `data-low-power="true"` on <html> only for conservatively weak devices
+ * (<=2 cores or <=2GB; unknown capability = full effects). Same solid
+ * surfaces as the reduced-transparency fallback, plus non-essential
+ * animation/transition reduction. Layout is unchanged.
+ */
+[data-low-power="true"] .glass,
+[data-low-power="true"] .glass-window {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-low-power="true"] .glass { background: #f3f3f5; }
+.dark[data-low-power="true"] .glass { background: #26262e; }
+[data-low-power="true"] .glass-window { background: #ffffff; }
+.dark[data-low-power="true"] .glass-window { background: #26262e; }
+[data-low-power="true"] .boot-bar { animation: none; width: 100%; }
+[data-low-power="true"] *,
+[data-low-power="true"] *::before,
+[data-low-power="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: #f3f3f5; }
   .dark .glass { background: #26262e; }

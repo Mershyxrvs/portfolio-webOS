@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { content } from '../content/content';
+import { SocialLinkPill } from '../components/SocialLinkPill';
 import {
   validateContactForm,
   buildMailto,
@@ -24,6 +25,7 @@ type SubmitStatus = { kind: 'mailto' | 'success' | 'failure' } | null;
 
 export function ContactWindow(props: ContactWindowProps) {
   const { identity } = content;
+  const copy = content.copy.contact;
   const [values, setValues] = useState<ContactFormValues>({ name: '', email: '', message: '' });
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [status, setStatus] = useState<SubmitStatus>(null);
@@ -82,30 +84,20 @@ export function ContactWindow(props: ContactWindowProps) {
   return (
     <div className="flex flex-col gap-5 p-6 text-neutral-800 dark:text-neutral-100">
       <div>
-        <h3 className="text-lg font-semibold">Get in touch</h3>
+        <h3 className="text-lg font-semibold">{copy.heading}</h3>
         <p className="mt-1 text-sm opacity-80">
-          Email me at <span className="font-medium">{identity.email}</span>, reach out via a
-          social shortcut, or send a message below.
+          {copy.emailIntroPrefix} <span className="font-medium">{identity.email}</span>
+          {copy.emailIntroSuffix}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {identity.socials.map((s) => (
-            <a
-              key={s.id}
-              href={s.url}
-              target={s.url.startsWith('http') ? '_blank' : undefined}
-              rel={s.url.startsWith('http') ? 'noreferrer' : undefined}
-              className="rounded-full bg-white/50 px-3 py-1.5 text-xs font-medium ring-1 ring-black/10 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
-            >
-              {s.label}
-            </a>
+            <SocialLinkPill key={s.id} link={s} className="px-3 py-1.5 text-xs" />
           ))}
           {!hasEmailShortcut && (
-            <a
-              href={`mailto:${identity.email}`}
-              className="rounded-full bg-white/50 px-3 py-1.5 text-xs font-medium ring-1 ring-black/10 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
-            >
-              Email
-            </a>
+            <SocialLinkPill
+              link={{ label: copy.emailShortcutLabel, url: `mailto:${identity.email}` }}
+              className="px-3 py-1.5 text-xs"
+            />
           )}
         </div>
       </div>
@@ -113,7 +105,7 @@ export function ContactWindow(props: ContactWindowProps) {
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div>
           <label htmlFor="contact-name" className="mb-1 block text-sm font-medium">
-            Name
+            {copy.nameLabel}
           </label>
           <input
             id="contact-name"
@@ -135,7 +127,7 @@ export function ContactWindow(props: ContactWindowProps) {
 
         <div>
           <label htmlFor="contact-email" className="mb-1 block text-sm font-medium">
-            Email
+            {copy.emailLabel}
           </label>
           <input
             id="contact-email"
@@ -157,7 +149,7 @@ export function ContactWindow(props: ContactWindowProps) {
 
         <div>
           <label htmlFor="contact-message" className="mb-1 block text-sm font-medium">
-            Message
+            {copy.messageLabel}
           </label>
           <textarea
             id="contact-message"
@@ -181,23 +173,22 @@ export function ContactWindow(props: ContactWindowProps) {
           disabled={pending}
           className="self-start rounded-full bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-indigo-400 disabled:opacity-60"
         >
-          {pending ? 'Sending…' : 'Send message'}
+          {pending ? copy.sendingButton : copy.sendButton}
         </button>
 
         {status?.kind === 'mailto' && (
           <p role="status" className="text-sm text-neutral-700 dark:text-neutral-200">
-            Your mail app should open with the message addressed to {identity.email} — just press
-            send there to deliver it.
+            {copy.mailtoStatus.replace('{email}', identity.email)}
           </p>
         )}
         {status?.kind === 'success' && (
           <p role="status" className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
-            Message sent — thank you, I'll get back to you soon.
+            {copy.successStatus}
           </p>
         )}
         {status?.kind === 'failure' && (
           <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
-            Could not send your message. Please try again — your text below is preserved.
+            {copy.failureStatus}
           </p>
         )}
       </form>

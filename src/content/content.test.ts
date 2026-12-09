@@ -134,6 +134,21 @@ describe('content contract', () => {
     }
   });
 
+  it('ui copy is present for every window/shell section and templates keep their placeholders', () => {
+    const { copy } = content;
+    for (const section of [copy.aboutMe, copy.projects, copy.certifications, copy.resume, copy.feeds, copy.contact, copy.shell]) {
+      for (const value of Object.values(section)) {
+        if (typeof value === 'string') expect(value.trim().length).toBeGreaterThan(0);
+      }
+    }
+    for (const value of Object.values(copy.contact.validation)) {
+      expect(value.trim().length).toBeGreaterThan(0);
+    }
+    expect(copy.contact.mailtoStatus).toContain('{email}');
+    expect(copy.feeds.postsCount).toContain('{count}');
+    expect(copy.shell.versionLabel).toContain('{version}');
+  });
+
   it('registry ids cover exactly the six apps and include about-me', () => {
     assertUnique([...APP_IDS], 'app');
     expect([...APP_IDS].sort()).toEqual(

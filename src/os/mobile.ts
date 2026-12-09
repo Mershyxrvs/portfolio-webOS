@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AppId } from '../apps/registry';
 
 /** Below this viewport width (CSS px) the phone shell replaces the desktop. */
 export const MOBILE_BREAKPOINT_PX = 768;
@@ -20,7 +21,7 @@ export function presentationForWidth(width: number): Presentation {
  * desktop windows underneath exactly as they were.
  */
 export interface MobileSheetState {
-  activeAppId: string | null;
+  activeAppId: AppId | null;
 }
 
 export type MobileSheetAction =
@@ -36,7 +37,7 @@ export function reduceMobileSheet(
     case 'open':
       if (!appIds.includes(action.appId)) return state;
       if (state.activeAppId === action.appId) return state;
-      return { activeAppId: action.appId };
+      return { activeAppId: action.appId as AppId };
     case 'close':
       if (state.activeAppId === null) return state;
       return { activeAppId: null };

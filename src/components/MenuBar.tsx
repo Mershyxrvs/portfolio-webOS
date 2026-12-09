@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../os/theme';
 import { content } from '../content/content';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface Props {
   theme: Theme;
@@ -76,28 +77,20 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
         {menuOpen && (
           <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label="Apple menu items">
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>
-              About This Portfolio
+              {content.copy.shell.menuAboutItem}
             </button>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onRestart)}>
-              Restart…
+              {content.copy.shell.menuRestartItem}
             </button>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onShutdown)}>
-              Shut Down…
+              {content.copy.shell.menuShutdownItem}
             </button>
           </div>
         )}
       </div>
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="Toggle theme"
-          onClick={onToggleTheme}
-          className="rounded-md px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-          title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
-        >
-          <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
-        </button>
-        <span data-testid="menu-clock" className="tabular-nums">
+        <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} variant="compact" />
+        <span data-testid="menu-clock" className="font-mono-os tabular-nums">
           {dateStr} · {timeStr}
         </span>
       </div>
