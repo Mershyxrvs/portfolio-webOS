@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
 import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
 import { content } from './content/content';
@@ -8,7 +8,14 @@ import { currentDeviceIsLowPower } from './os/lowPower';
 import { usePrefersReducedMotion } from './os/usePrefersReducedMotion';
 import { useWindowManager } from './os/useWindowManager';
 import { elementCenterBySelector, type Point } from './os/motion';
-import { BootSplash } from './components/BootSplash';
+import {
+  BootSplash,
+  ShutdownLog,
+  BOOT_DURATION_MS,
+  MOBILE_BOOT_DURATION_MS,
+  SHUTDOWN_DURATION_MS,
+  BLACK_BEAT_MS,
+} from './components/BootSplash';
 import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
@@ -28,17 +35,31 @@ function systemPrefersDark(): boolean {
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
 
+/**
+ * Power phases (v2 ticket 02): boot log → desktop → shutdown log → black
+ * beat (restart only) → boot log/off. Reduced motion jumps straight to the
+ * phase's end state (desktop/off) with no timers.
+ */
+type PowerPhase = 'boot' | 'desktop' | 'shutdown' | 'black' | 'off';
+
 export default function App() {
   const reducedMotion = usePrefersReducedMotion();
+  const isMobile = useIsMobileViewport();
+  const isMobileRef = useRef(isMobile);
+  useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
   const [theme, setTheme] = useState<Theme>(() =>
     resolveTheme(readStoredTheme(), systemPrefersDark()),
   );
-  const [bootVisible, setBootVisible] = useState(() => !reducedMotion);
-  const [bootKey, setBootKey] = useState(0);
-  const [shutdown, setShutdown] = useState(false);
+  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (reducedMotion ? 'desktop' : 'boot'));
+  const [bootCycle, setBootCycle] = useState(0);
+  const [afterShutdown, setAfterShutdown] = useState<'off' | 'boot'>('off');
+  const [bootDurationMs, setBootDurationMs] = useState(() =>
+    isMobile ? MOBILE_BOOT_DURATION_MS : BOOT_DURATION_MS,
+  );
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const bootTimer = useRef<number | undefined>(undefined);
 
   // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
   // glass blur / non-essential animation via CSS; layout is unchanged.
@@ -71,7 +92,6 @@ export default function App() {
   // crossing the breakpoint neither opens nor closes desktop windows.
   // Identity-first on first mobile load (code-review #8): the About Me
   // sheet starts active, closable to the grid like any other sheet.
-  const isMobile = useIsMobileViewport();
   const [mobileSheet, dispatchMobileSheet] = useReducer(
     (state: MobileSheetState, action: Parameters<typeof reduceMobileSheet>[1]) =>
       reduceMobileSheet(state, action, APP_IDS),
@@ -118,12 +138,36 @@ export default function App() {
     });
   }, []);
 
-  // Boot splash: <1.2s, click-to-skip, once per load (Restart replays intentionally).
+  // Boot log: ≤1.8s desktop / ~1s mobile (captured at boot start), click/any-key skip.
   useEffect(() => {
-    if (!bootVisible) return;
-    bootTimer.current = window.setTimeout(() => setBootVisible(false), 1100);
-    return () => window.clearTimeout(bootTimer.current);
-  }, [bootVisible, bootKey]);
+    if (powerPhase !== 'boot') return;
+    const id = window.setTimeout(() => setPowerPhase('desktop'), bootDurationMs);
+    return () => window.clearTimeout(id);
+  }, [powerPhase, bootCycle, bootDurationMs]);
+
+  // Shutdown log (~1.4s, not skippable) → off, or → black beat when restarting.
+  useEffect(() => {
+    if (powerPhase !== 'shutdown') return;
+    const id = window.setTimeout(() => {
+      setPowerPhase(afterShutdown === 'boot' ? 'black' : 'off');
+    }, SHUTDOWN_DURATION_MS);
+    return () => window.clearTimeout(id);
+  }, [powerPhase, afterShutdown]);
+
+  const startBoot = useCallback(() => {
+    setBootDurationMs(isMobileRef.current ? MOBILE_BOOT_DURATION_MS : BOOT_DURATION_MS);
+    setBootCycle((c) => c + 1);
+    setPowerPhase('boot');
+  }, []);
+
+  // Brief black beat between the shutdown log and boot log on Restart.
+  useEffect(() => {
+    if (powerPhase !== 'black') return;
+    const id = window.setTimeout(startBoot, BLACK_BEAT_MS);
+    return () => window.clearTimeout(id);
+  }, [powerPhase, startBoot]);
+
+  const skipBoot = useCallback(() => setPowerPhase('desktop'), []);
 
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
@@ -139,31 +183,81 @@ export default function App() {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (!shutdown) setSpotlightOpen((v) => !v);
+        if (powerPhase === 'desktop') setSpotlightOpen((v) => !v);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [shutdown]);
+  }, [powerPhase]);
 
+  // Restart: shutdown log → black beat → boot log → fresh desktop (one cycle).
   const restart = useCallback(() => {
-    setShutdown(false);
     resetToFreshBoot();
-    setBootKey((k) => k + 1);
-    if (!reducedMotion) setBootVisible(true);
+    if (reducedMotion) {
+      setPowerPhase('desktop');
+    } else {
+      setAfterShutdown('boot');
+      setPowerPhase('shutdown');
+    }
   }, [resetToFreshBoot, reducedMotion]);
 
-  if (shutdown) {
+  const handleShutdown = useCallback(() => {
+    setAfterShutdown('off');
+    setPowerPhase(reducedMotion ? 'off' : 'shutdown');
+  }, [reducedMotion]);
+
+  const handlePowerOn = useCallback(() => {
+    resetToFreshBoot();
+    if (reducedMotion) setPowerPhase('desktop');
+    else startBoot();
+  }, [resetToFreshBoot, reducedMotion, startBoot]);
+
+  // Desktop chrome stagger-in after boot (opacity only on wrappers — a
+  // transform here would break the fixed-position chrome inside). Windows
+  // spring in via WindowFrame's own mount animation; the whole desktop is
+  // only mounted once boot completes/skips, so both start after the log.
+  const desktopContainerVariants: Variants = {
+    hidden: { opacity: reducedMotion ? 1 : 0 },
+    show: {
+      opacity: 1,
+      transition: { staggerChildren: reducedMotion ? 0 : 0.09, duration: reducedMotion ? 0 : 0.25 },
+    },
+  };
+  const desktopItemVariants: Variants = {
+    hidden: { opacity: reducedMotion ? 1 : 0 },
+    show: { opacity: 1, transition: { duration: reducedMotion ? 0 : 0.3 } },
+  };
+
+  if (powerPhase === 'off') {
     return (
       <button
         type="button"
-        onClick={restart}
+        onClick={handlePowerOn}
         className="flex h-full w-full flex-col items-center justify-center gap-4 bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
-        aria-label="Power on — restart portfolio"
+        aria-label={content.copy.shell.powerOnLabel}
       >
-        <span className="text-6xl" aria-hidden="true">⏻</span>
+        <span data-testid="power-button-glyph" className="power-pulse text-6xl" aria-hidden="true">⏻</span>
         <span className="text-sm text-white/60">{content.copy.shell.powerOnHint}</span>
       </button>
+    );
+  }
+
+  if (powerPhase === 'shutdown') {
+    return <ShutdownLog lines={content.copy.shell.shutdownLines} durationMs={SHUTDOWN_DURATION_MS} />;
+  }
+
+  if (powerPhase === 'black') {
+    return <div data-testid="power-black-screen" className="h-full w-full bg-black" aria-hidden="true" />;
+  }
+
+  if (powerPhase === 'boot') {
+    return (
+      <BootSplash
+        key={bootCycle}
+        lines={content.copy.shell.bootLines}
+        durationMs={bootDurationMs}
+        onSkip={skipBoot}
+      />
     );
   }
 
@@ -176,28 +270,35 @@ export default function App() {
         style={{ backgroundImage: `url(${content.identity.wallpaperPath})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
       />
 
-      {isMobile ? (
-        <MobileShell
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          activeApp={mobileActiveApp}
-          onOpenApp={openMobileApp}
-          onCloseSheet={closeMobileSheet}
-          renderAppContent={renderAppContent}
-        />
-      ) : (
-        <>
-          <MenuBar
-            theme={theme}
-            onToggleTheme={handleToggleTheme}
-            onAbout={() => setAboutOpen(true)}
-            onRestart={restart}
-            onShutdown={() => setShutdown(true)}
-          />
+      <motion.div initial="hidden" animate="show" variants={desktopContainerVariants}>
+        <motion.div variants={desktopItemVariants}>
+          {isMobile ? (
+            <MobileShell
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              activeApp={mobileActiveApp}
+              onOpenApp={openMobileApp}
+              onCloseSheet={closeMobileSheet}
+              renderAppContent={renderAppContent}
+            />
+          ) : (
+            <MenuBar
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onAbout={() => setAboutOpen(true)}
+              onRestart={restart}
+              onShutdown={handleShutdown}
+            />
+          )}
+        </motion.div>
 
-          <DesktopIcons onOpenApp={openApp} />
+        {!isMobile && (
+          <>
+            <motion.div variants={desktopItemVariants}>
+              <DesktopIcons onOpenApp={openApp} />
+            </motion.div>
 
-          <AnimatePresence>
+            <AnimatePresence>
             {APPS.filter((app) => windowManagerState.windows[app.id]?.status === 'open').map((app) => {
               const win = windowManagerState.windows[app.id];
               return (
@@ -218,19 +319,22 @@ export default function App() {
                   {renderAppContent(app)}
                 </WindowFrame>
               );
-            })}
-          </AnimatePresence>
-        </>
-      )}
+              })}
+            </AnimatePresence>
+          </>
+        )}
 
-      {/* Dock stays above mobile sheets (z-[90]) so it is always reachable.
-          On mobile its running dot reflects the active sheet only. */}
-      <Dock
-        windowManagerState={windowManagerState}
-        onOpenApp={isMobile ? openMobileApp : openApp}
-        activeAppId={isMobile ? mobileSheet.activeAppId : undefined}
-        onHome={isMobile ? closeMobileSheet : undefined}
-      />
+        {/* Dock stays above mobile sheets (z-[90]) so it is always reachable.
+            On mobile its running dot reflects the active sheet only. */}
+        <motion.div variants={desktopItemVariants}>
+          <Dock
+            windowManagerState={windowManagerState}
+            onOpenApp={isMobile ? openMobileApp : openApp}
+            activeAppId={isMobile ? mobileSheet.activeAppId : undefined}
+            onHome={isMobile ? closeMobileSheet : undefined}
+          />
+        </motion.div>
+      </motion.div>
 
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
 
@@ -246,12 +350,7 @@ export default function App() {
         />
       )}
 
-      <AnimatePresence>
-        {bootVisible && !reducedMotion && (
-          <BootSplash key={bootKey} onSkip={() => setBootVisible(false)} />
-        )}
-      </AnimatePresence>
-      {/* Reduced-motion visitors skip the boot splash entirely (no timer delay). */}
+      {/* Reduced-motion visitors skip boot/shutdown logs entirely (powerPhase starts/ends at desktop/off). */}
     </div>
   );
 }

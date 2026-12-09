@@ -116,7 +116,7 @@ describe('logo menu & About dialog (public UI seam)', () => {
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
-  it('Restart replays the boot splash when motion is allowed, then returns to a fresh desktop', async () => {
+  it('Restart plays shutdown log, black beat, then boot log when motion is allowed, then returns to a fresh desktop', async () => {
     await renderApp(false);
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
@@ -124,7 +124,11 @@ describe('logo menu & About dialog (public UI seam)', () => {
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: /restart/i }));
 
-    const splash = await screen.findByTestId('boot-splash');
+    // v2 ticket 02 supersedes the v1 "splash immediately" expectation:
+    // the shutdown log plays first, then a black beat, then the boot log.
+    expect(await screen.findByTestId('shutdown-log')).toBeInTheDocument();
+    expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    const splash = await screen.findByTestId('boot-splash', {}, { timeout: 4000 });
     fireEvent.click(splash);
     await waitFor(() => expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument());
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();

@@ -131,6 +131,11 @@ export interface UiCopy {
   };
   shell: {
     bootSkipHint: string;
+    bootSkipLabel: string;
+    bootLines: string[];
+    shutdownLines: string[];
+    shutdownLabel: string;
+    powerOnLabel: string;
     powerOnHint: string;
     menuAboutItem: string;
     menuRestartItem: string;
@@ -368,7 +373,23 @@ export const content: PortfolioContent = {
       },
     },
     shell: {
-      bootSkipHint: 'Click to skip',
+      bootSkipHint: 'Click or press any key to skip',
+      bootSkipLabel: 'Skip boot sequence',
+      bootLines: [
+        '[ OK ] Portfolio kernel {version} starting',
+        '[ OK ] Mounted content for {name}',
+        '[ OK ] Started window manager',
+        '[ OK ] Restoring About Me window',
+        '[ OK ] Reached desktop target',
+      ],
+      shutdownLines: [
+        '[ OK ] Stopping window manager',
+        '[ OK ] Closing open windows',
+        '[ OK ] Unmounting portfolio content',
+        '[ OK ] Powering off',
+      ],
+      shutdownLabel: 'Shutting down',
+      powerOnLabel: 'Power on — restart portfolio',
       powerOnHint: 'Click to power on',
       menuAboutItem: 'About This Portfolio',
       menuRestartItem: 'Restart…',
