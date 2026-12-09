@@ -59,6 +59,13 @@ export function TerminalWindow() {
     setInput('');
     setNavIndex(null);
     setDraft('');
+    if (result.exit || result.closesTerminal) {
+      // The input unmounts with the window; land focus on the terminal's
+      // persistent dock button (WindowFrame's keyboard-close target) instead
+      // of dropping it to <body>. On mobile the sheet-close focus restore
+      // to the home grid runs after this and wins.
+      document.querySelector<HTMLElement>('[data-dock-app="terminal"]')?.focus();
+    }
     if (result.exit) closeSelf();
   }
 
@@ -100,7 +107,7 @@ export function TerminalWindow() {
       onPointerDown={() => inputRef.current?.focus()}
     >
       <div ref={scrollRef} data-testid="terminal-scroll" className="min-h-0 flex-1 overflow-y-auto p-3">
-        <div data-testid="terminal-output" role="log">
+        <div data-testid="terminal-output" role="log" aria-live="polite" aria-atomic="false" aria-label={copy.outputLabel}>
           {lines.map((line, i) => (
             <div key={i} className="whitespace-pre-wrap break-words">{line || ' '}</div>
           ))}

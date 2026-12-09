@@ -28,6 +28,8 @@ export interface ShellResult {
   lines: string[];
   clear?: boolean;
   exit?: boolean;
+  /** True when the command closed the terminal itself (`close terminal`). */
+  closesTerminal?: boolean;
 }
 
 export function parseCommand(line: string): { name: string; args: string[] } {
@@ -147,7 +149,10 @@ export function executeCommand(
           : fill(t.usageCloseLine, { apps: appIdsLine })] };
       }
       seams.closeApp(app.id);
-      return { lines: [fill(t.closedLine, { app: app.id })] };
+      return {
+        lines: [fill(t.closedLine, { app: app.id })],
+        ...(app.id === 'terminal' ? { closesTerminal: true } : {}),
+      };
     }
     case 'ls':
       return {
