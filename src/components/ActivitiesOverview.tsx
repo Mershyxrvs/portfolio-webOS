@@ -100,7 +100,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
                     </span>
                   </span>
                   <span className="flex flex-col items-center gap-2 px-3 py-5">
-                    <AppIcon app={app} className="h-14 w-14 rounded-[14px]" iconClassName="h-7 w-7" />
+                    <AppIcon app={app} className="h-14 w-14" iconClassName="h-7 w-7" />
                     <span className="text-sm font-medium text-neutral-800 dark:text-neutral-100">{app.title}</span>
                     {win.status === 'minimized' && (
                       <span className="rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-medium text-white">

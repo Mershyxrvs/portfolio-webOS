@@ -71,7 +71,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             >
               <span aria-hidden="true">‹</span> {content.copy.shell.mobileHomeButton}
             </button>
-            <h2 className="min-w-0 flex-1 truncate text-center text-base font-semibold">{activeApp.title}</h2>
+            <h2 className="font-mono-os min-w-0 flex-1 truncate text-center text-base font-semibold">{activeApp.title}</h2>
             <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
           </header>
           <div
@@ -106,7 +106,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                 >
                   <AppIcon
                     app={app}
-                    className="aspect-square w-full max-w-14 rounded-[14px]"
+                    className="aspect-square w-full max-w-14"
                     iconClassName="h-7 w-7"
                   />
                   <span className="w-fit max-w-full break-words rounded bg-black/45 px-1 text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
