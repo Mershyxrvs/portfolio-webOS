@@ -66,6 +66,33 @@ describe('content contract', () => {
     }
   });
 
+  it('every shipped project carries placeholder detail fields with well-formed architecture steps (v3-04)', () => {
+    expect(content.projects.length).toBeGreaterThan(0);
+    for (const p of content.projects) {
+      expect(p.overview?.trim(), `${p.id} overview present`).toBeTruthy();
+      expect(p.highlights?.length, `${p.id} highlights present`).toBeGreaterThan(0);
+      for (const h of p.highlights ?? []) expect(h.trim()).toBeTruthy();
+      expect(p.architecture?.length, `${p.id} architecture present`).toBeGreaterThan(0);
+      for (const step of p.architecture ?? []) {
+        expect(step.title.trim(), `${p.id} step title`).toBeTruthy();
+        expect(step.description.trim(), `${p.id} step description`).toBeTruthy();
+        // Optional per-step tech: when present it must be a non-empty string.
+        if (step.tech !== undefined) expect(step.tech.trim()).toBeTruthy();
+      }
+    }
+    // Project ids stay unique (unchanged by the detail-field addition).
+    assertUnique(content.projects.map((p) => p.id), 'project');
+    // Detail chrome copy is present (checked in bulk by the ui-copy test too).
+    const cp = content.copy.projects;
+    for (const v of [cp.backLabel, cp.overviewHeading, cp.highlightsHeading, cp.architectureHeading, cp.techStackHeading, cp.viewLiveLink]) {
+      expect(v.trim().length).toBeGreaterThan(0);
+    }
+    expect(cp.viewProjectLabel).toContain('{title}');
+    expect(cp.viewLiveAriaLabel).toContain('{title}');
+    expect(cp.architectureLabel).toContain('{title}');
+    expect(cp.detailLabel).toContain('{title}');
+  });
+
   // v3-02 supersedes the v2 'resume section' assertion: the same data now
   // lives under `experience` (additive migration; resume/certifications alias it).
   it('experience section (migrated resume) has summary and well-formed experience/education entries', () => {

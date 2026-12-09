@@ -4,6 +4,14 @@ export interface SocialLink {
   url: string;
 }
 
+/** One connected step in a project's architecture flow (v3 ticket 04). */
+export interface ProjectArchitectureStep {
+  title: string;
+  description: string;
+  /** Optional tech chip shown on this step. */
+  tech?: string;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -12,6 +20,10 @@ export interface Project {
   technologies: string[];
   githubUrl?: string;
   liveUrl?: string;
+  /** Detail-document fields (v3 ticket 04, additive). Missing/empty = section omitted. */
+  overview?: string;
+  highlights?: string[];
+  architecture?: ProjectArchitectureStep[];
 }
 
 export interface Certification {
@@ -111,6 +123,17 @@ export interface UiCopy {
     technologiesLabel: string;
     githubAriaLabel: string;
     liveDemoAriaLabel: string;
+    /** Project-detail document copy (v3 ticket 04). */
+    backLabel: string;
+    viewProjectLabel: string;
+    detailLabel: string;
+    overviewHeading: string;
+    highlightsHeading: string;
+    architectureHeading: string;
+    architectureLabel: string;
+    techStackHeading: string;
+    viewLiveLink: string;
+    viewLiveAriaLabel: string;
   };
   certifications: {
     emptyState: string;
@@ -364,6 +387,19 @@ export const content: PortfolioContent = {
       thumbnailPath: '/assets/project-1.svg',
       technologies: ['React', 'TypeScript', 'Framer Motion'],
       githubUrl: 'https://github.com/alex-morgan/desktop-os-portfolio',
+      overview:
+        'A macOS-style portfolio shell rendered entirely in the browser: draggable glass windows, a magnifying dock, a boot splash, and a working terminal. This very site is the demo — every window, shortcut, and animation runs on the stack below with no backend.',
+      highlights: [
+        'Draggable, focusable glass windows with genie minimize and fade close, managed by a small window-manager state machine.',
+        'A motion-value driven dock whose magnification follows the cursor without re-rendering on pointermove.',
+        'Reduced-motion and low-power paths that keep the identical layout with animation disabled.',
+      ],
+      architecture: [
+        { title: 'Content module', description: 'All copy, project data, and asset paths live in one typed content module; components render from data only.', tech: 'TypeScript' },
+        { title: 'Window manager', description: 'A reducer owns open/minimized/closed state, z-order, focus, and geometry for every app window.', tech: 'React' },
+        { title: 'Motion layer', description: 'Shared springs and origin transforms drive launch, minimize travel, and dock magnification.', tech: 'Framer Motion' },
+        { title: 'Static deploy', description: 'The shell builds to plain HTML, CSS, and JS served as static assets — no server required.' },
+      ],
     },
     {
       id: 'project-task-board',
@@ -373,6 +409,19 @@ export const content: PortfolioContent = {
       technologies: ['React', 'Node.js', 'WebSockets'],
       githubUrl: 'https://github.com/alex-morgan/task-board',
       liveUrl: 'https://example.com/task-board',
+      overview:
+        'A collaborative kanban board where several people can drag cards at the same time. Changes sync in realtime, the board keeps working offline and merges edits on reconnect, and every action is reachable from the keyboard.',
+      highlights: [
+        'Realtime multi-user editing with presence indicators and no refresh.',
+        'Offline-first storage with a conflict-light merge when reconnecting.',
+        'Keyboard-first navigation: move cards and columns without touching the mouse.',
+      ],
+      architecture: [
+        { title: 'Client store', description: 'Board state lives in a local store that applies edits instantly and queues them for sync.', tech: 'React' },
+        { title: 'Realtime channel', description: 'A websocket connection broadcasts card moves and column changes to every open client.', tech: 'WebSockets' },
+        { title: 'Sync server', description: 'The server orders operations, persists the board, and replays missed events to reconnecting clients.', tech: 'Node.js' },
+        { title: 'Offline queue', description: 'Edits made offline are replayed in order on reconnect; the UI never blocks on the network.' },
+      ],
     },
     {
       id: 'project-design-system',
@@ -381,6 +430,19 @@ export const content: PortfolioContent = {
       thumbnailPath: '/assets/project-3.svg',
       technologies: ['TypeScript', 'Tailwind CSS', 'Storybook'],
       githubUrl: 'https://github.com/alex-morgan/glass-design-system',
+      overview:
+        'A small component library of frosted-glass surfaces, design tokens, and spring-motion primitives. It packages the visual language behind this portfolio so other pages can reuse the same depth, rings, and motion with a single import.',
+      highlights: [
+        'Token-driven glass surfaces that adapt to light and dark themes automatically.',
+        'Spring-motion primitives with reduced-motion fallbacks built in.',
+        'Every component documented and explorable in an interactive storybook.',
+      ],
+      architecture: [
+        { title: 'Design tokens', description: 'Color, radius, ring, and shadow values are defined once as tokens and referenced by every component.', tech: 'Tailwind CSS' },
+        { title: 'Component primitives', description: 'Glass panels, tiles, and popovers compose the tokens into accessible, theme-aware surfaces.', tech: 'React' },
+        { title: 'Motion primitives', description: 'Spring presets and origin-transform helpers give launches and popovers a consistent feel.', tech: 'Framer Motion' },
+        { title: 'Storybook', description: 'Each primitive ships with live examples so consumers can copy the exact composition.' },
+      ],
     },
     {
       id: 'project-a11y-audit',
@@ -388,8 +450,20 @@ export const content: PortfolioContent = {
       description: 'A lightweight toolkit that scores pages against common accessibility checks and explains each fix in plain language.',
       thumbnailPath: '/assets/project-4.svg',
       technologies: ['TypeScript', 'Accessibility', 'CLI'],
-      // No githubUrl: the card renders only the live-demo link (graceful omission).
+      // No githubUrl: detail GitHub button shows the unavailable popover.
       liveUrl: 'https://example.com/a11y-audit-toolkit',
+      overview:
+        'A lightweight command-line toolkit that scores pages against common accessibility checks — contrast, focus order, labels, landmarks — and explains every finding in plain language with a suggested fix.',
+      highlights: [
+        'Scores pages against a dozen common accessibility checks in one run.',
+        'Each finding is explained in plain language with a concrete fix.',
+        'Runs as a fast CLI that fits into existing build scripts.',
+      ],
+      architecture: [
+        { title: 'Page loader', description: 'Fetches and parses the target page into a lightweight document model.', tech: 'Node.js' },
+        { title: 'Check engine', description: 'Each accessibility rule inspects the model and emits findings with severity and guidance.', tech: 'TypeScript' },
+        { title: 'Reporter', description: 'Findings are grouped into a readable summary, with per-fix explanations for every issue.' },
+      ],
     },
   ],
   certifications: certificationsData,
@@ -430,6 +504,16 @@ export const content: PortfolioContent = {
       technologiesLabel: '{title} technologies',
       githubAriaLabel: 'GitHub repository for {title}',
       liveDemoAriaLabel: 'Live demo for {title}',
+      backLabel: '← Back to projects',
+      viewProjectLabel: 'View project: {title}',
+      detailLabel: '{title} project detail',
+      overviewHeading: 'Overview',
+      highlightsHeading: 'Highlights',
+      architectureHeading: 'Architecture',
+      architectureLabel: '{title} architecture',
+      techStackHeading: 'Tech stack',
+      viewLiveLink: 'View Live',
+      viewLiveAriaLabel: 'View live site for {title}',
     },
     certifications: certificationsCopy,
     resume: resumeCopy,
