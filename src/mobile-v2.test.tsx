@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
 import App from './App';
 import { content } from './content/content';
@@ -227,6 +227,3 @@ describe('breakpoint crossing with overview open', () => {
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 });
-
-// keep vi import used by future timer-based variants in this file
-void vi;
