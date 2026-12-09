@@ -63,7 +63,12 @@ describe('content contract', () => {
       expect(f.imagePath).toMatch(/^\//);
       expect(f.caption.trim()).toBeTruthy();
       expect(f.date.trim()).toBeTruthy();
+      // v3-06: every post ships a base like count (integer >= 0).
+      expect(Number.isInteger(f.likes), `feed ${f.id} likes integer`).toBe(true);
+      expect(f.likes, `feed ${f.id} likes >= 0`).toBeGreaterThanOrEqual(0);
     }
+    // Enough placeholders to demo pagination (initial 4 + at least one more batch).
+    expect(content.feedPosts.length).toBeGreaterThan(8);
   });
 
   it('every shipped project carries placeholder detail fields with well-formed architecture steps (v3-04)', () => {

@@ -40,6 +40,8 @@ export interface FeedPost {
   imagePath: string;
   caption: string;
   date: string;
+  /** Base like count from content; the viewer's own like adds 1 on top. */
+  likes: number;
 }
 
 export interface Identity {
@@ -150,16 +152,24 @@ export interface UiCopy {
   };
   experience: ExperienceCopy;
   feeds: {
-    backToAllPosts: string;
-    postDetailLabel: string;
     feedPostsLabel: string;
     emptyState: string;
     postsCount: string;
     imageAltFallback: string;
     imageFallbackText: string;
     avatarAlt: string;
-    viewPostLabel: string;
-    viewPostDateLabel: string;
+    /** `{caption}` = caption, or the formatted date when the caption is empty. */
+    likeLabel: string;
+    likedLabel: string;
+    shareLabel: string;
+    shareButton: string;
+    shareTitle: string;
+    shareTextFallback: string;
+    linkCopied: string;
+    shareCopyFailed: string;
+    heartBurstLabel: string;
+    loadingPosts: string;
+    endOfFeed: string;
   };
   contact: {
     heading: string;
@@ -473,18 +483,63 @@ export const content: PortfolioContent = {
       imagePath: '/assets/feed-1.svg',
       caption: 'Refreshed the home workspace — new desk setup, same bottomless coffee.',
       date: '2025-11-02',
+      likes: 128,
     },
     {
       id: 'feed-shipped-v2',
       imagePath: '/assets/feed-2.svg',
       caption: 'Shipped v2 of the task board: offline sync finally feels instant.',
       date: '2025-09-18',
+      likes: 84,
     },
     {
       id: 'feed-conference',
       imagePath: '/assets/feed-3.svg',
       caption: 'Notes from a weekend web conference — the glassmorphism talks were a highlight.',
       date: '2025-07-27',
+      likes: 46,
+    },
+    {
+      id: 'feed-weekend-trail',
+      imagePath: '/assets/feed-4.svg',
+      caption: 'Weekend trail reset — no screens above the tree line, just a notebook and cold air.',
+      date: '2025-06-21',
+      likes: 58,
+    },
+    {
+      id: 'feed-studio-session',
+      imagePath: '/assets/feed-5.svg',
+      caption: 'Studio session sketching the next interface round. Paper first, pixels second.',
+      date: '2025-05-17',
+      likes: 91,
+    },
+    {
+      id: 'feed-city-lights',
+      imagePath: '/assets/feed-6.svg',
+      caption: 'City lights from the evening walk home — the skyline makes a good palette study.',
+      date: '2025-04-09',
+      likes: 17,
+    },
+    {
+      id: 'feed-workshop-day',
+      imagePath: '/assets/feed-7.svg',
+      caption: 'Led a hands-on workshop on accessible front-end patterns today. Great questions all round.',
+      date: '2025-03-02',
+      likes: 73,
+    },
+    {
+      id: 'feed-morning-routine',
+      imagePath: '/assets/feed-8.svg',
+      caption: 'New morning routine: sketchbook, espresso, then ninety focused minutes before messages.',
+      date: '2025-02-08',
+      likes: 26,
+    },
+    {
+      id: 'feed-year-kickoff',
+      imagePath: '/assets/feed-9.svg',
+      caption: 'Year kickoff: three goals pinned above the desk — ship, teach, and keep it playful.',
+      date: '2025-01-12',
+      likes: 0,
     },
   ],
   resume: resumeData,
@@ -519,16 +574,23 @@ export const content: PortfolioContent = {
     resume: resumeCopy,
     experience: experienceCopy,
     feeds: {
-      backToAllPosts: '← Back to all posts',
-      postDetailLabel: 'Post detail',
       feedPostsLabel: 'Feed posts',
       emptyState: 'No posts yet.',
       postsCount: '{count} posts',
       imageAltFallback: 'Feed post image',
       imageFallbackText: 'Feed',
       avatarAlt: '{name} avatar',
-      viewPostLabel: 'View post: {caption}',
-      viewPostDateLabel: 'View post from {date}',
+      likeLabel: 'Like post: {caption}',
+      likedLabel: 'Liked post: {caption}',
+      shareLabel: 'Share post: {caption}',
+      shareButton: 'Share',
+      shareTitle: 'Post by {name}',
+      shareTextFallback: 'Feed post from {date}',
+      linkCopied: 'Link copied',
+      shareCopyFailed: 'Could not copy the link',
+      heartBurstLabel: 'Liked',
+      loadingPosts: 'Loading more posts…',
+      endOfFeed: "You're all caught up",
     },
     contact: {
       heading: 'Get in touch',
