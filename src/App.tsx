@@ -14,6 +14,8 @@ import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
 import { WindowFrame } from './components/WindowFrame';
 import { AboutMeWindow } from './apps/AboutMeWindow';
+import { ResumeWindow } from './apps/ResumeWindow';
+import { ContactWindow } from './apps/ContactWindow';
 import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
@@ -146,7 +148,15 @@ export default function App() {
               onFocus={() => dispatch({ type: 'focus', appId: app.id })}
               onMove={(x, y) => dispatch({ type: 'move', appId: app.id, x, y })}
             >
-              {app.id === 'about-me' ? <AboutMeWindow /> : <PlaceholderApp app={appById(app.id) ?? app} />}
+              {app.id === 'about-me' ? (
+                <AboutMeWindow />
+              ) : app.id === 'resume' ? (
+                <ResumeWindow />
+              ) : app.id === 'contact' ? (
+                <ContactWindow />
+              ) : (
+                <PlaceholderApp app={appById(app.id) ?? app} />
+              )}
             </WindowFrame>
           );
         })}

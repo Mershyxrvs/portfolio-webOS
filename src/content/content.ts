@@ -45,12 +45,40 @@ export interface Identity {
   socials: SocialLink[];
 }
 
+export interface ResumeExperience {
+  id: string;
+  role: string;
+  organization: string;
+  /** Single display string, e.g. "2023 — Present". */
+  period: string;
+  location?: string;
+  highlights: string[];
+}
+
+export interface ResumeEducation {
+  id: string;
+  institution: string;
+  qualification: string;
+  /** Single display string, e.g. "2016 — 2020". */
+  period: string;
+  details?: string;
+}
+
+export interface ResumeContent {
+  summary: string;
+  experience: ResumeExperience[];
+  education: ResumeEducation[];
+  // Skills and the PDF asset path are intentionally NOT duplicated here:
+  // they live on `identity.skills` / `identity.resumePath` (single source).
+}
+
 export interface PortfolioContent {
   identity: Identity;
   projects: Project[];
   certifications: Certification[];
   feedPosts: FeedPost[];
-  /** Optional form-service endpoint (e.g. Formspree). Empty = mailto fallback (later ticket). */
+  resume: ResumeContent;
+  /** Optional form-service endpoint (e.g. Formspree). Empty = mailto fallback. */
   contactFormEndpoint: string;
 }
 
@@ -145,6 +173,43 @@ export const content: PortfolioContent = {
       date: '2025-07-27',
     },
   ],
+  resume: {
+    summary:
+      'Software engineer with six years of experience building interactive web products, design systems, and developer tooling — from playful browser experiences to realtime collaboration surfaces.',
+    experience: [
+      {
+        id: 'exp-senior-software-engineer',
+        role: 'Senior Software Engineer',
+        organization: 'Example Studio',
+        period: '2023 — Present',
+        location: 'Remote',
+        highlights: [
+          'Led the front-end build of a macOS-style portfolio shell with draggable glass windows and a magnifying dock.',
+          'Cut median page interaction latency by wiring code-splitting and virtualised lists into the design system.',
+        ],
+      },
+      {
+        id: 'exp-frontend-developer',
+        role: 'Frontend Developer',
+        organization: 'Example Labs',
+        period: '2020 — 2023',
+        location: 'Bangkok, Thailand',
+        highlights: [
+          'Shipped a realtime kanban board with offline-first sync and keyboard-first navigation.',
+          'Built accessible component primitives (focus rings, reduced-motion support) adopted across three products.',
+        ],
+      },
+    ],
+    education: [
+      {
+        id: 'edu-bsc-computer-science',
+        institution: 'Example University',
+        qualification: 'B.Sc. Computer Science',
+        period: '2016 — 2020',
+        details: 'First-class honours; thesis on playful interaction patterns in web interfaces.',
+      },
+    ],
+  },
   contactFormEndpoint: '',
 };
 

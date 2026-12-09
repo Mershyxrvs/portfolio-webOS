@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { content, assetPaths, isWellFormedUrl } from './content';
 import { APP_IDS } from '../apps/registry';
@@ -52,6 +52,43 @@ describe('content contract', () => {
       expect(f.caption.trim()).toBeTruthy();
       expect(f.date.trim()).toBeTruthy();
     }
+  });
+
+  it('resume section has summary and well-formed experience/education entries', () => {
+    expect(content.resume.summary.trim()).toBeTruthy();
+    assertUnique(content.resume.experience.map((e) => e.id), 'resume experience');
+    for (const job of content.resume.experience) {
+      expect(job.role.trim()).toBeTruthy();
+      expect(job.organization.trim()).toBeTruthy();
+      expect(job.period.trim()).toBeTruthy();
+      if (job.location !== undefined) expect(job.location.trim()).toBeTruthy();
+      for (const h of job.highlights) expect(h.trim()).toBeTruthy();
+    }
+    assertUnique(content.resume.education.map((e) => e.id), 'resume education');
+    for (const edu of content.resume.education) {
+      expect(edu.institution.trim()).toBeTruthy();
+      expect(edu.qualification.trim()).toBeTruthy();
+      expect(edu.period.trim()).toBeTruthy();
+      if (edu.details !== undefined) expect(edu.details.trim()).toBeTruthy();
+    }
+    // Skills are single-sourced on identity (reused by Resume), not duplicated.
+    expect(content.identity.skills.length).toBeGreaterThan(0);
+    expect(content.resume).not.toHaveProperty('skills');
+  });
+
+  it('contact config: email well-formed; endpoint empty (mailto fallback) or an https URL', () => {
+    expect(content.identity.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
+    const endpoint = content.contactFormEndpoint;
+    if (endpoint.trim().length > 0) {
+      expect(endpoint.startsWith('https://')).toBe(true);
+      expect(isWellFormedUrl(endpoint)).toBe(true);
+    }
+  });
+
+  it('resume PDF asset is a real PDF file (%PDF magic)', () => {
+    const rel = content.identity.resumePath.replace(/^\//, '');
+    const head = readFileSync(join(process.cwd(), 'public', rel)).subarray(0, 5).toString('ascii');
+    expect(head).toBe('%PDF-');
   });
 
   it('resume path and all referenced assets exist under public/', () => {
