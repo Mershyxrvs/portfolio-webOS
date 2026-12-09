@@ -13,10 +13,14 @@ import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
 import { WindowFrame } from './components/WindowFrame';
+import { AboutDialog } from './components/AboutDialog';
+import { Spotlight } from './components/Spotlight';
 import { AboutMeWindow } from './apps/AboutMeWindow';
 import { ResumeWindow } from './apps/ResumeWindow';
 import { ContactWindow } from './apps/ContactWindow';
 import { FeedsWindow } from './apps/FeedsWindow';
+import { ProjectsWindow } from './apps/ProjectsWindow';
+import { CertificationsWindow } from './apps/CertificationsWindow';
 import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
@@ -50,6 +54,8 @@ export default function App() {
   const [bootVisible, setBootVisible] = useState(() => !prefersReducedMotion());
   const [bootKey, setBootKey] = useState(0);
   const [shutdown, setShutdown] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const bootTimer = useRef<number | undefined>(undefined);
 
   const [wm, setWm] = useState(() =>
@@ -93,11 +99,31 @@ export default function App() {
     return () => window.clearTimeout(bootTimer.current);
   }, [bootVisible, bootKey]);
 
+  // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
+  const resetToFreshBoot = useCallback(() => {
+    setWm(createInitialWindowState(APP_IDS, { viewport: viewport(), defaultAppId: 'about-me' }));
+    setAboutOpen(false);
+    setSpotlightOpen(false);
+  }, []);
+
+  // Cmd/Ctrl+K toggles Spotlight (not while shut down).
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (!shutdown) setSpotlightOpen((v) => !v);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shutdown]);
+
   const restart = useCallback(() => {
     setShutdown(false);
+    resetToFreshBoot();
     setBootKey((k) => k + 1);
     if (!prefersReducedMotion()) setBootVisible(true);
-  }, []);
+  }, [resetToFreshBoot]);
 
   if (shutdown) {
     return (
@@ -125,7 +151,7 @@ export default function App() {
       <MenuBar
         theme={theme}
         onToggleTheme={handleToggleTheme}
-        onAbout={() => openApp('about-me')}
+        onAbout={() => setAboutOpen(true)}
         onRestart={restart}
         onShutdown={() => setShutdown(true)}
       />
@@ -155,6 +181,10 @@ export default function App() {
                 <ResumeWindow />
               ) : app.id === 'contact' ? (
                 <ContactWindow />
+              ) : app.id === 'projects' ? (
+                <ProjectsWindow />
+              ) : app.id === 'certifications' ? (
+                <CertificationsWindow />
               ) : app.id === 'feeds' ? (
                 <FeedsWindow />
               ) : (
@@ -166,6 +196,19 @@ export default function App() {
       </AnimatePresence>
 
       <Dock wm={wm} onOpenApp={openApp} />
+
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
+
+      {spotlightOpen && (
+        <Spotlight
+          apps={APPS}
+          onSelect={(id) => {
+            openApp(id);
+            setSpotlightOpen(false);
+          }}
+          onClose={() => setSpotlightOpen(false)}
+        />
+      )}
 
       <AnimatePresence>
         {bootVisible && !reducedMotion && (
