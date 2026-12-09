@@ -99,32 +99,39 @@ export function TerminalWindow() {
       className="flex h-full min-h-0 flex-col bg-neutral-950 font-mono text-[13px] leading-relaxed text-neutral-200"
       onPointerDown={() => inputRef.current?.focus()}
     >
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div ref={scrollRef} data-testid="terminal-scroll" className="min-h-0 flex-1 overflow-y-auto p-3">
         <div data-testid="terminal-output" role="log">
           {lines.map((line, i) => (
             <div key={i} className="whitespace-pre-wrap break-words">{line || ' '}</div>
           ))}
         </div>
-        <form onSubmit={submit} className="flex items-baseline gap-2">
-          <span aria-hidden="true" className="shrink-0 select-none text-green-400">{copy.prompt}</span>
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              if (navIndex !== null) { setNavIndex(null); setDraft(''); }
-            }}
-            onKeyDown={onKeyDown}
-            aria-label={copy.inputLabel}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent text-neutral-100 caret-green-300 outline-none"
-          />
-        </form>
       </div>
+      {/* Prompt+input row is pinned below the scrolling output (not inside
+          it), so it stays visible/reachable in a mobile sheet when the soft
+          keyboard opens; output autoscrolls to the newest line above. */}
+      <form onSubmit={submit} className="flex shrink-0 items-baseline gap-2 px-3 pb-3 pt-1">
+        <span aria-hidden="true" className="shrink-0 select-none text-green-400">{copy.prompt}</span>
+        <input
+          ref={inputRef}
+          type="text"
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            if (navIndex !== null) { setNavIndex(null); setDraft(''); }
+          }}
+          onKeyDown={onKeyDown}
+          onFocus={(e) => {
+            try { e.currentTarget.scrollIntoView({ block: 'nearest' }); } catch { /* jsdom/no-op */ }
+          }}
+          aria-label={copy.inputLabel}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
+          enterKeyHint="go"
+          spellCheck={false}
+          className="min-w-0 flex-1 bg-transparent text-[16px] text-neutral-100 caret-green-300 outline-none md:text-[13px]"
+        />
+      </form>
     </div>
   );
 }

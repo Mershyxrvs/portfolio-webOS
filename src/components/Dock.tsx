@@ -16,12 +16,21 @@ interface Props {
   activeAppId?: AppId | null;
   /** Mobile only: when set, a Home button returns to the home-screen grid. */
   onHome?: () => void;
+  /**
+   * Mobile/touch presentation: dock tiles are static (same fallback as
+   * `onHome` presence when omitted) — no magnification or launch bounce,
+   * tap feedback only.
+   */
+  isMobile?: boolean;
 }
 
-export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Props) {
+export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMobile }: Props) {
   // Continuous magnification + launch bounce; both off under reduced
-  // motion / low power (identical layout, scale 1).
+  // motion / low power (identical layout, scale 1) and on touch/mobile
+  // (v2 ticket 06: static tiles, tap feedback only, no stuck scale).
   const motionDisabled = useMotionDisabled();
+  const touchStatic = isMobile ?? onHome !== undefined;
+  const effectsDisabled = motionDisabled || touchStatic;
   const [cursorX, setCursorX] = useState<number | null>(null);
   const [centers, setCenters] = useState<(number | null)[]>([]);
   const [bouncingId, setBouncingId] = useState<AppId | null>(null);
@@ -52,7 +61,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Pro
   }
 
   function onNavMouseMove(e: MouseEvent<HTMLElement>) {
-    if (motionDisabled) return;
+    if (effectsDisabled) return;
     setCursorX(e.clientX);
     // Refresh centers from live rects (cheap, per move) when measured.
     const measured = APPS.map((_, i) => {
@@ -68,7 +77,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Pro
   }
 
   function launch(app: AppEntryLike) {
-    if (!motionDisabled) {
+    if (!effectsDisabled) {
       setBouncingId(app.id);
       window.clearTimeout(bounceTimer.current);
       bounceTimer.current = window.setTimeout(() => setBouncingId(null), 560);
@@ -103,10 +112,10 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Pro
         const distance = cursorX === null || center === null || center === undefined
           ? Number.POSITIVE_INFINITY
           : Math.abs(cursorX - center);
-        const scale = dockScaleForDistance(distance, !motionDisabled);
+        const scale = dockScaleForDistance(distance, !effectsDisabled);
         const running =
           activeAppId !== undefined ? activeAppId === app.id : isRunning(windowManagerState, app.id);
-        const bouncing = !motionDisabled && bouncingId === app.id;
+        const bouncing = !effectsDisabled && bouncingId === app.id;
         return (
           <button
             key={app.id}
@@ -116,11 +125,11 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome }: Pro
             aria-label={`${app.title} (dock)`}
             aria-current={activeAppId === app.id ? 'true' : undefined}
             onClick={() => launch(app)}
-            onMouseEnter={() => { if (!motionDisabled) pointAt(i); }}
-            onFocus={() => { if (!motionDisabled) pointAt(i); }}
+            onMouseEnter={() => { if (!effectsDisabled) pointAt(i); }}
+            onFocus={() => { if (!effectsDisabled) pointAt(i); }}
             onBlur={() => setCursorX(null)}
-            className="group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
-            style={{ transform: `scale(${scale})`, transformOrigin: 'bottom center', transition: motionDisabled ? 'none' : 'transform 140ms ease-out' }}
+            className={`group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500${touchStatic ? ' active:scale-95' : ''}`}
+            style={{ transform: `scale(${scale})`, transformOrigin: 'bottom center', transition: effectsDisabled ? 'none' : 'transform 140ms ease-out' }}
           >
             <span
               {...(bouncing ? { 'data-launch-bounce': 'true' } : {})}

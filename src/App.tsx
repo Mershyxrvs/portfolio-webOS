@@ -161,8 +161,12 @@ export default function App() {
     if (isMobileRef.current) closeMobileSheet();
     else dispatch({ type: 'close', appId: 'terminal' });
   }, [dispatch, closeMobileSheet]);
-  const terminalSessionStatus = isMobile
-    ? (mobileSheet.activeAppId === 'terminal' ? 'open' as const : 'closed' as const)
+  // v2 ticket 06 crossing: the session belongs to neither shell alone — it
+  // resets only when the terminal is closed in BOTH shells. A breakpoint
+  // excursion (sheet open -> desktop closed underneath, or vice versa)
+  // must not wipe lines/history; returning restores the other shell's state.
+  const terminalSessionStatus = mobileSheet.activeAppId === 'terminal'
+    ? 'open' as const
     : (windowManagerState.windows['terminal']?.status ?? 'closed');
 
   // Boot log: ≤1.8s desktop / ~1s mobile (captured at boot start), click/any-key skip.
@@ -416,6 +420,7 @@ export default function App() {
         <motion.div variants={desktopItemVariants}>
           <Dock
             windowManagerState={windowManagerState}
+            isMobile={isMobile}
             onOpenApp={isMobile ? openMobileApp : openApp}
             activeAppId={isMobile ? mobileSheet.activeAppId : undefined}
             onHome={isMobile ? closeMobileSheet : undefined}
