@@ -51,8 +51,9 @@ beforeEach(() => {
 });
 
 describe('terminal app (real App / window manager seam)', () => {
-  it('is registered as a seventh app reachable from dock and desktop', async () => {
-    expect(APPS).toHaveLength(7);
+  // v3-02 supersedes the seventh-app assertion: six apps after the Experience merge.
+  it('is registered as one of six apps reachable from dock and desktop', async () => {
+    expect(APPS).toHaveLength(6);
     expect(APPS.map((a) => a.id)).toContain('terminal');
     await renderDesktopApp();
     expect(document.querySelector('[data-dock-app="terminal"]')).not.toBeNull();

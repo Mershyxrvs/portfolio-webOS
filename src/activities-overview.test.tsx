@@ -117,7 +117,8 @@ describe('preview set correctness', () => {
     expect(within(ov).getByTestId('overview-preview-about-me')).toBeInTheDocument();
     expect(within(ov).getByTestId('overview-preview-projects')).toBeInTheDocument();
     expect(within(ov).getAllByTestId(/overview-preview-/)).toHaveLength(2);
-    for (const id of ['feeds', 'certifications', 'resume', 'contact']) {
+    // v3-02: resume/certifications previews superseded by the single experience preview.
+    for (const id of ['feeds', 'experience', 'contact']) {
       expect(within(ov).queryByTestId(`overview-preview-${id}`)).not.toBeInTheDocument();
     }
     // Stylized cards carry icon/title/mini-titlebar from registry+WM only —

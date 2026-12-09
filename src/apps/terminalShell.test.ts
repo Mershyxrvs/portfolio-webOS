@@ -19,6 +19,7 @@ function makeSeams(overrides: Partial<TerminalSeams> = {}): TerminalSeams & {
     apps: [
       { id: 'about-me', title: 'About Me' },
       { id: 'projects', title: 'Projects' },
+      { id: 'experience', title: 'Experience' },
       { id: 'terminal', title: 'Terminal' },
     ],
     getTheme: () => theme as 'light' | 'dark',
@@ -78,7 +79,7 @@ describe('executeCommand', () => {
   it('ls shows the fake files and app ids', () => {
     const text = executeCommand('ls', makeSeams(), []).lines.join('\n');
     for (const f of ['about', 'skills', 'readme']) expect(text).toContain(f);
-    for (const a of ['about-me', 'projects', 'terminal']) expect(text).toContain(a);
+    for (const a of ['about-me', 'projects', 'experience', 'terminal']) expect(text).toContain(a);
   });
 
   it('cat skills prints skills and tools from content', () => {
@@ -110,6 +111,38 @@ describe('executeCommand', () => {
     expect(bad.lines.join('\n')).toContain('nope-app');
     expect(bad.lines.join('\n')).toContain('projects');
     expect(executeCommand('open', seams, []).lines.join('\n').length).toBeGreaterThan(0);
+  });
+
+  // v3 ticket 02: superseded — resume/certifications apps merged into Experience.
+  // `open`/`close` accept `resume` and `certifications` as aliases for `experience`.
+  it('open resume / open certifications alias to experience; open experience works', () => {
+    const seams = makeSeams();
+    expect(executeCommand('open resume', seams, []).lines.join('\n')).toContain('experience');
+    expect(executeCommand('open certifications', seams, []).lines.join('\n')).toContain('experience');
+    expect(executeCommand('open experience', seams, []).lines.join('\n')).toContain('experience');
+    expect(seams.opened).toEqual(['experience', 'experience', 'experience']);
+  });
+
+  it('close resume / close certifications alias to experience', () => {
+    const seams = makeSeams();
+    executeCommand('close resume', seams, []);
+    executeCommand('close certifications', seams, []);
+    expect(seams.closed).toEqual(['experience', 'experience']);
+  });
+
+  it('help mentions experience and the resume/certifications aliases', () => {
+    const text = executeCommand('help', makeSeams(), []).lines.join('\n');
+    expect(text).toContain('experience');
+    expect(text).toContain('resume');
+    expect(text).toContain('certifications');
+  });
+
+  it('unknown app still errors helpfully and lists experience among available apps', () => {
+    const seams = makeSeams();
+    const bad = executeCommand('open nope-app', seams, []).lines.join('\n');
+    expect(seams.opened).toEqual([]);
+    expect(bad).toContain('nope-app');
+    expect(bad).toContain('experience');
   });
 
   it('close <app> dispatches the seam; invalid app errors', () => {

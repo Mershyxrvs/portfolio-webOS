@@ -33,7 +33,8 @@ function mockMatchMedia(opts: { reducedMotion?: boolean; mobile?: boolean } = {}
 
 // Fake layout: desktop icons stacked at left, dock icons along the bottom,
 // so origin/genie measurement has real rects to read in jsdom.
-const APP_ORDER = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact', 'terminal'];
+// v3-02: six apps — Experience replaces certifications+resume in the dock/desktop order.
+const APP_ORDER = ['about-me', 'projects', 'feeds', 'experience', 'contact', 'terminal'];
 
 function mockRects() {
   const orig = HTMLElement.prototype.getBoundingClientRect;
@@ -392,7 +393,11 @@ describe('continuous dock magnification', () => {
     expect(about).toBeLessThan(1.28);
     expect(feeds).toBeGreaterThan(1.05);
     expect(feeds).toBeLessThan(1.28);
-    expect(dockScale('Resume')).toBeLessThan(1.05);
+    // v3-02: Experience (index 3, formerly Resume at 4) is within falloff of
+    // Projects but below its neighbours; Terminal is the far unscaled app.
+    expect(dockScale('Experience')).toBeGreaterThan(1);
+    expect(dockScale('Experience')).toBeLessThan(feeds);
+    expect(dockScale('Terminal')).toBeLessThan(1.05);
     // Halfway between Projects and Feeds: both neighbours equal & mid-scale.
     fireEvent.mouseMove(dock, { clientX: 508 });
     await waitFor(() => {
