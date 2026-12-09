@@ -123,6 +123,17 @@ export function elementCenter(el: Element | null | undefined): Point | null {
   }
 }
 
+/**
+ * Consolidated measurement helper (v3 ticket 01): centers of a batch of
+ * elements in one pass. Callers measure once per hover session / resize
+ * and feed the results into motion values — never per pointermove.
+ */
+export function elementCenters(
+  elements: Iterable<Element | null | undefined>,
+): (Point | null)[] {
+  return Array.from(elements, (el) => elementCenter(el));
+}
+
 /** Query `selector` and return its center (null when absent/unmeasured). */
 export function elementCenterBySelector(selector: string): Point | null {
   try {
