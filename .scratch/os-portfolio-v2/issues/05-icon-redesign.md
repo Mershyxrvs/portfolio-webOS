@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (motion system), 04 (terminal app — its icon is part of the set)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Every app (including Terminal) has a distinct squircle gradient tile with a white glyph, consistent size/corner radius/highlight treatment in dock, Spotlight, overview, and mobile grid
 - [ ] Desktop entries are blue glass folders with bottom-right squircle app badges and readable labels in both themes
@@ -12,3 +12,7 @@
 - [ ] No emoji glyphs remain in icons, theme toggle, or power controls (lucide/artwork only)
 - [ ] Icon map is registry data: changing one app's gradient/glyph is a one-entry registry edit
 - [ ] Icon changes preserve all accessible names and hit targets; v1 suites stay green (icon-shape assertions updated to the new system explicitly)
+
+## Comments
+
+- Resolved: implemented in commit `861c63f`, merged to `integration/os-portfolio` in `38bc15e` (239/239 tests + clean build on final tip `142a852`, including v2 code-review fixes `bd6dc26`).

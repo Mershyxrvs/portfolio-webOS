@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (motion system), 02 (boot/power logs), 04 (terminal app)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Boot log completes in ~1s at phone widths and remains click/tap-skippable
 - [ ] Sheets animate with spring transitions; reduced-motion and low-power paths behave as on desktop
@@ -13,3 +13,7 @@
 - [ ] No overview button, hot corner, or Super-key affordances appear on touch layouts
 - [ ] Desktop/mobile breakpoint crossing still preserves each shell's state (mobile About-first sheet, desktop windows untouched)
 - [ ] Tests cover fast mobile boot, sheet transition disabling, terminal-in-sheet command execution, and affordance absence; v1/v2 suites stay green
+
+## Comments
+
+- Resolved: implemented in commit `2792b6d`, merged to `integration/os-portfolio` in `7443f6c` (239/239 tests + clean build on final tip `142a852`, including v2 code-review fixes `bd6dc26`).

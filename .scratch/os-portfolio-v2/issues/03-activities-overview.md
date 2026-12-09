@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (motion system)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Overview opens via menu-bar Activities button, Super/Meta key, and top-left hot corner; Esc/backdrop closes it without changing window state
 - [ ] Every open (including minimized) window appears exactly once as a preview card with correct icon/title; closed apps do not appear
@@ -13,3 +13,7 @@
 - [ ] Opening/closing the overview is keyboard accessible (focus lands sensibly, focus returns to opener on Esc)
 - [ ] Under reduced-motion, overview transitions are instant with identical behavior
 - [ ] Tests cover all three open triggers, preview correctness, focus-on-select, and Esc close; v1 suites stay green
+
+## Comments
+
+- Resolved: implemented in commit `a1a9d1b`, merged to `integration/os-portfolio` in `9e3f2bd` (239/239 tests + clean build on final tip `142a852`, including v2 code-review fixes `bd6dc26`).

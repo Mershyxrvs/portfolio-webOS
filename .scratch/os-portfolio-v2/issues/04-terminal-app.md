@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (motion system)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Terminal opens from desktop, dock, Spotlight, and mobile grid as a normal registry app with full window-manager behavior
 - [ ] Prompt, input line, and output scrolling work; Enter runs a command, ↑/↓ recalls history, Tab completes commands/app names
@@ -13,3 +13,7 @@
 - [ ] `theme dark|light` flips the real theme (and reports the new state); `ls` shows the fake portfolio file listing; `sudo` prints its easter egg; unknown commands suggest `help`
 - [ ] Output and history survive minimize/restore; closing/reopening starts a fresh session
 - [ ] Tests cover each command's visible effect (including real window/theme changes), history, completion, and error paths; v1 suites stay green
+
+## Comments
+
+- Resolved: implemented in commit `1ed9e8b`, merged to `integration/os-portfolio` in `71d1f3c6109657dd302c762be05cb74fd0ee850f` (239/239 tests + clean build on final tip `142a852`, including v2 code-review fixes `bd6dc26`).

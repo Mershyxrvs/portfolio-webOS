@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Expanded smoke pass evidenced per step (named test files or explicit manual-only notes — no pixel/animation-feel claims from jsdom)
 - [ ] Keyboard-only pass completes including overview open/select/Esc and terminal command entry; focus returns correctly after overview, terminal close, shutdown/power-on
@@ -12,3 +12,7 @@
 - [ ] All suites green; production build clean; preview smoke fetch covers `/` and assets
 - [ ] README updated: v2 features, terminal commands, known limitations/manual checks, owner swap notes unchanged and still accurate
 - [ ] Spec-delta audit: every v2 ticket acceptance item implemented or explicitly reported as a gap; no silent drops
+
+## Comments
+
+- Resolved: implemented in commit `999107f`, merged to `integration/os-portfolio` in `18d0347dfa1b5cdc2247515db9dfb9884f04edd6` (239/239 tests + clean build on final tip `142a852`, including v2 code-review fixes `bd6dc26`).
