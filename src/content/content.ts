@@ -47,6 +47,8 @@ export interface Identity {
 }
 
 export interface PortfolioContent {
+  /** Portfolio version shown in the About dialog (additive, ticket 06). */
+  version: string;
   identity: Identity;
   projects: Project[];
   certifications: Certification[];
@@ -60,6 +62,7 @@ export interface PortfolioContent {
  * below to personalise the site — no component code should hard-code copy.
  */
 export const content: PortfolioContent = {
+  version: '1.0.0',
   identity: {
     name: 'Alex Morgan',
     role: 'Software Engineer',

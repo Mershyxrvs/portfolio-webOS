@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../os/theme';
 import { content } from '../content/content';
 
@@ -22,6 +22,23 @@ function useClock() {
 export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }: Props) {
   const now = useClock();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
   const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const timeStr = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -29,7 +46,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown }
 
   return (
     <header className="glass fixed inset-x-0 top-0 z-[90] flex h-9 items-center justify-between px-3 text-[13px] text-neutral-800 dark:text-neutral-100">
-      <div className="relative flex items-center gap-3">
+      <div ref={menuRef} className="relative flex items-center gap-3">
         <button
           type="button"
           aria-label="Apple menu"

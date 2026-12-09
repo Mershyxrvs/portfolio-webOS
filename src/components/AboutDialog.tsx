@@ -1,0 +1,57 @@
+import { useEffect, useRef } from 'react';
+import { content } from '../content/content';
+
+export function AboutDialog({ onClose }: { onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/30 p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="About This Portfolio"
+        className="glass w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl"
+      >
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-pink-400 text-xl font-semibold text-white">
+          {content.identity.avatarInitials}
+        </div>
+        <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+          {content.identity.name}
+        </h2>
+        <p className="mt-1 text-sm text-neutral-700 dark:text-neutral-300">{content.identity.role}</p>
+        <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+          About This Portfolio
+        </p>
+        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+          Version {content.version}
+        </p>
+        <button
+          ref={closeRef}
+          type="button"
+          aria-label="Close About dialog"
+          onClick={onClose}
+          className="mt-5 rounded-lg bg-blue-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          OK
+        </button>
+      </div>
+    </div>
+  );
+}
