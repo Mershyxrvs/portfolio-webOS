@@ -67,8 +67,10 @@ let restoreRects: () => void = () => {};
 function parseTransform(el: HTMLElement) {
   const t = el.style.transform || '';
   const num = (re: RegExp) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  const op = Number(el.style.opacity);
   return {
     raw: t,
+    opacity: el.style.opacity !== '' && Number.isFinite(op) ? op : null,
     skewX: num(/skewX\((-?[\d.]+)deg\)/),
     scaleX: num(/scaleX\(([\d.]+)\)/),
     scale: num(/(?:^|\s)scale\(([\d.]+)\)/),
@@ -217,15 +219,55 @@ describe('origin-aware open/close + genie-lite minimize/restore', () => {
     expect(rp.translateY!).toBeGreaterThan(150);
   });
 
-  it('close animates back toward its desktop icon before unmounting', async () => {
+  it('close fades and scales down in place (no travel to an icon) before unmounting', async () => {
     await renderDesktop();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     await screen.findByRole('dialog', { name: /projects/i });
     fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
-    const p = parseTransform(dialog(/projects/i));
-    expect(p.translateX, p.raw).not.toBeNull();
-    expect(p.translateX!).toBeLessThan(-200);
+    // v3 supersedes genie-on-close: the window stays at its spot, fading
+    // toward opacity 0 with a slight scale-down (~0.96), never translating
+    // toward the desktop/dock icon.
+    await waitFor(() => {
+      const p = parseTransform(dialog(/projects/i));
+      const fading = (p.opacity !== null && p.opacity < 0.95)
+        || (p.scale !== null && p.scale < 0.995);
+      expect(fading, `expected fade/scale-down in progress, got opacity=${p.opacity} transform: ${p.raw}`).toBe(true);
+      const tx = p.translateX ?? 0; const ty = p.translateY ?? 0;
+      expect(Math.abs(tx) < 50 && Math.abs(ty) < 50, `expected no travel, got tx=${tx} ty=${ty}: ${p.raw}`).toBe(true);
+    }, { timeout: 1500, interval: 5 });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+  });
+
+  it('reopening during the close fade cancels the pending close', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    // Reopen via the dock immediately, while the ~200ms fade is still
+    // pending: the closing window must not be resurrected-then-killed.
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    // Wait well past the fade duration; the window must still be open.
+    await new Promise((r) => setTimeout(r, 700));
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    // And the cancel is real, not a broken close: a fresh close still works.
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+  });
+
+  it('close is instant under low power (no fade phase)', async () => {
+    await renderDesktop({ lowPower: true });
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 1000 });
+  });
+
+  it('close is instant under reduced motion (no fade phase)', async () => {
+    await renderDesktop({ reducedMotion: true });
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 1000 });
   });
 
   it('open/minimize transforms are absent (instant end-state) under reduced motion', async () => {
@@ -269,7 +311,7 @@ describe('origin-aware launch from Spotlight and Terminal', () => {
     expect(p.translateY!).toBeGreaterThan(150);
   });
 
-  it('terminal `open` launches from the terminal window center; terminal `close` travels to the dock icon', async () => {
+  it('terminal `open` launches from the terminal window center; terminal `close` fades out in place', async () => {
     const { content } = await import('./content/content');
     await renderDesktop();
     fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
@@ -290,7 +332,7 @@ describe('origin-aware launch from Spotlight and Terminal', () => {
     expect(p.scale!).toBeLessThan(0.5);
 
     // Let the open animation settle, then close via the terminal: the window
-    // must travel toward its dock icon before unmounting.
+    // fades/scales down in place (v3) instead of travelling to the dock.
     await waitFor(() => {
       const q = parseTransform(dialog(/projects/i));
       expect(q.scale === null || q.scale >= 0.99, q.raw).toBe(true);
@@ -298,13 +340,16 @@ describe('origin-aware launch from Spotlight and Terminal', () => {
     run('close projects');
     await waitFor(() => {
       const q = parseTransform(dialog(/projects/i));
-      const traveling = q.translateY !== null && q.translateY > 150 && q.scale !== null && q.scale < 0.6;
-      expect(traveling, `expected close travel toward dock icon, got: ${q.raw}`).toBe(true);
-    }, { timeout: 1500 });
+      const fading = (q.opacity !== null && q.opacity < 0.95)
+        || (q.scale !== null && q.scale < 0.995);
+      expect(fading, `expected fade-close in progress, got opacity=${q.opacity}: ${q.raw}`).toBe(true);
+      const tx = q.translateX ?? 0; const ty = q.translateY ?? 0;
+      expect(Math.abs(tx) < 50 && Math.abs(ty) < 50, `expected no travel toward dock, got tx=${tx} ty=${ty}: ${q.raw}`).toBe(true);
+    }, { timeout: 1500, interval: 5 });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
   });
 
-  it('terminal `exit` plays close travel toward the terminal dock icon before unmounting', async () => {
+  it('terminal `exit` fades the terminal window out in place before unmounting', async () => {
     const { content } = await import('./content/content');
     await renderDesktop();
     fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
@@ -315,9 +360,12 @@ describe('origin-aware launch from Spotlight and Terminal', () => {
     if (input.value === 'exit') fireEvent.submit(input.closest('form') as HTMLFormElement);
     await waitFor(() => {
       const q = parseTransform(dialog(/terminal/i));
-      const traveling = q.translateY !== null && q.translateY > 100 && q.scale !== null && q.scale < 0.6;
-      expect(traveling, `expected exit travel toward dock icon, got: ${q.raw}`).toBe(true);
-    }, { timeout: 1500 });
+      const fading = (q.opacity !== null && q.opacity < 0.95)
+        || (q.scale !== null && q.scale < 0.995);
+      expect(fading, `expected fade-close in progress, got opacity=${q.opacity}: ${q.raw}`).toBe(true);
+      const tx = q.translateX ?? 0; const ty = q.translateY ?? 0;
+      expect(Math.abs(tx) < 50 && Math.abs(ty) < 50, `expected no travel toward dock, got tx=${tx} ty=${ty}: ${q.raw}`).toBe(true);
+    }, { timeout: 1500, interval: 5 });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /terminal/i })).not.toBeInTheDocument(), { timeout: 2500 });
   });
 });
