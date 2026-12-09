@@ -124,24 +124,25 @@ describe('Feeds stream (v3-06: header + first batch)', () => {
 });
 
 describe('Feeds stream (v3-06: pagination)', () => {
-  it('sentinel trigger shows skeleton, then loads +4 per batch until exhausted, then the end line', () => {
+  it('sentinel trigger loads +4 per batch until exhausted, then the end line (no skeleton flash for instant local loads)', () => {
     vi.useFakeTimers();
     render(<FeedsWindow posts={makePosts(9)} />);
     expect(postList()).toBe(4);
 
     triggerSentinel();
-    // Skeleton shimmer is shown while the next batch "loads".
-    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
+    // Polish: local data appends immediately; the skeleton is threshold-gated
+    // (only shown if a load stays pending past the threshold), so no flash.
+    expect(screen.queryByText(/loading more posts/i)).not.toBeInTheDocument();
     expect(postList()).toBe(4);
 
-    act(() => vi.advanceTimersByTime(300));
+    act(() => vi.advanceTimersByTime(0));
     expect(postList()).toBe(8);
     expect(screen.queryByText(/loading more posts/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
 
     triggerSentinel();
-    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(300));
+    expect(screen.queryByText(/loading more posts/i)).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(0));
     expect(postList()).toBe(9);
     expect(screen.getByText('p fixture post 9')).toBeInTheDocument();
     expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
@@ -162,8 +163,8 @@ describe('Feeds stream (v3-06: pagination)', () => {
     render(<FeedsWindow posts={makePosts(9)} />);
     expect(postList()).toBe(4);
     fireEvent.scroll(scrollRegion());
-    expect(screen.getByText(/loading more posts/i)).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(300));
+    expect(screen.queryByText(/loading more posts/i)).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(0));
     expect(postList()).toBe(8);
   });
 

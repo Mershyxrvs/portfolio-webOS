@@ -206,7 +206,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
           type="button"
           aria-label={content.copy.shell.dockHomeLabel}
           onClick={onHome}
-          className="relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-blue-500"
+          className="relative flex flex-col items-center transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         >
           <GlassSquircle
             gradient="from-neutral-200/80 to-neutral-400/70 text-white dark:from-neutral-600/80 dark:to-neutral-800/70"

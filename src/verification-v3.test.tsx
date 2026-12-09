@@ -355,25 +355,21 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     expect(screen.getByRole('button', { name: /like post: gate fixture post 2/i })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('under reduced motion pagination skeleton placeholders are present while a batch loads, gone after, and the stream loads to the end line', () => {
+  it('under reduced motion pagination appends instantly with no skeleton flash, and the stream loads to the end line', () => {
     reducedMotionFlag = true;
     mockMatchMedia();
     vi.useFakeTimers();
     render(<FeedsWindow posts={makePosts(9)} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
     act(() => ioCallback?.([{ isIntersecting: true }]));
-    // Behavior, not styling: skeleton placeholder regions exist in the
-    // loading status region while the batch loads (4 = next batch size).
-    const status = screen.getByRole('status', { name: content.copy.feeds.loadingPosts });
-    const placeholders = Array.from(status.children).filter(
-      (child) => child instanceof HTMLElement && child.getAttribute('aria-hidden') === 'true',
-    );
-    expect(placeholders).toHaveLength(4);
-    act(() => vi.advanceTimersByTime(300));
+    // Polish: local loads commit immediately, so the threshold-gated
+    // skeleton never flashes (it only appears for genuinely slow loads).
+    expect(screen.queryByRole('status', { name: content.copy.feeds.loadingPosts })).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(0));
     expect(screen.queryByRole('status', { name: content.copy.feeds.loadingPosts })).not.toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(8);
     act(() => ioCallback?.([{ isIntersecting: true }]));
-    act(() => vi.advanceTimersByTime(300));
+    act(() => vi.advanceTimersByTime(0));
     expect(screen.getAllByRole('listitem')).toHaveLength(9);
     expect(screen.getByText(content.copy.feeds.endOfFeed)).toBeInTheDocument();
   });

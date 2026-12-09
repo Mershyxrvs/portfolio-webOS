@@ -23,8 +23,12 @@ export function formatFeedDate(iso: string): string {
 
 /** Posts per pagination batch (initial batch and each sentinel load). */
 export const FEED_PAGE_SIZE = 4;
-/** Brief skeleton delay so the shimmer is perceivable (deterministic under fake timers). */
-export const FEED_PAGE_DELAY_MS = 300;
+/**
+ * Skeleton visibility threshold (polish): batches commit immediately
+ * (local data, no artificial delay); the skeleton only appears if a load
+ * somehow stays pending past this threshold, so fast loads never flash it.
+ */
+export const FEED_SKELETON_THRESHOLD_MS = 150;
 export const FEED_TOAST_MS = 2000;
 export const FEED_BURST_MS = 650;
 const SCROLL_FALLBACK_THRESHOLD_PX = 120;
@@ -121,6 +125,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     return Math.min(Math.max(saved, 0), posts.length);
   });
   const [loading, setLoading] = useState(false);
+  const [showSkeleton, setShowSkeleton] = useState(false);
   const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(() => readLikedPostIds());
   const [burstPostId, setBurstPostId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -128,6 +133,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const skeletonTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const burstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadingRef = useRef(false);
@@ -142,11 +148,20 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     if (loadingRef.current || visibleCount >= posts.length) return;
     loadingRef.current = true;
     setLoading(true);
+    // The skeleton is threshold-gated: reveal it only if this load is still
+    // pending after FEED_SKELETON_THRESHOLD_MS. The batch itself commits on
+    // the next macrotask (no artificial 300ms delay), so local loads never
+    // flash the skeleton; the timer path remains for genuinely slow loads.
+    if (skeletonTimerRef.current) clearTimeout(skeletonTimerRef.current);
+    skeletonTimerRef.current = setTimeout(() => setShowSkeleton(true), FEED_SKELETON_THRESHOLD_MS);
     loadTimerRef.current = setTimeout(() => {
+      if (skeletonTimerRef.current) clearTimeout(skeletonTimerRef.current);
+      skeletonTimerRef.current = null;
+      setShowSkeleton(false);
       setVisibleCount((count) => Math.min(posts.length, count + FEED_PAGE_SIZE));
       loadingRef.current = false;
       setLoading(false);
-    }, FEED_PAGE_DELAY_MS);
+    }, 0);
   }, [visibleCount, posts.length]);
 
   // Sentinel-driven pagination; scroll-event fallback is handled in onScroll
@@ -178,6 +193,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   useEffect(
     () => () => {
       if (loadTimerRef.current) clearTimeout(loadTimerRef.current);
+      if (skeletonTimerRef.current) clearTimeout(skeletonTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
     },
@@ -327,7 +343,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           aria-pressed={liked}
                           aria-label={fillTemplate(liked ? copy.likedLabel : copy.likeLabel, { caption: subject })}
                           onClick={() => setLiked(post.id, !liked)}
-                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent hover:ring-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
+                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
                         >
                           <Heart
                             className={liked ? 'h-5 w-5 text-rose-500' : 'h-5 w-5 text-neutral-600 dark:text-neutral-300'}
@@ -340,7 +356,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           type="button"
                           aria-label={fillTemplate(copy.shareLabel, { caption: subject })}
                           onClick={() => void handleShare(post)}
-                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent hover:ring-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
+                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
                         >
                           <Share2 className="h-5 w-5" aria-hidden="true" />
                           <span>{copy.shareButton}</span>
@@ -360,7 +376,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
               })}
             </ul>
 
-            {loading && (
+            {loading && showSkeleton && (
               <div role="status" aria-label={copy.loadingPosts} className="flex flex-col gap-5">
                 <span className="sr-only">{copy.loadingPosts}</span>
                 {Array.from({ length: skeletonCount }, (_, i) => (

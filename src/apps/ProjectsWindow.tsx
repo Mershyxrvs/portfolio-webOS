@@ -302,7 +302,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                   >
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-3 left-[11px] top-3 w-px bg-indigo-500/40"
+                      className="absolute bottom-3 left-[11.5px] top-3 w-px bg-indigo-500/40"
                     />
                     {architecture.map((step, i) => (
                       <li key={`${step.title}-${i}`} className="relative pb-6 pl-10 last:pb-2">
@@ -340,18 +340,12 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 </section>
               )}
 
-              {technologies.length > 0 && (
-                <section className="flex flex-col gap-2">
-                  <h3 className="text-base font-semibold">{copy.techStackHeading}</h3>
-                  <TechChips technologies={technologies} />
-                </section>
-              )}
             </div>
           </div>
 
           {/* Sticky footer: a fixed sibling below the scroll area, so the
               actions stay reachable at any scroll position (incl. sheets). */}
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 py-3 dark:border-white/15">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pb-[max(5.5rem,env(safe-area-inset-bottom))] dark:border-white/15">
             <FooterAction
               href={selectedProject.liveUrl}
               ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}

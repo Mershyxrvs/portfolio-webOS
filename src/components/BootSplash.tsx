@@ -74,7 +74,12 @@ export function BootSplash({ lines, durationMs, onSkip }: BootSplashProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.15 }}
     >
-      <span className="block w-[min(90vw,34rem)] text-left text-[13px] leading-6 text-white/85 sm:text-sm">
+      {/* Reserve the full log height up front so revealed lines don't shift
+          the centered block / skip hint as the log grows. */}
+      <span
+        style={{ minHeight: `${lines.length * 24}px` }}
+        className="block w-[min(90vw,34rem)] text-left text-[13px] leading-6 text-white/85 sm:text-sm"
+      >
         {lines.slice(0, visibleCount).map((line, i) => (
           <span key={i} data-testid="boot-log-line" className="block">
             {substitute(line)}
@@ -105,7 +110,10 @@ export function ShutdownLog({ lines, durationMs }: ShutdownLogProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.15 }}
     >
-      <ul className="w-[min(90vw,34rem)] text-left text-[13px] leading-6 text-white/85 sm:text-sm">
+      <ul
+        style={{ minHeight: `${lines.length * 24}px` }}
+        className="w-[min(90vw,34rem)] text-left text-[13px] leading-6 text-white/85 sm:text-sm"
+      >
         {lines.slice(0, visibleCount).map((line, i) => (
           <li key={i} data-testid="shutdown-log-line">
             {substitute(line)}

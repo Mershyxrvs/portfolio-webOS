@@ -170,7 +170,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             type="button"
             ref={primaryRef}
             onClick={() => dismiss(true)}
-            className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20"
+            className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 transition hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
           >
             {props.cancelLabel}
           </button>
@@ -179,7 +179,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => dismiss(false)}
-            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
           >
             {props.visitLabel}
           </a>
@@ -190,7 +190,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             type="button"
             ref={primaryRef}
             onClick={() => dismiss(true)}
-            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
           >
             {props.dismissLabel}
           </button>

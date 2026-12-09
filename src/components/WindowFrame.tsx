@@ -275,13 +275,15 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     : openOrigin
       ? { opacity: 0, x: openOrigin.x, y: openOrigin.y, scale: openOrigin.scale }
       : { opacity: 0, scale: 0.94, y: 12 };
+  // Unfocused windows dim to 0.97 via the framer opacity target (an
+  // `opacity-[0.97]` class alone never applied: framer's inline opacity wins).
   const animate = motionDisabled
-    ? { opacity: 1 }
+    ? { opacity: focused ? 1 : 0.97 }
     : closing
       ? { opacity: 0, x: 0, y: 0, scale: FADE_CLOSE_SCALE }
       : travel
         ? { opacity: 0, x: travel.transform.x, y: travel.transform.y, scale: travel.transform.scale }
-        : { opacity: 1, x: 0, y: 0, scale: 1 };
+        : { opacity: focused ? 1 : 0.97, x: 0, y: 0, scale: 1 };
   const closeTransition = closing
     ? { duration: FADE_CLOSE_MS / 1000, ease: 'easeOut' as const }
     : spring;
@@ -304,7 +306,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       animate={animate}
       exit={exit}
       transition={closeTransition}
-      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${focused ? '' : 'opacity-[0.97]'} ${travel || closing ? 'pointer-events-none' : ''}`}
+      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${travel || closing ? 'pointer-events-none' : ''}`}
       style={{ ...style, skewX, scaleX, scaleY }}
     >
       <div
