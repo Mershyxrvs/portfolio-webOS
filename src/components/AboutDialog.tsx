@@ -32,7 +32,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="About This Portfolio"
+        aria-label={content.copy.shell.aboutDialogHeading}
         className="glass w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl"
       >
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-pink-400 text-xl font-semibold text-white">
@@ -51,7 +51,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         <button
           ref={closeRef}
           type="button"
-          aria-label="Close About dialog"
+          aria-label={content.copy.shell.closeAboutDialogLabel}
           onClick={onClose}
           className="mt-5 rounded-lg bg-blue-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600"
         >

@@ -251,6 +251,28 @@ export interface UiCopy {
     activitiesPreviewLabel: string;
     mobileHomeButton: string;
     mobileBackToHomeTitle: string;
+    appleMenuLabel: string;
+    appleMenuItemsLabel: string;
+    dockLabel: string;
+    dockHomeLabel: string;
+    /** Dock app accessible-name template; `{title}` = app title. */
+    dockAppLabel: string;
+    desktopIconsLabel: string;
+    /** Open-app accessible-name template (desktop icons / mobile grid); `{title}` = app title. */
+    openAppLabel: string;
+    /** Window control accessible-name templates; `{title}` = app title. */
+    windowCloseLabel: string;
+    windowMinimizeLabel: string;
+    windowMaximizeLabel: string;
+    windowRestoreLabel: string;
+    spotlightSearchLabel: string;
+    spotlightSearchAppsLabel: string;
+    spotlightAppsLabel: string;
+    mobileHomeScreenLabel: string;
+    /** Mobile sheet close accessible-name template; `{title}` = app title. */
+    mobileCloseSheetLabel: string;
+    closeAboutDialogLabel: string;
+    toggleThemeLabel: string;
   };
 }
 
@@ -715,6 +737,24 @@ export const content: PortfolioContent = {
       activitiesPreviewLabel: 'Show {title} window',
       mobileHomeButton: 'Home',
       mobileBackToHomeTitle: 'Back to home screen',
+      appleMenuLabel: 'Apple menu',
+      appleMenuItemsLabel: 'Apple menu items',
+      dockLabel: 'Dock',
+      dockHomeLabel: 'Home screen (dock)',
+      dockAppLabel: '{title} (dock)',
+      desktopIconsLabel: 'Desktop icons',
+      openAppLabel: 'Open {title}',
+      windowCloseLabel: 'Close {title} window',
+      windowMinimizeLabel: 'Minimize {title} window',
+      windowMaximizeLabel: 'Maximize {title} window',
+      windowRestoreLabel: 'Restore {title} window',
+      spotlightSearchLabel: 'Spotlight search',
+      spotlightSearchAppsLabel: 'Search apps',
+      spotlightAppsLabel: 'Apps',
+      mobileHomeScreenLabel: 'Home screen apps',
+      mobileCloseSheetLabel: 'Close {title} sheet',
+      closeAboutDialogLabel: 'Close About dialog',
+      toggleThemeLabel: 'Toggle theme',
     },
   },
 };

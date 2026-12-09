@@ -75,7 +75,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             <button
               ref={closeSheetRef}
               type="button"
-              aria-label={`Close ${activeApp.title} sheet`}
+              aria-label={content.copy.shell.mobileCloseSheetLabel.replace('{title}', activeApp.title)}
               onClick={onCloseSheet}
               title={content.copy.shell.mobileBackToHomeTitle}
               className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
@@ -108,14 +108,14 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             <div
               data-testid="mobile-home-grid"
               className="mx-auto grid w-full max-w-md grid-cols-4 gap-x-2 gap-y-5"
-              aria-label="Home screen apps"
+              aria-label={content.copy.shell.mobileHomeScreenLabel}
             >
               {APPS.map((app) => (
                 <button
                   key={app.id}
                   type="button"
                   data-mobile-app={app.id}
-                  aria-label={`Open ${app.title}`}
+                  aria-label={content.copy.shell.openAppLabel.replace('{title}', app.title)}
                   onClick={() => onOpenApp(app.id)}
                   className="flex min-w-0 flex-col items-center gap-1 rounded-xl p-1 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >

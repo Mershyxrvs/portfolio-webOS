@@ -45,7 +45,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
         const title = appById(selectedId)?.title;
         const closeBtn = winEl?.querySelector<HTMLElement>('button')
           ? Array.from(winEl.querySelectorAll<HTMLElement>('button'))
-              .find((b) => b.getAttribute('aria-label') === `Close ${title} window`)
+              .find((b) => b.getAttribute('aria-label') === content.copy.shell.windowCloseLabel.replace('{title}', title ?? ''))
           : undefined;
         if (closeBtn) { closeBtn.focus(); return; }
       }
