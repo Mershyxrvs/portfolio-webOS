@@ -70,14 +70,14 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Spotlight search"
+        aria-label={content.copy.shell.spotlightSearchLabel}
         className="glass w-full max-w-md overflow-hidden rounded-2xl shadow-2xl"
       >
         <input
           ref={inputRef}
           type="text"
           role="combobox"
-          aria-label="Search apps"
+          aria-label={content.copy.shell.spotlightSearchAppsLabel}
           aria-expanded={results.length > 0}
           aria-controls="spotlight-listbox"
           aria-activedescendant={results[active] ? `spotlight-option-${results[active].id}` : undefined}
@@ -91,7 +91,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
           className="w-full bg-transparent px-4 py-3 text-base text-neutral-900 outline-none placeholder:text-neutral-600 dark:text-neutral-100 dark:placeholder:text-neutral-300"
         />
         {results.length > 0 ? (
-          <ul id="spotlight-listbox" role="listbox" aria-label="Apps" className="max-h-72 overflow-y-auto p-1.5">
+          <ul id="spotlight-listbox" role="listbox" aria-label={content.copy.shell.spotlightAppsLabel} className="max-h-72 overflow-y-auto p-1.5">
             {results.map((app, i) => (
               <li key={app.id}>
                 <button

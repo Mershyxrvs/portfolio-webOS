@@ -19,7 +19,7 @@ export function ThemeToggleButton({ theme, onToggleTheme, variant = 'circle' }: 
   return (
     <button
       type="button"
-      aria-label="Toggle theme"
+      aria-label={shell.toggleThemeLabel}
       onClick={onToggleTheme}
       title={theme === 'dark' ? shell.switchToLight : shell.switchToDark}
       className={className}

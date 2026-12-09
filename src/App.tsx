@@ -8,12 +8,12 @@ import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } 
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { useWindowManager } from './os/useWindowManager';
 import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
+import { useTerminalSeams } from './os/useTerminalSeams';
+import { useActivitiesOverview } from './os/useActivitiesOverview';
 import {
-  desktopIconSelector,
   dockIconSelector,
   measureElementCenter,
   useMotionDisabled,
-  type Point,
 } from './os/motion';
 import {
   BootSplash,
@@ -28,7 +28,7 @@ import { WindowFrame } from './components/WindowFrame';
 import { TerminalProvider } from './apps/terminalContext';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
-import { ActivitiesOverview, type OverviewPreview } from './components/ActivitiesOverview';
+import { ActivitiesOverview } from './components/ActivitiesOverview';
 
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
@@ -60,7 +60,6 @@ export default function App() {
   } = usePowerSequence(motionDisabled, isMobile);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const [overviewOpen, setOverviewOpen] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -72,32 +71,6 @@ export default function App() {
   }, [lowPower]);
 
   const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(APP_IDS, DEFAULT_APP_ID);
-  // v2 motion: center of the icon a window was launched from (desktop icon
-  // or dock icon), measured before the window mounts so its open/restore
-  // transition can grow from that point. Null when unmeasured -> fallback.
-  const [launchOrigins, setLaunchOrigins] = useState<Partial<Record<AppId, Point | null>>>({});
-  // Pending terminal-originated fade-close (v3, repointed from the v2
-  // travel-close seam): the target WindowFrame fades+scales in place, then
-  // settles this request and dispatches the real close. Reopening/focusing
-  // the app clears it, cancelling the pending fade in the frame.
-  const [fadeClose, setFadeClose] = useState<{ appId: AppId; nonce: number } | null>(null);
-  const fadeCloseNonce = useRef(0);
-  const clearFadeClose = useCallback(() => setFadeClose(null), []);
-  const cancelFadeClose = useCallback((id: AppId) => {
-    setFadeClose((prev) => (prev?.appId === id ? null : prev));
-  }, []);
-  const openApp = useCallback((id: AppId, source?: 'dock' | 'desktop', originPoint?: Point | null) => {
-    cancelFadeClose(id);
-    const point = originPoint !== undefined
-      ? originPoint
-      : source === 'desktop'
-        ? measureElementCenter(desktopIconSelector(id))
-        : source === 'dock'
-          ? measureElementCenter(dockIconSelector(id))
-          : null;
-    setLaunchOrigins((prev) => ({ ...prev, [id]: point }));
-    dispatch({ type: 'open', appId: id });
-  }, [dispatch, cancelFadeClose]);
 
   // Mobile presentation state, independent of the desktop window manager:
   // crossing the breakpoint neither opens nor closes desktop windows.
@@ -116,6 +89,29 @@ export default function App() {
     [],
   );
   const closeMobileSheet = useCallback(() => dispatchMobileSheet({ type: 'close' }), []);
+
+  // Launch origins, fade-close, and the terminal seams live in
+  // useTerminalSeams (v3 ticket 07); App only composes them.
+  const {
+    launchOrigins,
+    recordLaunchOrigin,
+    resetLaunchOriginsAndFadeClose,
+    fadeClose,
+    clearFadeClose,
+    cancelFadeClose,
+    openApp,
+    terminalOpenApp,
+    terminalCloseApp,
+    terminalCloseSelf,
+    terminalSessionStatus,
+  } = useTerminalSeams({
+    dispatch,
+    windowManagerState,
+    isMobileRef,
+    mobileActiveAppId: mobileSheet.activeAppId,
+    openMobileApp,
+    closeMobileSheet,
+  });
 
   // Single content renderer shared by desktop windows and mobile sheets;
   // the app-id -> window-component mapping lives in the app registry.
@@ -154,74 +150,35 @@ export default function App() {
     persistTheme(next);
   }, []);
 
-  // Request a terminal-originated fade-close (repoints the v2 travel-close
-  // seam to the v3 fade). The originPoint parameter is retained for seam
-  // compatibility with TerminalSeams.closeApp; the fade needs no point.
-  // Non-open windows (closed/minimized) close immediately as before.
-  const requestFadeClose = useCallback((id: AppId, _originPoint?: Point | null) => {
-    if (windowManagerState.windows[id]?.status !== 'open') {
-      dispatch({ type: 'close', appId: id });
-      return;
-    }
-    fadeCloseNonce.current += 1;
-    setFadeClose({ appId: id, nonce: fadeCloseNonce.current });
-  }, [dispatch, windowManagerState]);
-
-  // Terminal seams (v2 ticket 04): dispatch the real window manager / mobile
-  // sheet and theme. Ids are the closed AppId union at this boundary; the
-  // shell validates raw input against the registry and errors helpfully
-  // before any seam is called. `exit`/`close terminal` close via the same
-  // seams, with fade-close on desktop (v3; TerminalSeams API unchanged).
-  const terminalOpenApp = useCallback((id: AppId, originPoint?: Point | null) => {
-    if (isMobileRef.current) openMobileApp(id);
-    else openApp(id, undefined, originPoint);
-  }, [openApp, openMobileApp]);
-  const terminalCloseApp = useCallback((id: AppId, originPoint?: Point | null) => {
-    if (isMobileRef.current) {
-      if (mobileSheet.activeAppId === id) closeMobileSheet();
-    } else requestFadeClose(id, originPoint);
-  }, [mobileSheet.activeAppId, closeMobileSheet, requestFadeClose]);
-  const terminalCloseSelf = useCallback(() => {
-    if (isMobileRef.current) closeMobileSheet();
-    else requestFadeClose('terminal');
-  }, [closeMobileSheet, requestFadeClose]);
-  // v2 ticket 06 crossing: the session belongs to neither shell alone — it
-  // resets only when the terminal is closed in BOTH shells. A breakpoint
-  // excursion (sheet open -> desktop closed underneath, or vice versa)
-  // must not wipe lines/history; returning restores the other shell's state.
-  const terminalSessionStatus = mobileSheet.activeAppId === 'terminal'
-    ? 'open' as const
-    : (windowManagerState.windows['terminal']?.status ?? 'closed');
-
   // Power-phase timers/transitions live in usePowerSequence (see above).
+
+  // Activities overview controller (v3 ticket 07): open state, Super/Meta
+  // and hot-corner triggers, preview derivation, and select wiring.
+  const {
+    overviewOpen,
+    closeOverview,
+    toggleOverview,
+    onHotCornerEnter,
+    overviewPreviews,
+    selectOverviewPreview,
+  } = useActivitiesOverview({
+    powerPhase,
+    isMobile,
+    windowManagerState,
+    dispatch,
+    cancelFadeClose,
+    recordLaunchOrigin,
+  });
 
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
     resetWindowManager();
-    setLaunchOrigins({});
-    setFadeClose(null);
+    resetLaunchOriginsAndFadeClose();
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
-    setOverviewOpen(false);
-  }, [resetWindowManager]);
-
-  // Overview is desktop-phase desktop-viewport only: leaving either closes
-  // it rather than letting it reappear when the desktop returns.
-  useEffect(() => {
-    if (powerPhase !== 'desktop' || isMobile) setOverviewOpen(false);
-  }, [powerPhase, isMobile]);
-
-  // Super/Meta key toggles the Activities overview (desktop phase/viewport only).
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Meta') return;
-      if (powerPhase !== 'desktop' || isMobile) return;
-      setOverviewOpen((v) => !v);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [powerPhase, isMobile]);
+    closeOverview();
+  }, [resetWindowManager, resetLaunchOriginsAndFadeClose, closeOverview]);
 
   // Cmd/Ctrl+K toggles Spotlight (not while shut down).
   useEffect(() => {
@@ -262,31 +219,9 @@ export default function App() {
     const title = appById(DEFAULT_APP_ID)?.title;
     const winEl = document.querySelector(`[data-app-id="${DEFAULT_APP_ID}"]`);
     Array.from(winEl?.querySelectorAll<HTMLElement>('button') ?? []).find(
-      (b) => b.getAttribute('aria-label') === `Close ${title} window`,
+      (b) => b.getAttribute('aria-label') === content.copy.shell.windowCloseLabel.replace('{title}', title ?? ''),
     )?.focus();
   }, [powerPhase, isMobile]);
-
-  // Activities previews: every open or minimized window exactly once,
-  // derived from registry + WM state (closed apps excluded).
-  const overviewPreviews: OverviewPreview[] = APPS.flatMap((app) => {
-    const win = windowManagerState.windows[app.id];
-    return win && (win.status === 'open' || win.status === 'minimized') ? [{ app, win }] : [];
-  });
-
-  const selectOverviewPreview = useCallback(
-    (id: AppId) => {
-      cancelFadeClose(id);
-      const win = windowManagerState.windows[id];
-      if (win?.status === 'minimized') {
-        setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
-        dispatch({ type: 'restore', appId: id });
-      } else if (win?.status === 'open') {
-        dispatch({ type: 'focus', appId: id });
-      }
-      setOverviewOpen(false);
-    },
-    [dispatch, windowManagerState, cancelFadeClose],
-  );
 
   // Desktop chrome stagger-in after boot (opacity only on wrappers — a
   // transform here would break the fixed-position chrome inside). Windows
@@ -374,7 +309,7 @@ export default function App() {
               onAbout={() => setAboutOpen(true)}
               onRestart={restart}
               onShutdown={handleShutdown}
-              onActivities={() => setOverviewOpen((v) => !v)}
+              onActivities={toggleOverview}
               activitiesOpen={overviewOpen}
             />
           )}
@@ -390,7 +325,7 @@ export default function App() {
               data-testid="hot-corner"
               aria-hidden="true"
               className="fixed left-0 top-0 z-[95] h-2.5 w-2.5"
-              onMouseEnter={() => setOverviewOpen(true)}
+              onMouseEnter={onHotCornerEnter}
             />
             <motion.div variants={desktopItemVariants}>
               <DesktopIcons onOpenApp={openApp} />
@@ -447,7 +382,7 @@ export default function App() {
             else if (windowManagerState.windows[id]?.status === 'minimized') {
               // Minimized-restore travels from the dock icon.
               cancelFadeClose(id);
-              setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
+              recordLaunchOrigin(id, measureElementCenter(dockIconSelector(id)));
               dispatch({ type: 'open', appId: id });
             } else openApp(id, undefined, originPoint);
             setSpotlightOpen(false);
@@ -460,7 +395,7 @@ export default function App() {
         <ActivitiesOverview
           previews={overviewPreviews}
           onSelect={selectOverviewPreview}
-          onClose={() => setOverviewOpen(false)}
+          onClose={closeOverview}
         />
       )}
 

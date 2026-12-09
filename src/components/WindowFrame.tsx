@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { animate as animateValue, motion, useMotionValue, type AnimationPlaybackControls } from 'framer-motion';
 import type { AppEntry } from '../apps/registry';
+import { content } from '../content/content';
 import {
   clampWindowPosition,
   MENU_BAR_HEIGHT,
@@ -314,12 +315,12 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
         style={{ touchAction: 'none' }}
       >
         <div className="flex items-center gap-2">
-          <button type="button" aria-label={`Close ${app.title} window`} onClick={onCloseClick} className={`${lightBtn} bg-[#ff5f57]`} />
-          <button type="button" aria-label={`Minimize ${app.title} window`} onClick={onMinimizeClick} className={`${lightBtn} bg-[#febc2e]`} />
+          <button type="button" aria-label={content.copy.shell.windowCloseLabel.replace('{title}', app.title)} onClick={onCloseClick} className={`${lightBtn} bg-[#ff5f57]`} />
+          <button type="button" aria-label={content.copy.shell.windowMinimizeLabel.replace('{title}', app.title)} onClick={onMinimizeClick} className={`${lightBtn} bg-[#febc2e]`} />
           {win.maximized ? (
-            <button type="button" aria-label={`Restore ${app.title} window`} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
+            <button type="button" aria-label={content.copy.shell.windowRestoreLabel.replace('{title}', app.title)} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
           ) : (
-            <button type="button" aria-label={`Maximize ${app.title} window`} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
+            <button type="button" aria-label={content.copy.shell.windowMaximizeLabel.replace('{title}', app.title)} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
           )}
         </div>
         <h2 className="font-mono-os pointer-events-none absolute left-1/2 -translate-x-1/2 text-[13px] font-medium text-neutral-700 dark:text-neutral-200">

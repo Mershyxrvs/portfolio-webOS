@@ -206,7 +206,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
 
   return (
     <nav
-      aria-label="Dock"
+      aria-label={content.copy.shell.dockLabel}
       className="glass fixed bottom-3 left-1/2 z-[90] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-end gap-2 rounded-[26px] px-3 pb-2 pt-2"
       onMouseEnter={onNavMouseEnter}
       onMouseMove={onNavMouseMove}
@@ -215,7 +215,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
       {onHome && (
         <button
           type="button"
-          aria-label="Home screen (dock)"
+          aria-label={content.copy.shell.dockHomeLabel}
           onClick={onHome}
           className="relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-blue-500"
         >
@@ -240,7 +240,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
             enabled={!effectsDisabled}
             type="button"
             data-dock-app={app.id}
-            aria-label={`${app.title} (dock)`}
+            aria-label={fillTemplate(content.copy.shell.dockAppLabel, { title: app.title })}
             aria-current={activeAppId === app.id ? 'true' : undefined}
             onClick={() => launch(app)}
             className={`group relative flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500${touchStatic ? ' active:scale-95' : ''}`}

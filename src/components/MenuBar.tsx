@@ -69,7 +69,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
         <button
           ref={logoButtonRef}
           type="button"
-          aria-label="Apple menu"
+          aria-label={content.copy.shell.appleMenuLabel}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
           className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
@@ -89,7 +89,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
           </button>
         )}
         {menuOpen && (
-          <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label="Apple menu items">
+          <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label={content.copy.shell.appleMenuItemsLabel}>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>
               {content.copy.shell.menuAboutItem}
             </button>

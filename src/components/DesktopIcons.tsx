@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { motion } from 'framer-motion';
 import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { useMotionDisabled } from '../os/motion';
+import { content } from '../content/content';
 import { AppIcon } from './AppIcon';
 
 interface EntryProps {
@@ -44,7 +45,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
   return (
     <motion.button
       type="button"
-      aria-label={`Open ${app.title}`}
+      aria-label={content.copy.shell.openAppLabel.replace('{title}', app.title)}
       data-desktop-app={app.id}
       onClick={() => onOpenApp(app.id, 'desktop')}
       // pointerover/out (not enter/leave): React synthesizes enter/leave
@@ -113,7 +114,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
 
 export function DesktopIcons({ onOpenApp }: { onOpenApp: (id: AppId, source?: 'dock' | 'desktop') => void }) {
   return (
-    <div className="fixed left-3 top-12 z-[1] flex flex-col gap-4" aria-label="Desktop icons">
+    <div className="fixed left-3 top-12 z-[1] flex flex-col gap-4" aria-label={content.copy.shell.desktopIconsLabel}>
       {APPS.map((app) => (
         <DesktopEntry key={app.id} app={app} onOpenApp={onOpenApp} />
       ))}
