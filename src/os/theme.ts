@@ -7,10 +7,10 @@ export function parseStoredTheme(value: string | null): Theme | null {
   return null;
 }
 
-export function resolveTheme(stored: string | null, systemPrefersDark: boolean): Theme {
-  const parsed = parseStoredTheme(stored);
-  if (parsed) return parsed;
-  return systemPrefersDark ? 'dark' : 'light';
+export function resolveTheme(stored: string | null): Theme {
+  // v3: a stored explicit choice wins; otherwise light by default,
+  // regardless of the OS dark preference.
+  return parseStoredTheme(stored) ?? 'light';
 }
 
 export function toggleTheme(theme: Theme): Theme {

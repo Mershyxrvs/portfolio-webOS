@@ -7,7 +7,6 @@ import {
   type WindowState,
 } from '../os/windowManager';
 import {
-  desktopIconSelector,
   dockIconSelector,
   measureElementCenter,
   jelloForVelocity,
@@ -29,30 +28,36 @@ interface Props {
   /** Center (viewport px) of the icon this window was launched from, if measured. */
   originPoint?: Point | null;
   /**
-   * Pending terminal-originated travel-close request for this window:
-   * `point` is the measured dock-icon destination (null = unmeasured).
-   * Consumed once (nonce), then the owner clears it via onTravelCloseConsumed.
+   * Pending terminal-originated fade-close request for this window (v3:
+   * fade+scale in place instead of v2 dock travel). Consumed once
+   * (nonce); the owner clears it via onFadeCloseSettled when the fade
+   * commits, and clears it early to cancel a pending fade on reopen.
    */
-  travelCloseRequest?: { point: Point | null; nonce: number } | null;
-  onTravelCloseConsumed?: () => void;
+  fadeCloseRequest?: { nonce: number } | null;
+  onFadeCloseSettled?: () => void;
   children: ReactNode;
 }
 
 const lightBtn =
   'h-3.5 w-3.5 rounded-full ring-1 ring-black/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
-/** How long the genie/close travel runs before the real state change unmounts. */
+/** How long the genie minimize travel runs before the real state change. */
 const TRAVEL_MS = 420;
+/** v3 close fade: opacity to 0 with a slight scale-down over ~200ms. */
+const FADE_CLOSE_MS = 200;
+const FADE_CLOSE_SCALE = 0.96;
 
-export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, travelCloseRequest, onTravelCloseConsumed, children }: Props) {
+export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, fadeCloseRequest, onFadeCloseSettled, children }: Props) {
   const motionDisabled = useMotionDisabled();
   const dragRef = useRef<{
     startX: number; startY: number; origX: number; origY: number;
     lastX: number; lastY: number; lastT: number; vx: number; vy: number;
   } | null>(null);
   const travelTimer = useRef<number | undefined>(undefined);
+  const fadeTimer = useRef<number | undefined>(undefined);
   const decayTimer = useRef<number | undefined>(undefined);
   const [travel, setTravel] = useState<{ transform: OriginTransform } | null>(null);
+  const [closing, setClosing] = useState(false);
 
   // Jello: motion values set directly from drag velocity while dragging;
   // on release an under-damped spring animates them back to identity, so
@@ -161,7 +166,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     document.querySelector<HTMLElement>(dockIconSelector(app.id))?.focus();
   }
 
-  /** Start a travel (genie-lite minimize / close-into-icon), then commit. */
+  /** Start a genie-lite minimize travel, then commit. (Close no longer travels.) */
   function travelTo(point: Point | null, commit: () => void) {
     if (motionDisabled) { commit(); return; }
     const t = originTransformFor(rect, point);
@@ -171,11 +176,47 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     travelTimer.current = window.setTimeout(commit, TRAVEL_MS);
   }
 
+  const fadeStartZRef = useRef<number | null>(null);
+
+  function cancelFadeClose() {
+    window.clearTimeout(fadeTimer.current);
+    fadeTimer.current = undefined;
+    fadeStartZRef.current = null;
+    setClosing(false);
+  }
+
+  /**
+   * v3 delay-commit fade-close: play opacity->0 + scale-down in place for
+   * ~200ms, then dispatch the real close and settle the owner's request.
+   * Minimized state is untouched (close only commits after the fade, and
+   * only while this frame is still mounted/open — see cleanup + the
+   * request-clear cancel effect below). Disabled motion commits instantly.
+   */
+  function fadeClose() {
+    if (closing) return;
+    if (motionDisabled) {
+      onFadeCloseSettled?.();
+      onClose();
+      return;
+    }
+    // A fade supersedes any in-flight minimize travel for this window.
+    window.clearTimeout(travelTimer.current);
+    setTravel(null);
+    fadeStartZRef.current = win.zIndex;
+    setClosing(true);
+    window.clearTimeout(fadeTimer.current);
+    fadeTimer.current = window.setTimeout(() => {
+      fadeTimer.current = undefined;
+      onFadeCloseSettled?.();
+      onClose();
+    }, FADE_CLOSE_MS);
+  }
+
   function onCloseClick(e: React.MouseEvent<HTMLButtonElement>) {
+    // Keyboard activation (detail 0): dock focus must happen at click time,
+    // before the fade unmounts this window (v2-07 behavior, preserved).
     if (e.detail === 0) focusDockButton();
-    const point = measureElementCenter(desktopIconSelector(app.id))
-      ?? measureElementCenter(dockIconSelector(app.id));
-    travelTo(point, onClose);
+    fadeClose();
   }
   function onMinimizeClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) focusDockButton();
@@ -183,29 +224,49 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     travelTo(point, onMinimize);
   }
 
-  // Terminal-originated travel-close (close <app> / exit): run the same
-  // FLIP travel to the dock icon, then dispatch the real close. Disabled
-  // motion or an unmeasured dock target commits immediately. The request
-  // is consumed exactly once (nonce) and cleared by the owner.
-  const consumedTravelNonce = useRef<number | null>(null);
-  const consumedCallbackRef = useRef(onTravelCloseConsumed);
-  consumedCallbackRef.current = onTravelCloseConsumed;
+  // Terminal-originated fade-close (close <app> / exit): same fade as the
+  // traffic-light close, then dispatch the real close. The request is
+  // consumed exactly once (nonce) and settled (cleared) by this frame at
+  // commit time; the owner may also clear it early to cancel (reopen).
+  const consumedFadeNonce = useRef<number | null>(null);
   useEffect(() => {
-    if (!travelCloseRequest) return;
-    if (consumedTravelNonce.current === travelCloseRequest.nonce) return;
-    consumedTravelNonce.current = travelCloseRequest.nonce;
-    const point = travelCloseRequest.point
-      ?? measureElementCenter(dockIconSelector(app.id))
-      ?? measureElementCenter(desktopIconSelector(app.id));
-    consumedCallbackRef.current?.();
-    travelTo(point, onClose);
-    // travelCloseRequest identity/nonce drives this; rect/onClose are the
-    // current render's values at consumption time.
+    if (!fadeCloseRequest) return;
+    if (consumedFadeNonce.current === fadeCloseRequest.nonce) return;
+    consumedFadeNonce.current = fadeCloseRequest.nonce;
+    fadeClose();
+    // fadeCloseRequest nonce drives this; fadeClose reads the current
+    // render's motionDisabled/onClose at consumption time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [travelCloseRequest, motionDisabled]);
+  }, [fadeCloseRequest, motionDisabled]);
 
-  // Stop decay polling if the window unmounts mid-drag.
-  useEffect(() => () => stopDecayPolling(), []);
+  // Reopen during the fade cancels the pending close, via two signals:
+  // (1) terminal path: the owner clears its request (openApp/overview/
+  //     spotlight cancel) — only counts if a request was actually present
+  //     (traffic-light fades have no owner request);
+  // (2) any path: a WM `open`/bring-to-front bumps zIndex, unlike the
+  //     zIndex captured when the fade started (dock/desktop/terminal
+  //     reopen of a traffic-light-fading window lands here).
+  const prevFadeRequestRef = useRef(fadeCloseRequest);
+  useEffect(() => {
+    const hadRequest = prevFadeRequestRef.current;
+    prevFadeRequestRef.current = fadeCloseRequest;
+    if (closing && hadRequest && !fadeCloseRequest) cancelFadeClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fadeCloseRequest, closing]);
+  useEffect(() => {
+    if (closing && fadeStartZRef.current !== null && win.zIndex !== fadeStartZRef.current) {
+      cancelFadeClose();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [win.zIndex, closing]);
+
+  // Stop decay polling + pending commits if the window unmounts mid-drag,
+  // mid-travel, or mid-fade (state-driven unmount: restart/power).
+  useEffect(() => () => {
+    stopDecayPolling();
+    window.clearTimeout(travelTimer.current);
+    window.clearTimeout(fadeTimer.current);
+  }, []);
 
   const initial = motionDisabled
     ? { opacity: 0 }
@@ -214,12 +275,17 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       : { opacity: 0, scale: 0.94, y: 12 };
   const animate = motionDisabled
     ? { opacity: 1 }
-    : travel
-      ? { opacity: 0, x: travel.transform.x, y: travel.transform.y, scale: travel.transform.scale }
-      : { opacity: 1, x: 0, y: 0, scale: 1 };
+    : closing
+      ? { opacity: 0, x: 0, y: 0, scale: FADE_CLOSE_SCALE }
+      : travel
+        ? { opacity: 0, x: travel.transform.x, y: travel.transform.y, scale: travel.transform.scale }
+        : { opacity: 1, x: 0, y: 0, scale: 1 };
+  const closeTransition = closing
+    ? { duration: FADE_CLOSE_MS / 1000, ease: 'easeOut' as const }
+    : spring;
   // Exit (state-driven unmount, e.g. restart reset): quick v1-style fade so
-  // the AnimatePresence clone clears promptly. After a travel phase the
-  // window is already at its target with opacity 0, so this is invisible.
+  // the AnimatePresence clone clears promptly. After a fade/travel phase
+  // the window is already invisible, so this is a no-op visually.
   const exit = motionDisabled
     ? { opacity: 0, transition: { duration: 0 } }
     : { opacity: 0, scale: 0.94, y: 16, transition: { type: 'spring' as const, stiffness: 500, damping: 40 } };
@@ -235,8 +301,8 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       initial={initial}
       animate={animate}
       exit={exit}
-      transition={spring}
-      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${focused ? '' : 'opacity-[0.97]'} ${travel ? 'pointer-events-none' : ''}`}
+      transition={closeTransition}
+      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${focused ? '' : 'opacity-[0.97]'} ${travel || closing ? 'pointer-events-none' : ''}`}
       style={{ ...style, skewX, scaleX, scaleY }}
     >
       <div
