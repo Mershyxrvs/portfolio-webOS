@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { Camera } from 'lucide-react';
 import App from './App';
 import { APPS } from './apps/registry';
 import { AppIcon } from './components/AppIcon';
@@ -14,8 +15,8 @@ import { AppIcon } from './components/AppIcon';
  * activation. Squircle radius, glass sheen, mono-font rendering, and badge
  * position are manual-only in jsdom.
  */
-function mockMatchMedia(opts: { mobile?: boolean } = {}) {
-  const { mobile = false } = opts;
+function mockMatchMedia(opts: { mobile?: boolean; reducedMotion?: boolean } = {}) {
+  const { mobile = false, reducedMotion = true } = opts;
   Object.defineProperty(window, 'innerWidth', {
     configurable: true,
     writable: true,
@@ -28,7 +29,7 @@ function mockMatchMedia(opts: { mobile?: boolean } = {}) {
       matches: query.includes('prefers-color-scheme: dark')
         ? false
         : query.includes('prefers-reduced-motion')
-          ? true
+          ? reducedMotion
           : query.includes('max-width')
             ? mobile
             : false,
@@ -39,12 +40,34 @@ function mockMatchMedia(opts: { mobile?: boolean } = {}) {
   });
 }
 
-async function renderDesktop() {
-  mockMatchMedia();
+async function renderDesktop(opts: { reducedMotion?: boolean } = {}) {
+  mockMatchMedia({ reducedMotion: opts.reducedMotion ?? true });
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
   return utils;
+}
+
+/** Inline-transform behavior read (never class names), as in motion.test. */
+function parseTransform(el: HTMLElement) {
+  const t = el.style.transform || '';
+  const num = (re: RegExp) => { const m = t.match(re); return m ? Number(m[1]) : null; };
+  return {
+    raw: t,
+    scale: num(/scale\(([\d.]+)\)/),
+    translateY: num(/translateY\((-?[\d.]+)px\)/) ?? num(/translate\([\d.]+px,\s*(-?[\d.]+)px\)/),
+  };
+}
+
+/** Dispatch a named pointer event carrying a pointerType (jsdom has no PointerEvent).
+ *  Enter/leave ride on pointerover/out (React synthesizes enter/leave from
+ *  those) and also fire the compat mouse events a real browser sends. */
+function pointer(el: HTMLElement, type: 'pointerenter' | 'pointerdown' | 'pointerup' | 'pointerleave', pointerType: string) {
+  const ev = new MouseEvent(type === 'pointerenter' ? 'pointerover' : type === 'pointerleave' ? 'pointerout' : type, { bubbles: true, cancelable: true });
+  Object.defineProperty(ev, 'pointerType', { value: pointerType });
+  fireEvent(el, ev);
+  if (type === 'pointerenter') fireEvent.mouseEnter(el);
+  if (type === 'pointerleave') fireEvent.mouseLeave(el);
 }
 
 beforeEach(() => {
@@ -62,6 +85,28 @@ describe('registry icon map (v2-05)', () => {
       expect(app.icon).toBeTruthy();
     }
     expect(APPS.map((a) => a.id)).toContain('terminal');
+  });
+
+  it('desktopKind data: folder only for Projects/Experience, app for the rest', () => {
+    const expected: Record<string, string> = {
+      'about-me': 'app',
+      projects: 'folder',
+      feeds: 'app',
+      experience: 'folder',
+      contact: 'app',
+      terminal: 'app',
+    };
+    for (const app of APPS) {
+      expect(app.desktopKind, app.id).toBe(expected[app.id]);
+    }
+  });
+
+  it('Feeds glyph is the camera lucide glyph; Terminal keeps its near-black gradient', () => {
+    const feeds = APPS.find((a) => a.id === 'feeds')!;
+    expect(feeds.icon).toBe(Camera);
+    const terminal = APPS.find((a) => a.id === 'terminal')!;
+    expect(terminal.gradient).toMatch(/black/);
+    expect(terminal.glyphTone).toBe('green');
   });
 
   it('glyph tone data: green only for Terminal, every other app white/default', () => {
@@ -100,7 +145,14 @@ describe('icon surfaces preserve names and hit targets', () => {
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
       expect(desktop.getAttribute('data-desktop-app')).toBe(app.id);
-      expect(desktop.querySelectorAll('svg').length, `${app.id} folder artwork`).toBeGreaterThanOrEqual(2);
+      // v3-05 entry kinds by structure: folder entries carry folder+badge
+      // glyphs (>=2 SVGs); app entries render the squircle tile directly
+      // (exactly 1 SVG glyph). Presence/count only — no class assertions.
+      if (app.desktopKind === 'folder') {
+        expect(desktop.querySelectorAll('svg').length, `${app.id} folder artwork`).toBeGreaterThanOrEqual(2);
+      } else {
+        expect(desktop.querySelectorAll('svg').length, `${app.id} app tile artwork`).toBe(1);
+      }
     }
     // Menu-bar clock renders its time text (mono font feel is manual-only).
     expect(screen.getByTestId('menu-clock').textContent?.trim()).toMatch(/\d/);
@@ -132,5 +184,65 @@ describe('icon surfaces preserve names and hit targets', () => {
     fireEvent.click(within(grid).getByRole('button', { name: /open terminal/i }));
     const sheet = await screen.findByRole('dialog', { name: /terminal/i });
     expect(within(sheet).getByRole('heading', { name: /terminal/i })).toBeInTheDocument();
+  });
+
+  it('Activities overview previews carry tile artwork per open app', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open about me/i }));
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /activities/i }));
+    const preview = await screen.findByTestId('overview-preview-about-me');
+    expect(preview.querySelector('svg')).not.toBeNull();
+  });
+});
+
+describe('desktop entry hover/press motion (v3-05)', () => {
+  it('mouse hover lifts/scales the entry and press squashes it (inline transform behavior)', async () => {
+    await renderDesktop({ reducedMotion: false });
+    const entry = screen.getByRole('button', { name: 'Open Projects' }) as HTMLElement;
+    pointer(entry, 'pointerenter', 'mouse');
+    await waitFor(() => {
+      const p = parseTransform(entry);
+      expect(p.scale, p.raw).not.toBeNull();
+      expect(p.scale!).toBeGreaterThan(1.02);
+      expect(p.translateY, p.raw).not.toBeNull();
+      expect(p.translateY!).toBeLessThan(0);
+    }, { timeout: 2500 });
+    pointer(entry, 'pointerdown', 'mouse');
+    await waitFor(() => {
+      const p = parseTransform(entry);
+      expect(p.scale, p.raw).not.toBeNull();
+      expect(p.scale!).toBeLessThan(0.99);
+    }, { timeout: 2500 });
+    pointer(entry, 'pointerup', 'mouse');
+    pointer(entry, 'pointerleave', 'mouse');
+    await waitFor(() => {
+      const p = parseTransform(entry);
+      expect(p.scale === null || Math.abs(p.scale - 1) < 0.03, p.raw).toBe(true);
+    }, { timeout: 2500 });
+  });
+
+  it('touch pointer does not trigger hover lift', async () => {
+    await renderDesktop({ reducedMotion: false });
+    const entry = screen.getByRole('button', { name: 'Open Feeds' }) as HTMLElement;
+    pointer(entry, 'pointerenter', 'touch');
+    // Give any (incorrect) spring a chance to move it, then assert identity.
+    await new Promise((r) => setTimeout(r, 350));
+    const p = parseTransform(entry);
+    expect(p.scale === null || Math.abs(p.scale - 1) < 0.02, p.raw).toBe(true);
+    expect(p.translateY === null || Math.abs(p.translateY) < 0.5, p.raw).toBe(true);
+  });
+
+  it('reduced motion: hover/press are no-ops (identity transform) and the entry still opens', async () => {
+    await renderDesktop({ reducedMotion: true });
+    const entry = screen.getByRole('button', { name: 'Open Terminal' }) as HTMLElement;
+    pointer(entry, 'pointerenter', 'mouse');
+    pointer(entry, 'pointerdown', 'mouse');
+    await new Promise((r) => setTimeout(r, 250));
+    const p = parseTransform(entry);
+    expect(p.scale === null || Math.abs(p.scale - 1) < 0.02, p.raw).toBe(true);
+    expect(p.translateY === null || Math.abs(p.translateY) < 0.5, p.raw).toBe(true);
+    fireEvent.click(entry);
+    expect(await screen.findByRole('dialog', { name: /terminal/i })).toBeInTheDocument();
   });
 });
