@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { APPS, APP_IDS, appById } from './apps/registry';
+import { APPS, APP_IDS, appById, type AppEntry } from './apps/registry';
+import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
 import { content } from './content/content';
 import {
   createInitialWindowState,
@@ -12,6 +13,7 @@ import { BootSplash } from './components/BootSplash';
 import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
+import { MobileShell } from './components/MobileShell';
 import { WindowFrame } from './components/WindowFrame';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
@@ -66,6 +68,41 @@ export default function App() {
     setWm((prev) => windowReducer(prev, action));
   }, []);
   const openApp = useCallback((id: string) => dispatch({ type: 'open', appId: id }), [dispatch]);
+
+  // Mobile presentation state, independent of the desktop window manager:
+  // crossing the breakpoint neither opens nor closes desktop windows.
+  const isMobile = useIsMobileViewport();
+  const [mobileSheet, dispatchMobileSheet] = useReducer(
+    (state: MobileSheetState, action: Parameters<typeof reduceMobileSheet>[1]) =>
+      reduceMobileSheet(state, action, APP_IDS),
+    { activeAppId: null },
+  );
+  const mobileActiveApp: AppEntry | null = mobileSheet.activeAppId
+    ? (appById(mobileSheet.activeAppId) ?? null)
+    : null;
+  const openMobileApp = useCallback(
+    (id: string) => dispatchMobileSheet({ type: 'open', appId: id }),
+    [],
+  );
+  const closeMobileSheet = useCallback(() => dispatchMobileSheet({ type: 'close' }), []);
+
+  // Single content renderer shared by desktop windows and mobile sheets.
+  const renderAppContent = useCallback((app: AppEntry): ReactNode =>
+    app.id === 'about-me' ? (
+      <AboutMeWindow />
+    ) : app.id === 'projects' ? (
+      <ProjectsWindow />
+    ) : app.id === 'certifications' ? (
+      <CertificationsWindow />
+    ) : app.id === 'feeds' ? (
+      <FeedsWindow />
+    ) : app.id === 'resume' ? (
+      <ResumeWindow />
+    ) : app.id === 'contact' ? (
+      <ContactWindow />
+    ) : (
+      <PlaceholderApp app={appById(app.id) ?? app} />
+    ), []);
 
   // Title + favicon from the content module.
   useEffect(() => {
@@ -148,54 +185,59 @@ export default function App() {
         style={{ backgroundImage: `url(${content.identity.wallpaperPath})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
       />
 
-      <MenuBar
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onAbout={() => setAboutOpen(true)}
-        onRestart={restart}
-        onShutdown={() => setShutdown(true)}
+      {isMobile ? (
+        <MobileShell
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          activeApp={mobileActiveApp}
+          onOpenApp={openMobileApp}
+          onCloseSheet={closeMobileSheet}
+          renderAppContent={renderAppContent}
+        />
+      ) : (
+        <>
+          <MenuBar
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onAbout={() => setAboutOpen(true)}
+            onRestart={restart}
+            onShutdown={() => setShutdown(true)}
+          />
+
+          <DesktopIcons onOpenApp={openApp} />
+
+          <AnimatePresence>
+            {APPS.filter((app) => wm.windows[app.id]?.status === 'open').map((app) => {
+              const win = wm.windows[app.id];
+              return (
+                <WindowFrame
+                  key={app.id}
+                  app={app}
+                  win={win}
+                  focused={wm.focusedId === app.id}
+                  onClose={() => dispatch({ type: 'close', appId: app.id })}
+                  onMinimize={() => dispatch({ type: 'minimize', appId: app.id })}
+                  onToggleMaximize={() =>
+                    dispatch({ type: win.maximized ? 'unmaximize' : 'maximize', appId: app.id })
+                  }
+                  onFocus={() => dispatch({ type: 'focus', appId: app.id })}
+                  onMove={(x, y) => dispatch({ type: 'move', appId: app.id, x, y })}
+                >
+                  {renderAppContent(app)}
+                </WindowFrame>
+              );
+            })}
+          </AnimatePresence>
+        </>
+      )}
+
+      {/* Dock stays above mobile sheets (z-[90]) so it is always reachable. */}
+      <Dock
+        wm={wm}
+        onOpenApp={isMobile ? openMobileApp : openApp}
+        activeAppId={isMobile ? mobileSheet.activeAppId : null}
+        onHome={isMobile ? closeMobileSheet : undefined}
       />
-
-      <DesktopIcons onOpenApp={openApp} />
-
-      <AnimatePresence>
-        {APPS.filter((app) => wm.windows[app.id]?.status === 'open').map((app) => {
-          const win = wm.windows[app.id];
-          return (
-            <WindowFrame
-              key={app.id}
-              app={app}
-              win={win}
-              focused={wm.focusedId === app.id}
-              onClose={() => dispatch({ type: 'close', appId: app.id })}
-              onMinimize={() => dispatch({ type: 'minimize', appId: app.id })}
-              onToggleMaximize={() =>
-                dispatch({ type: win.maximized ? 'unmaximize' : 'maximize', appId: app.id })
-              }
-              onFocus={() => dispatch({ type: 'focus', appId: app.id })}
-              onMove={(x, y) => dispatch({ type: 'move', appId: app.id, x, y })}
-            >
-              {app.id === 'about-me' ? (
-                <AboutMeWindow />
-              ) : app.id === 'resume' ? (
-                <ResumeWindow />
-              ) : app.id === 'contact' ? (
-                <ContactWindow />
-              ) : app.id === 'projects' ? (
-                <ProjectsWindow />
-              ) : app.id === 'certifications' ? (
-                <CertificationsWindow />
-              ) : app.id === 'feeds' ? (
-                <FeedsWindow />
-              ) : (
-                <PlaceholderApp app={appById(app.id) ?? app} />
-              )}
-            </WindowFrame>
-          );
-        })}
-      </AnimatePresence>
-
-      <Dock wm={wm} onOpenApp={openApp} />
 
       {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
 
@@ -203,7 +245,8 @@ export default function App() {
         <Spotlight
           apps={APPS}
           onSelect={(id) => {
-            openApp(id);
+            if (isMobile) openMobileApp(id);
+            else openApp(id);
             setSpotlightOpen(false);
           }}
           onClose={() => setSpotlightOpen(false)}
