@@ -131,3 +131,18 @@ export function elementCenterBySelector(selector: string): Point | null {
     return null;
   }
 }
+
+/** Selector for an app's dock button (functional measure/focus hook). */
+export function dockIconSelector(id: string): string {
+  return `[data-dock-app="${id}"]`;
+}
+
+/** Selector for an app's desktop icon button (functional measure hook). */
+export function desktopIconSelector(id: string): string {
+  return `[data-desktop-app="${id}"]`;
+}
+
+/** Measure the center of the element matched by `selector` (null when absent/unmeasured). */
+export function measureElementCenter(selector: string): Point | null {
+  return elementCenterBySelector(selector);
+}

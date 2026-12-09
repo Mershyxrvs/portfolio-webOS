@@ -150,6 +150,7 @@ export interface UiCopy {
     closedLine: string;
     usageOpenLine: string;
     usageCloseLine: string;
+    unknownAppLine: string;
     usageCatLine: string;
     catUnknownLine: string;
     themeStateLine: string;
@@ -178,7 +179,6 @@ export interface UiCopy {
     activitiesButton: string;
     activitiesEmptyState: string;
     activitiesPreviewLabel: string;
-    activitiesMinimized: string;
     mobileHomeButton: string;
     mobileBackToHomeTitle: string;
   };
@@ -447,6 +447,7 @@ export const content: PortfolioContent = {
       closedLine: 'Closed {app}.',
       usageOpenLine: 'Usage: open <app> — available apps: {apps}',
       usageCloseLine: 'Usage: close <app> — available apps: {apps}',
+      unknownAppLine: ' (unknown app: {app})',
       usageCatLine: 'Usage: cat <file> — try: about, skills, readme (or type "help")',
       catUnknownLine: 'cat: {file}: no such file. Try: about, skills, readme',
       themeStateLine: 'Theme: {theme}',
@@ -493,7 +494,6 @@ export const content: PortfolioContent = {
       activitiesButton: 'Activities',
       activitiesEmptyState: 'No open windows',
       activitiesPreviewLabel: 'Show {title} window',
-      activitiesMinimized: 'Minimized',
       mobileHomeButton: 'Home',
       mobileBackToHomeTitle: 'Back to home screen',
     },

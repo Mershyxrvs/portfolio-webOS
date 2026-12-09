@@ -33,19 +33,29 @@ function mockMatchMedia(opts: { reducedMotion?: boolean; mobile?: boolean } = {}
 
 // Fake layout: desktop icons stacked at left, dock icons along the bottom,
 // so origin/genie measurement has real rects to read in jsdom.
+const APP_ORDER = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact', 'terminal'];
+
 function mockRects() {
   const orig = HTMLElement.prototype.getBoundingClientRect;
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const desktop = this.closest?.('[data-desktop-app]');
     if (desktop) {
-      const i = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact'].indexOf(desktop.getAttribute('data-desktop-app') ?? '');
+      const i = APP_ORDER.indexOf(desktop.getAttribute('data-desktop-app') ?? '');
       return { x: 20, y: 60 + i * 90, width: 48, height: 48, left: 20, top: 60 + i * 90, right: 68, bottom: 108 + i * 90, toJSON: () => ({}) } as DOMRect;
     }
     const dock = this.closest?.('[data-dock-app]');
     if (dock) {
-      const i = ['about-me', 'projects', 'feeds', 'certifications', 'resume', 'contact'].indexOf(dock.getAttribute('data-dock-app') ?? '');
+      const i = APP_ORDER.indexOf(dock.getAttribute('data-dock-app') ?? '');
       const left = 400 + i * 56;
       return { x: left, y: 720, width: 48, height: 48, left, top: 720, right: left + 48, bottom: 768, toJSON: () => ({}) } as DOMRect;
+    }
+    // Spotlight dialog: center (640,150) — above the window center (~640,400).
+    if (this.getAttribute?.('aria-label') === 'Spotlight search' && this.getAttribute?.('role') === 'dialog') {
+      return { x: 440, y: 100, width: 400, height: 100, left: 440, top: 100, right: 840, bottom: 200, toJSON: () => ({}) } as DOMRect;
+    }
+    // Terminal window: center (880,300) — right of the window center (~640,400).
+    if (this.getAttribute?.('data-app-id') === 'terminal') {
+      return { x: 760, y: 180, width: 240, height: 240, left: 760, top: 180, right: 1000, bottom: 420, toJSON: () => ({}) } as DOMRect;
     }
     return orig.call(this);
   };
@@ -112,6 +122,29 @@ describe('jello drag wobble', () => {
       const settled = (p.skewX === null || Math.abs(p.skewX) < 0.5) && (p.scaleX === null || Math.abs(p.scaleX - 1) < 0.02);
       expect(settled, `expected settled transform, got: ${p.raw}`).toBe(true);
     }, { timeout: 2500 });
+  });
+
+  it('decays back to identity while still holding after a fling (no pointerup)', async () => {
+    await renderDesktop();
+    const win = await screen.findByRole('dialog', { name: /about me/i });
+    const titlebar = win.querySelector('div') as HTMLElement;
+    pointer(titlebar, 'pointerdown', 600, 200);
+    pointer(titlebar, 'pointermove', 700, 205);
+    pointer(titlebar, 'pointermove', 830, 210);
+    await waitFor(() => {
+      const p = parseTransform(dialog(/about me/i));
+      const wobbled = (p.skewX !== null && Math.abs(p.skewX) > 0.5) || (p.scaleX !== null && Math.abs(p.scaleX - 1) > 0.005);
+      expect(wobbled, `expected wobble in transform: ${p.raw}`).toBe(true);
+    }, { timeout: 1500 });
+    // Hold still mid-drag (no move events, no pointerup): wobble must decay
+    // to identity on its own while the drag is still active.
+    await waitFor(() => {
+      const p = parseTransform(dialog(/about me/i));
+      const settled = (p.skewX === null || Math.abs(p.skewX) < 0.5) && (p.scaleX === null || Math.abs(p.scaleX - 1) < 0.02);
+      expect(settled, `expected decayed-to-identity transform while holding, got: ${p.raw}`).toBe(true);
+    }, { timeout: 2500 });
+    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    pointer(titlebar, 'pointerup', 830, 210);
   });
 
   it('does not wobble on a stationary hold', async () => {
@@ -206,6 +239,89 @@ describe('origin-aware open/close + genie-lite minimize/restore', () => {
   });
 });
 
+describe('origin-aware launch from Spotlight and Terminal', () => {
+  it('Spotlight select launches the window from the Spotlight dialog center', async () => {
+    await renderDesktop();
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const option = await screen.findByRole('option', { name: /projects/i });
+    fireEvent.click(option);
+    const win = await screen.findByRole('dialog', { name: /projects/i });
+    const p = parseTransform(win);
+    // Spotlight center (640,~150) vs window center (~640,400): grow from above.
+    expect(p.translateY, p.raw).not.toBeNull();
+    expect(p.translateY!).toBeLessThan(-100);
+    expect(p.scale, p.raw).not.toBeNull();
+    expect(p.scale!).toBeLessThan(0.5);
+  });
+
+  it('Spotlight select of a minimized app restores from its dock icon', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    fireEvent.click(await screen.findByRole('option', { name: /projects/i }));
+    const win = await screen.findByRole('dialog', { name: /projects/i });
+    const p = parseTransform(win);
+    // Dock icon center ~(480,744): restore grows from below.
+    expect(p.translateY, p.raw).not.toBeNull();
+    expect(p.translateY!).toBeGreaterThan(150);
+  });
+
+  it('terminal `open` launches from the terminal window center; terminal `close` travels to the dock icon', async () => {
+    const { content } = await import('./content/content');
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
+    await screen.findByRole('dialog', { name: /terminal/i });
+    const input = screen.getByLabelText(content.copy.terminal.inputLabel) as HTMLInputElement;
+    const run = (line: string) => {
+      fireEvent.change(input, { target: { value: line } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      if (input.value === line) fireEvent.submit(input.closest('form') as HTMLFormElement);
+    };
+    run('open projects');
+    const win = await screen.findByRole('dialog', { name: /projects/i });
+    const p = parseTransform(win);
+    // Terminal center (880,300) vs Projects window center (~640,400): from the right.
+    expect(p.translateX, p.raw).not.toBeNull();
+    expect(p.translateX!).toBeGreaterThan(100);
+    expect(p.scale, p.raw).not.toBeNull();
+    expect(p.scale!).toBeLessThan(0.5);
+
+    // Let the open animation settle, then close via the terminal: the window
+    // must travel toward its dock icon before unmounting.
+    await waitFor(() => {
+      const q = parseTransform(dialog(/projects/i));
+      expect(q.scale === null || q.scale >= 0.99, q.raw).toBe(true);
+    }, { timeout: 2500 });
+    run('close projects');
+    await waitFor(() => {
+      const q = parseTransform(dialog(/projects/i));
+      const traveling = q.translateY !== null && q.translateY > 150 && q.scale !== null && q.scale < 0.6;
+      expect(traveling, `expected close travel toward dock icon, got: ${q.raw}`).toBe(true);
+    }, { timeout: 1500 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+  });
+
+  it('terminal `exit` plays close travel toward the terminal dock icon before unmounting', async () => {
+    const { content } = await import('./content/content');
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
+    await screen.findByRole('dialog', { name: /terminal/i });
+    const input = screen.getByLabelText(content.copy.terminal.inputLabel) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'exit' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    if (input.value === 'exit') fireEvent.submit(input.closest('form') as HTMLFormElement);
+    await waitFor(() => {
+      const q = parseTransform(dialog(/terminal/i));
+      const traveling = q.translateY !== null && q.translateY > 100 && q.scale !== null && q.scale < 0.6;
+      expect(traveling, `expected exit travel toward dock icon, got: ${q.raw}`).toBe(true);
+    }, { timeout: 1500 });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /terminal/i })).not.toBeInTheDocument(), { timeout: 2500 });
+  });
+});
+
 describe('continuous dock magnification', () => {
   function dockScale(title: string) {
     const btn = screen.getByRole('button', { name: new RegExp(`${title}.*dock`, 'i') });
@@ -256,6 +372,30 @@ describe('dock launch bounce', () => {
     const bouncing = btn.querySelector<HTMLElement>('[data-launch-bounce]');
     expect(bouncing, 'expected a bouncing dock icon element').not.toBeNull();
     expect(bouncing!.style.animation).toContain('dockLaunchBounce');
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+  });
+
+  it('does not bounce when re-clicking an already-open app from the dock (focus only)', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    // Wait out the first bounce, then re-click the already-open app.
+    await waitFor(() => expect(screen.getByRole('button', { name: /projects.*dock/i }).querySelector('[data-launch-bounce]')).toBeNull(), { timeout: 2500 });
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    const btn = screen.getByRole('button', { name: /projects.*dock/i });
+    expect(btn.querySelector('[data-launch-bounce]')).toBeNull();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+  });
+
+  it('bounces when restoring a minimized app from the dock', async () => {
+    await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 2500 });
+    fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
+    const btn = screen.getByRole('button', { name: /projects.*dock/i });
+    expect(btn.querySelector('[data-launch-bounce]'), 'expected bounce on minimized restore').not.toBeNull();
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 

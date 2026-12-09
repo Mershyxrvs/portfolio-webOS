@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { animate as animateValue, motion, useMotionValue, type AnimationPlaybackControls } from 'framer-motion';
 import type { AppEntry } from '../apps/registry';
 import {
@@ -7,7 +7,9 @@ import {
   type WindowState,
 } from '../os/windowManager';
 import {
-  elementCenterBySelector,
+  desktopIconSelector,
+  dockIconSelector,
+  measureElementCenter,
   jelloForVelocity,
   originTransformFor,
   useMotionDisabled,
@@ -26,6 +28,13 @@ interface Props {
   onMove: (x: number, y: number, viewport: { width: number; height: number }) => void;
   /** Center (viewport px) of the icon this window was launched from, if measured. */
   originPoint?: Point | null;
+  /**
+   * Pending terminal-originated travel-close request for this window:
+   * `point` is the measured dock-icon destination (null = unmeasured).
+   * Consumed once (nonce), then the owner clears it via onTravelCloseConsumed.
+   */
+  travelCloseRequest?: { point: Point | null; nonce: number } | null;
+  onTravelCloseConsumed?: () => void;
   children: ReactNode;
 }
 
@@ -35,14 +44,15 @@ const lightBtn =
 /** How long the genie/close travel runs before the real state change unmounts. */
 const TRAVEL_MS = 420;
 
-export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, children }: Props) {
+export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, travelCloseRequest, onTravelCloseConsumed, children }: Props) {
   const motionDisabled = useMotionDisabled();
   const dragRef = useRef<{
     startX: number; startY: number; origX: number; origY: number;
     lastX: number; lastY: number; lastT: number; vx: number; vy: number;
   } | null>(null);
   const travelTimer = useRef<number | undefined>(undefined);
-  const [travel, setTravel] = useState<{ kind: 'minimize' | 'close'; transform: OriginTransform } | null>(null);
+  const decayTimer = useRef<number | undefined>(undefined);
+  const [travel, setTravel] = useState<{ transform: OriginTransform } | null>(null);
 
   // Jello: motion values set directly from drag velocity while dragging;
   // on release an under-damped spring animates them back to identity, so
@@ -50,16 +60,33 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   const skewX = useMotionValue(0);
   const scaleX = useMotionValue(1);
   const scaleY = useMotionValue(1);
-  const skewTarget = skewX;
-  const scaleXTarget = scaleX;
-  const scaleYTarget = scaleY;
   const jelloControls = useRef<AnimationPlaybackControls[]>([]);
 
   function setJello(vx: number, vy: number) {
     const j = jelloForVelocity(vx, vy, !motionDisabled && !win.maximized);
-    skewTarget.set(j.skewX);
-    scaleXTarget.set(j.scaleX);
-    scaleYTarget.set(j.scaleY);
+    skewX.set(j.skewX);
+    scaleX.set(j.scaleX);
+    scaleY.set(j.scaleY);
+  }
+
+  // Stationary-hold decay: while dragging, if no move events arrive, poll
+  // the last-move timestamp and decay the smoothed velocity toward zero so
+  // the wobble springs back to identity BEFORE pointerup.
+  function startDecayPolling() {
+    stopDecayPolling();
+    decayTimer.current = window.setInterval(() => {
+      const d = dragRef.current;
+      if (!d) { stopDecayPolling(); return; }
+      if (Date.now() - d.lastT < 120) return;
+      d.vx *= 0.4;
+      d.vy *= 0.4;
+      setJello(d.vx, d.vy);
+      if (Math.hypot(d.vx, d.vy) < 60) { d.vx = 0; d.vy = 0; setJello(0, 0); }
+    }, 40);
+  }
+  function stopDecayPolling() {
+    window.clearInterval(decayTimer.current);
+    decayTimer.current = undefined;
   }
 
   function onTitlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -68,8 +95,9 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     jelloControls.current.forEach((c) => c.stop());
     dragRef.current = {
       startX: e.clientX, startY: e.clientY, origX: win.geometry.x, origY: win.geometry.y,
-      lastX: e.clientX, lastY: e.clientY, lastT: e.timeStamp || Date.now(), vx: 0, vy: 0,
+      lastX: e.clientX, lastY: e.clientY, lastT: Date.now(), vx: 0, vy: 0,
     };
+    startDecayPolling();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   }
   function onTitlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
@@ -84,7 +112,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     );
     onMove(pos.x, pos.y, viewport);
     // Smoothed pointer velocity (px/s) feeds the jello springs.
-    const now = e.timeStamp || Date.now();
+    const now = Date.now();
     const dt = Math.max(8, now - d.lastT) / 1000;
     const instVx = (e.clientX - d.lastX) / dt;
     const instVy = (e.clientY - d.lastY) / dt;
@@ -95,11 +123,12 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   }
   function endDrag() {
     dragRef.current = null;
+    stopDecayPolling();
     // Release: under-damped springs return to identity with subtle overshoot.
     if (motionDisabled) {
-      skewTarget.set(0);
-      scaleXTarget.set(1);
-      scaleYTarget.set(1);
+      skewX.set(0);
+      scaleX.set(1);
+      scaleY.set(1);
       return;
     }
     jelloControls.current.forEach((c) => c.stop());
@@ -129,30 +158,54 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   // window; without this, focus would drop to <body>. Land it on the app's
   // persistent dock button instead, so Enter restores/reopens right away.
   function focusDockButton() {
-    document.querySelector<HTMLElement>(`[data-dock-app="${app.id}"]`)?.focus();
+    document.querySelector<HTMLElement>(dockIconSelector(app.id))?.focus();
   }
 
   /** Start a travel (genie-lite minimize / close-into-icon), then commit. */
-  function travelTo(point: Point | null, kind: 'minimize' | 'close', commit: () => void) {
+  function travelTo(point: Point | null, commit: () => void) {
     if (motionDisabled) { commit(); return; }
     const t = originTransformFor(rect, point);
     if (!t) { commit(); return; } // unmeasured target: plain fallback, no travel
-    setTravel({ kind, transform: t });
+    setTravel({ transform: t });
     window.clearTimeout(travelTimer.current);
     travelTimer.current = window.setTimeout(commit, TRAVEL_MS);
   }
 
   function onCloseClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) focusDockButton();
-    const point = elementCenterBySelector(`[data-desktop-app="${app.id}"]`)
-      ?? elementCenterBySelector(`[data-dock-app="${app.id}"]`);
-    travelTo(point, 'close', onClose);
+    const point = measureElementCenter(desktopIconSelector(app.id))
+      ?? measureElementCenter(dockIconSelector(app.id));
+    travelTo(point, onClose);
   }
   function onMinimizeClick(e: React.MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) focusDockButton();
-    const point = elementCenterBySelector(`[data-dock-app="${app.id}"]`);
-    travelTo(point, 'minimize', onMinimize);
+    const point = measureElementCenter(dockIconSelector(app.id));
+    travelTo(point, onMinimize);
   }
+
+  // Terminal-originated travel-close (close <app> / exit): run the same
+  // FLIP travel to the dock icon, then dispatch the real close. Disabled
+  // motion or an unmeasured dock target commits immediately. The request
+  // is consumed exactly once (nonce) and cleared by the owner.
+  const consumedTravelNonce = useRef<number | null>(null);
+  const consumedCallbackRef = useRef(onTravelCloseConsumed);
+  consumedCallbackRef.current = onTravelCloseConsumed;
+  useEffect(() => {
+    if (!travelCloseRequest) return;
+    if (consumedTravelNonce.current === travelCloseRequest.nonce) return;
+    consumedTravelNonce.current = travelCloseRequest.nonce;
+    const point = travelCloseRequest.point
+      ?? measureElementCenter(dockIconSelector(app.id))
+      ?? measureElementCenter(desktopIconSelector(app.id));
+    consumedCallbackRef.current?.();
+    travelTo(point, onClose);
+    // travelCloseRequest identity/nonce drives this; rect/onClose are the
+    // current render's values at consumption time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [travelCloseRequest, motionDisabled]);
+
+  // Stop decay polling if the window unmounts mid-drag.
+  useEffect(() => () => stopDecayPolling(), []);
 
   const initial = motionDisabled
     ? { opacity: 0 }

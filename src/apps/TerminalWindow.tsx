@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { content } from '../content/content';
 import {
-  completeInput, executeCommand, pushHistory, type ShellSeams,
+  completeInput, executeCommand, pushHistory, type TerminalSeams,
 } from './terminalShell';
 import { terminalWelcomeLines, useStableNoop, useTerminalContext } from './terminalContext';
+import { dockIconSelector, measureElementCenter } from '../os/motion';
 
-const FALLBACK_SEAMS: ShellSeams = {
+const FALLBACK_SEAMS: TerminalSeams = {
   apps: [],
   getTheme: () => 'light',
   setTheme: () => {},
@@ -48,7 +49,10 @@ export function TerminalWindow() {
     e.preventDefault();
     const value = input;
     const nextHistory = pushHistory(history, value);
-    const result = executeCommand(value, seams, nextHistory);
+    // Origin for `open`/`close` launches: this terminal window's center,
+    // measured before any dispatch unmounts/moves windows.
+    const originPoint = measureElementCenter('[data-app-id="terminal"]');
+    const result = executeCommand(value, seams, nextHistory, originPoint);
     if (result.clear) {
       setLines([]);
     } else {
@@ -64,7 +68,7 @@ export function TerminalWindow() {
       // persistent dock button (WindowFrame's keyboard-close target) instead
       // of dropping it to <body>. On mobile the sheet-close focus restore
       // to the home grid runs after this and wins.
-      document.querySelector<HTMLElement>('[data-dock-app="terminal"]')?.focus();
+      document.querySelector<HTMLElement>(dockIconSelector('terminal'))?.focus();
     }
     if (result.exit) closeSelf();
   }

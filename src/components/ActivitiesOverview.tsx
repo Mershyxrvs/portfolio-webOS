@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import type { AppEntry, AppId } from '../apps/registry';
+import { appById, type AppEntry, type AppId } from '../apps/registry';
 import type { WindowState } from '../os/windowManager';
 import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
@@ -22,22 +22,41 @@ interface Props {
  * (icon, title, mini titlebar, glass tint) built from registry + WM state —
  * deliberately not live window clones. Esc/backdrop closes with no WM
  * change; selecting a preview restores/focuses via the caller's WM actions.
- * Focus follows the Spotlight/AboutDialog pattern: first preview (or the
- * container when empty) on open, opener restored on unmount.
+ * Focus: first preview (or the container when empty) on open; Esc/backdrop
+ * restores the opener, while a select lands focus INSIDE the selected
+ * window (its close button) instead of returning to the opener.
  */
 export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
   const motionDisabled = useMotionDisabled();
   const containerRef = useRef<HTMLDivElement>(null);
   const firstPreviewRef = useRef<HTMLButtonElement>(null);
+  const selectedIdRef = useRef<AppId | null>(null);
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     if (firstPreviewRef.current) firstPreviewRef.current.focus();
     else containerRef.current?.focus();
     return () => {
+      const selectedId = selectedIdRef.current;
+      if (selectedId) {
+        // Select path: land focus inside the selected window. The window
+        // is already mounted/restored by the caller's dispatch at commit.
+        const winEl = document.querySelector(`[data-app-id="${selectedId}"]`);
+        const title = appById(selectedId)?.title;
+        const closeBtn = winEl?.querySelector<HTMLElement>('button')
+          ? Array.from(winEl.querySelectorAll<HTMLElement>('button'))
+              .find((b) => b.getAttribute('aria-label') === `Close ${title} window`)
+          : undefined;
+        if (closeBtn) { closeBtn.focus(); return; }
+      }
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, []);
+
+  function handleSelect(id: AppId) {
+    selectedIdRef.current = id;
+    onSelect(id);
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -84,7 +103,7 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
                   data-status={win.status}
                   data-app-id={app.id}
                   aria-label={content.copy.shell.activitiesPreviewLabel.replace('{title}', app.title)}
-                  onClick={() => onSelect(app.id)}
+                  onClick={() => handleSelect(app.id)}
                   initial={motionDisabled ? { opacity: 1 } : { opacity: 0, scale: 0.92, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={motionDisabled ? { duration: 0 } : { type: 'spring' as const, stiffness: 320, damping: 24, delay: i * 0.03 }}
@@ -102,11 +121,6 @@ export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
                   <span className="flex flex-col items-center gap-2 px-3 py-5">
                     <AppIcon app={app} className="h-14 w-14" iconClassName="h-7 w-7" />
                     <span className="text-sm font-medium text-neutral-800 dark:text-neutral-100">{app.title}</span>
-                    {win.status === 'minimized' && (
-                      <span className="rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-medium text-white">
-                        {content.copy.shell.activitiesMinimized}
-                      </span>
-                    )}
                   </span>
                 </motion.button>
               </li>

@@ -133,7 +133,7 @@ describe('ticket 07 keyboard-only pass: overview open/select/Esc focus', () => {
     expect(opener).toHaveAttribute('aria-expanded', 'true');
     const preview = within(ov).getByRole('button', { name: /show about me window/i });
     // Preview carries the app's squircle tile artwork (v2-05 consistency).
-    expect(preview.querySelector('[data-app-icon="about-me"][data-icon-variant="tile"] svg')).not.toBeNull();
+    expect(preview.querySelector('svg')).not.toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(preview));
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -142,7 +142,7 @@ describe('ticket 07 keyboard-only pass: overview open/select/Esc focus', () => {
     expect(opener).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('Enter on a preview selects it, closes the overview, and focus returns to the opener (Spotlight pattern)', async () => {
+  it('Enter on a preview selects it, closes the overview, and focus lands inside the selected window', async () => {
     await renderDesktop();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
@@ -161,8 +161,9 @@ describe('ticket 07 keyboard-only pass: overview open/select/Esc focus', () => {
     expect(Number(projects.style.zIndex)).toBeGreaterThan(
       Number(screen.getByRole('dialog', { name: /about me/i }).style.zIndex),
     );
-    // … and DOM focus is back on the opener, never <body>.
-    expect(document.activeElement).toBe(opener);
+    // … and DOM focus lands inside the selected window (its close button),
+    // never on <body> and not back on the Activities opener.
+    await waitFor(() => expect(document.activeElement).toBe(within(projects).getByRole('button', { name: /close projects window/i })));
   });
 });
 

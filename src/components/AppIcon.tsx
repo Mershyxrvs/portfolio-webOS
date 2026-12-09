@@ -33,9 +33,6 @@ export function AppIcon({ app, variant = 'tile', className = '', iconClassName =
   if (variant === 'folder') {
     return (
       <span
-        data-app-icon={app.id}
-        data-icon-variant="folder"
-        data-glyph-tone={glyphTone}
         className="relative flex h-12 w-14 items-center justify-center"
       >
         {/* Blue glass folder body */}
@@ -49,8 +46,6 @@ export function AppIcon({ app, variant = 'tile', className = '', iconClassName =
         {/* Bottom-right squircle app badge (registry gradient + glyph) */}
         <span
           aria-hidden="true"
-          data-app-badge="true"
-          data-glyph-tone={glyphTone}
           className={`absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br shadow-md ring-2 ring-white/80 ${app.gradient}`}
         >
           <SquircleSheen />
@@ -62,9 +57,6 @@ export function AppIcon({ app, variant = 'tile', className = '', iconClassName =
   return (
     <span
       aria-hidden="true"
-      data-app-icon={app.id}
-      data-icon-variant="tile"
-      data-glyph-tone={glyphTone}
       className={`relative flex items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br shadow-lg ring-1 ring-white/40 ${app.gradient} ${className}`}
     >
       <SquircleSheen />

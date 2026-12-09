@@ -6,10 +6,10 @@ import {
   executeCommand,
   parseCommand,
   pushHistory,
-  type ShellSeams,
+  type TerminalSeams,
 } from './terminalShell';
 
-function makeSeams(overrides: Partial<ShellSeams> = {}): ShellSeams & {
+function makeSeams(overrides: Partial<TerminalSeams> = {}): TerminalSeams & {
   opened: string[]; closed: string[]; themes: string[];
 } {
   const opened: string[] = []; const closed: string[] = []; const themes: string[] = [];
@@ -225,6 +225,6 @@ describe('copy wiring', () => {
   it('seams object is not mutated by vi.fn sanity (openApp is injectable)', () => {
     const seams = makeSeams({ openApp: vi.fn() });
     executeCommand('open about-me', seams, []);
-    expect(seams.openApp).toHaveBeenCalledWith('about-me');
+    expect(seams.openApp).toHaveBeenCalledWith('about-me', undefined);
   });
 });

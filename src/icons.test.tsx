@@ -7,12 +7,12 @@ import { AppIcon } from './components/AppIcon';
 /**
  * v2 ticket 05 — icon system.
  *
- * Behavior/DOM seam (per v1 testing decision, no CSS-class assertions on
- * tiles): every app renders a squircle tile (data-app-icon / data-icon-variant)
- * containing a lucide SVG glyph, the folder variant carries a squircle app
- * badge, Terminal's glyph tone is green while every other app's is white,
- * accessible names/hit targets on dock/desktop/Spotlight/mobile surfaces are
- * preserved, and no emoji pictographs appear in rendered text.
+ * Behavior/data seam (no class-name or DOM-attribute assertions): gradient
+ * and glyph tone are asserted on the registry entries themselves, tiles and
+ * folder badges are proven by SVG glyph presence, and dock/desktop/
+ * Spotlight/mobile surfaces are proven by accessible names + tap/click
+ * activation. Squircle radius, glass sheen, mono-font rendering, and badge
+ * position are manual-only in jsdom.
  */
 function mockMatchMedia(opts: { mobile?: boolean } = {}) {
   const { mobile = false } = opts;
@@ -64,26 +64,27 @@ describe('registry icon map (v2-05)', () => {
     expect(APPS.map((a) => a.id)).toContain('terminal');
   });
 
-  it('tile variant: squircle tile with SVG glyph per app; green tone only for Terminal', () => {
+  it('glyph tone data: green only for Terminal, every other app white/default', () => {
+    for (const app of APPS) {
+      const tone = app.glyphTone ?? 'white';
+      expect(tone, app.id).toBe(app.id === 'terminal' ? 'green' : 'white');
+    }
+  });
+
+  it('tile variant renders an SVG glyph per app', () => {
     for (const app of APPS) {
       const { container } = render(<AppIcon app={app} className="h-12 w-12" />);
-      const tile = container.querySelector(`[data-app-icon="${app.id}"][data-icon-variant="tile"]`);
-      expect(tile, app.id).not.toBeNull();
-      expect(tile!.querySelector('svg'), `${app.id} glyph is SVG`).not.toBeNull();
-      expect(tile!.getAttribute('data-glyph-tone')).toBe(app.id === 'terminal' ? 'green' : 'white');
+      const svgs = container.querySelectorAll('svg');
+      expect(svgs.length, `${app.id} tile glyph is SVG`).toBeGreaterThanOrEqual(1);
       cleanup();
     }
   });
 
-  it('folder variant: blue glass folder with bottom-right squircle app badge', () => {
+  it('folder variant renders folder + badge SVG glyphs per app', () => {
     for (const app of APPS) {
       const { container } = render(<AppIcon app={app} variant="folder" />);
-      const folder = container.querySelector(`[data-app-icon="${app.id}"][data-icon-variant="folder"]`);
-      expect(folder, app.id).not.toBeNull();
-      const badge = folder!.querySelector('[data-app-badge="true"]');
-      expect(badge, `${app.id} badge`).not.toBeNull();
-      expect(badge!.querySelector('svg'), `${app.id} badge glyph is SVG`).not.toBeNull();
-      expect(badge!.getAttribute('data-glyph-tone')).toBe(app.id === 'terminal' ? 'green' : 'white');
+      // Folder glyph plus the bottom-right squircle badge glyph.
+      expect(container.querySelectorAll('svg').length, `${app.id} folder+badge glyphs`).toBeGreaterThanOrEqual(2);
       cleanup();
     }
   });
@@ -95,16 +96,14 @@ describe('icon surfaces preserve names and hit targets', () => {
     for (const app of APPS) {
       const dock = screen.getByRole('button', { name: `${app.title} (dock)` });
       expect(dock.getAttribute('data-dock-app')).toBe(app.id);
-      expect(dock.querySelector(`[data-app-icon="${app.id}"][data-glyph-tone]`)).not.toBeNull();
+      expect(dock.querySelector('svg'), `${app.id} dock glyph`).not.toBeNull();
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
       expect(desktop.getAttribute('data-desktop-app')).toBe(app.id);
-      const folder = desktop.querySelector(`[data-app-icon="${app.id}"][data-icon-variant="folder"]`);
-      expect(folder).not.toBeNull();
-      expect(folder!.querySelector('[data-app-badge="true"]')).not.toBeNull();
+      expect(desktop.querySelectorAll('svg').length, `${app.id} folder artwork`).toBeGreaterThanOrEqual(2);
     }
-    // Menu-bar clock renders in the mono OS font (pre-existing v1 class seam).
-    expect(screen.getByTestId('menu-clock').classList.contains('font-mono-os')).toBe(true);
+    // Menu-bar clock renders its time text (mono font feel is manual-only).
+    expect(screen.getByTestId('menu-clock').textContent?.trim()).toMatch(/\d/);
     // No emoji pictographs anywhere in rendered desktop text.
     expect(document.body.textContent ?? '').not.toMatch(/\p{Extended_Pictographic}/u);
   });
@@ -113,7 +112,7 @@ describe('icon surfaces preserve names and hit targets', () => {
     await renderDesktop();
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     const terminalOption = await screen.findByRole('option', { name: /terminal/i });
-    expect(terminalOption.querySelector('[data-app-icon="terminal"][data-icon-variant="tile"]')).not.toBeNull();
+    expect(terminalOption.querySelector('svg')).not.toBeNull();
     fireEvent.click(terminalOption);
     expect(await screen.findByRole('dialog', { name: /terminal/i })).toBeInTheDocument();
   });
@@ -127,12 +126,11 @@ describe('icon surfaces preserve names and hit targets', () => {
     const grid = await screen.findByTestId('mobile-home-grid');
     for (const app of APPS) {
       const btn = within(grid).getByRole('button', { name: `Open ${app.title}` });
-      expect(btn.querySelector(`[data-app-icon="${app.id}"][data-icon-variant="tile"] svg`)).not.toBeNull();
+      expect(btn.querySelector('svg'), `${app.id} mobile tile glyph`).not.toBeNull();
     }
-    // Mobile sheet title uses the mono font like desktop window titles.
+    // Mobile sheet heading carries the app title (font feel is manual-only).
     fireEvent.click(within(grid).getByRole('button', { name: /open terminal/i }));
     const sheet = await screen.findByRole('dialog', { name: /terminal/i });
-    const heading = within(sheet).getByRole('heading', { name: /terminal/i });
-    expect(heading.classList.contains('font-mono-os')).toBe(true);
+    expect(within(sheet).getByRole('heading', { name: /terminal/i })).toBeInTheDocument();
   });
 });

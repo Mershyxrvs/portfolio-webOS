@@ -6,16 +6,19 @@ import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from '.
 import { content } from './content/content';
 import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } from './os/theme';
 import { currentDeviceIsLowPower } from './os/lowPower';
-import { usePrefersReducedMotion } from './os/usePrefersReducedMotion';
 import { useWindowManager } from './os/useWindowManager';
-import { elementCenterBySelector, type Point } from './os/motion';
+import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
+import {
+  desktopIconSelector,
+  dockIconSelector,
+  measureElementCenter,
+  useMotionDisabled,
+  type Point,
+} from './os/motion';
 import {
   BootSplash,
   ShutdownLog,
-  BOOT_DURATION_MS,
-  MOBILE_BOOT_DURATION_MS,
   SHUTDOWN_DURATION_MS,
-  BLACK_BEAT_MS,
 } from './components/BootSplash';
 import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
@@ -38,15 +41,7 @@ function systemPrefersDark(): boolean {
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
 
-/**
- * Power phases (v2 ticket 02): boot log → desktop → shutdown log → black
- * beat (restart only) → boot log/off. Reduced motion / low power jumps
- * straight to the phase's end state (desktop/off) with no timers.
- */
-type PowerPhase = 'boot' | 'desktop' | 'shutdown' | 'black' | 'off';
-
 export default function App() {
-  const reducedMotion = usePrefersReducedMotion();
   const isMobile = useIsMobileViewport();
   const isMobileRef = useRef(isMobile);
   useEffect(() => {
@@ -57,16 +52,20 @@ export default function App() {
   );
   // Low-powered devices (code-review #9): `data-low-power` on <html> reduces
   // glass blur / non-essential animation via CSS; layout is unchanged.
-  // Ticket 07 gate: low power also disables the JS-paced effects (boot/
-  // shutdown/stagger) exactly like reduced motion — one gate for all of it.
   const [lowPower] = useState(() => currentDeviceIsLowPower());
-  const motionDisabled = reducedMotion || lowPower;
-  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (motionDisabled ? 'desktop' : 'boot'));
-  const [bootCycle, setBootCycle] = useState(0);
-  const [afterShutdown, setAfterShutdown] = useState<'off' | 'boot'>('off');
-  const [bootDurationMs, setBootDurationMs] = useState(() =>
-    isMobile ? MOBILE_BOOT_DURATION_MS : BOOT_DURATION_MS,
-  );
+  // One shared motion gate (v2 code-review #5): reduced-motion OR low-power
+  // (via the data-low-power attribute the effect below publishes) disables
+  // every JS-paced effect — boot/shutdown/stagger included (ticket 07).
+  const motionDisabled = useMotionDisabled();
+  const {
+    powerPhase,
+    bootCycle,
+    bootDurationMs,
+    skipBoot,
+    beginRestart,
+    beginShutdown,
+    beginPowerOn,
+  } = usePowerSequence(motionDisabled, isMobile);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
@@ -85,12 +84,14 @@ export default function App() {
   // or dock icon), measured before the window mounts so its open/restore
   // transition can grow from that point. Null when unmeasured -> fallback.
   const [launchOrigins, setLaunchOrigins] = useState<Partial<Record<AppId, Point | null>>>({});
-  const openApp = useCallback((id: AppId, source?: 'dock' | 'desktop') => {
-    const point = source === 'desktop'
-      ? elementCenterBySelector(`[data-desktop-app="${id}"]`)
-      : source === 'dock'
-        ? elementCenterBySelector(`[data-dock-app="${id}"]`)
-        : null;
+  const openApp = useCallback((id: AppId, source?: 'dock' | 'desktop', originPoint?: Point | null) => {
+    const point = originPoint !== undefined
+      ? originPoint
+      : source === 'desktop'
+        ? measureElementCenter(desktopIconSelector(id))
+        : source === 'dock'
+          ? measureElementCenter(dockIconSelector(id))
+          : null;
     setLaunchOrigins((prev) => ({ ...prev, [id]: point }));
     dispatch({ type: 'open', appId: id });
   }, [dispatch]);
@@ -150,21 +151,43 @@ export default function App() {
     persistTheme(next);
   }, []);
 
+  // Pending terminal-originated travel-close (v2 code-review #9): the
+  // target window plays the existing FLIP travel to its dock icon, then
+  // dispatches the real close. `point` is the measured dock destination.
+  const [travelClose, setTravelClose] = useState<{ appId: AppId; point: Point | null; nonce: number } | null>(null);
+  const travelCloseNonce = useRef(0);
+  const clearTravelClose = useCallback(() => setTravelClose(null), []);
+  const requestTravelClose = useCallback((id: AppId, originPoint?: Point | null) => {
+    if (windowManagerState.windows[id]?.status !== 'open') {
+      dispatch({ type: 'close', appId: id });
+      return;
+    }
+    travelCloseNonce.current += 1;
+    setTravelClose({
+      appId: id,
+      point: measureElementCenter(dockIconSelector(id)) ?? originPoint ?? null,
+      nonce: travelCloseNonce.current,
+    });
+  }, [dispatch, windowManagerState]);
+
   // Terminal seams (v2 ticket 04): dispatch the real window manager / mobile
-  // sheet and theme. `exit`/`close terminal` closes via the same seams.
-  const terminalOpenApp = useCallback((id: string) => {
-    if (isMobileRef.current) openMobileApp(id as AppId);
-    else openApp(id as AppId);
+  // sheet and theme. Ids are the closed AppId union at this boundary; the
+  // shell validates raw input against the registry and errors helpfully
+  // before any seam is called. `exit`/`close terminal` close via the same
+  // seams, with travel-close on desktop.
+  const terminalOpenApp = useCallback((id: AppId, originPoint?: Point | null) => {
+    if (isMobileRef.current) openMobileApp(id);
+    else openApp(id, undefined, originPoint);
   }, [openApp, openMobileApp]);
-  const terminalCloseApp = useCallback((id: string) => {
+  const terminalCloseApp = useCallback((id: AppId, originPoint?: Point | null) => {
     if (isMobileRef.current) {
       if (mobileSheet.activeAppId === id) closeMobileSheet();
-    } else dispatch({ type: 'close', appId: id as AppId });
-  }, [dispatch, mobileSheet.activeAppId, closeMobileSheet]);
+    } else requestTravelClose(id, originPoint);
+  }, [mobileSheet.activeAppId, closeMobileSheet, requestTravelClose]);
   const terminalCloseSelf = useCallback(() => {
     if (isMobileRef.current) closeMobileSheet();
-    else dispatch({ type: 'close', appId: 'terminal' });
-  }, [dispatch, closeMobileSheet]);
+    else requestTravelClose('terminal');
+  }, [closeMobileSheet, requestTravelClose]);
   // v2 ticket 06 crossing: the session belongs to neither shell alone — it
   // resets only when the terminal is closed in BOTH shells. A breakpoint
   // excursion (sheet open -> desktop closed underneath, or vice versa)
@@ -173,41 +196,13 @@ export default function App() {
     ? 'open' as const
     : (windowManagerState.windows['terminal']?.status ?? 'closed');
 
-  // Boot log: ≤1.8s desktop / ~1s mobile (captured at boot start), click/any-key skip.
-  useEffect(() => {
-    if (powerPhase !== 'boot') return;
-    const id = window.setTimeout(() => setPowerPhase('desktop'), bootDurationMs);
-    return () => window.clearTimeout(id);
-  }, [powerPhase, bootCycle, bootDurationMs]);
-
-  // Shutdown log (~1.4s, not skippable) → off, or → black beat when restarting.
-  useEffect(() => {
-    if (powerPhase !== 'shutdown') return;
-    const id = window.setTimeout(() => {
-      setPowerPhase(afterShutdown === 'boot' ? 'black' : 'off');
-    }, SHUTDOWN_DURATION_MS);
-    return () => window.clearTimeout(id);
-  }, [powerPhase, afterShutdown]);
-
-  const startBoot = useCallback(() => {
-    setBootDurationMs(isMobileRef.current ? MOBILE_BOOT_DURATION_MS : BOOT_DURATION_MS);
-    setBootCycle((c) => c + 1);
-    setPowerPhase('boot');
-  }, []);
-
-  // Brief black beat between the shutdown log and boot log on Restart.
-  useEffect(() => {
-    if (powerPhase !== 'black') return;
-    const id = window.setTimeout(startBoot, BLACK_BEAT_MS);
-    return () => window.clearTimeout(id);
-  }, [powerPhase, startBoot]);
-
-  const skipBoot = useCallback(() => setPowerPhase('desktop'), []);
+  // Power-phase timers/transitions live in usePowerSequence (see above).
 
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
     resetWindowManager();
     setLaunchOrigins({});
+    setTravelClose(null);
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
     setAboutOpen(false);
     setSpotlightOpen(false);
@@ -246,24 +241,33 @@ export default function App() {
   // Restart: shutdown log → black beat → boot log → fresh desktop (one cycle).
   const restart = useCallback(() => {
     resetToFreshBoot();
-    if (motionDisabled) {
-      setPowerPhase('desktop');
-    } else {
-      setAfterShutdown('boot');
-      setPowerPhase('shutdown');
-    }
-  }, [resetToFreshBoot, motionDisabled]);
+    beginRestart();
+  }, [resetToFreshBoot, beginRestart]);
 
   const handleShutdown = useCallback(() => {
-    setAfterShutdown('off');
-    setPowerPhase(motionDisabled ? 'off' : 'shutdown');
-  }, [motionDisabled]);
+    beginShutdown();
+  }, [beginShutdown]);
 
   const handlePowerOn = useCallback(() => {
     resetToFreshBoot();
-    if (motionDisabled) setPowerPhase('desktop');
-    else startBoot();
-  }, [resetToFreshBoot, motionDisabled, startBoot]);
+    beginPowerOn();
+  }, [resetToFreshBoot, beginPowerOn]);
+
+  // Focus after power-on (v2 code-review #11): when boot completes/skips
+  // (or a disabled-motion power cycle) enters the desktop, land focus on
+  // the About window's close button — a deterministic desktop landing
+  // spot, instead of <body>.
+  const prevPowerPhaseRef = useRef<PowerPhase | null>(null);
+  useEffect(() => {
+    const prev = prevPowerPhaseRef.current;
+    prevPowerPhaseRef.current = powerPhase;
+    if (powerPhase !== 'desktop' || prev === 'desktop' || isMobile) return;
+    const title = appById(DEFAULT_APP_ID)?.title;
+    const winEl = document.querySelector(`[data-app-id="${DEFAULT_APP_ID}"]`);
+    Array.from(winEl?.querySelectorAll<HTMLElement>('button') ?? []).find(
+      (b) => b.getAttribute('aria-label') === `Close ${title} window`,
+    )?.focus();
+  }, [powerPhase, isMobile]);
 
   // Activities previews: every open or minimized window exactly once,
   // derived from registry + WM state (closed apps excluded).
@@ -276,7 +280,7 @@ export default function App() {
     (id: AppId) => {
       const win = windowManagerState.windows[id];
       if (win?.status === 'minimized') {
-        setLaunchOrigins((prev) => ({ ...prev, [id]: elementCenterBySelector(`[data-dock-app="${id}"]`) }));
+        setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
         dispatch({ type: 'restore', appId: id });
       } else if (win?.status === 'open') {
         dispatch({ type: 'focus', appId: id });
@@ -411,6 +415,8 @@ export default function App() {
                   onFocus={() => dispatch({ type: 'focus', appId: app.id })}
                   onMove={(x, y, viewport) => dispatch({ type: 'move', appId: app.id, x, y, viewport })}
                   originPoint={launchOrigins[app.id] ?? null}
+                  travelCloseRequest={travelClose?.appId === app.id ? travelClose : null}
+                  onTravelCloseConsumed={clearTravelClose}
                 >
                   {renderAppContent(app)}
                 </WindowFrame>
@@ -438,9 +444,13 @@ export default function App() {
       {spotlightOpen && (
         <Spotlight
           apps={APPS}
-          onSelect={(id) => {
+          onSelect={(id, originPoint) => {
             if (isMobile) openMobileApp(id);
-            else openApp(id);
+            else if (windowManagerState.windows[id]?.status === 'minimized') {
+              // Minimized-restore travels from the dock icon.
+              setLaunchOrigins((prev) => ({ ...prev, [id]: measureElementCenter(dockIconSelector(id)) }));
+              dispatch({ type: 'open', appId: id });
+            } else openApp(id, undefined, originPoint);
             setSpotlightOpen(false);
           }}
           onClose={() => setSpotlightOpen(false)}

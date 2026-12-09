@@ -28,6 +28,8 @@ Status: release-ready v2 (v1 tickets 01–08 plus the v2 motion round, tickets v
   | `exit` | close the terminal window |
   | `sudo` | try it (easter egg) |
 
+  Kept extras: bare `theme` reports the current theme, `ls` also lists the app ids, and consecutive duplicate commands are stored once in history.
+
 - **Icons** — macOS-style squircle tiles with per-app gradients and white glyphs (Terminal is near-black with a green `>_`); the gradient/glyph map is one entry per app in `src/apps/registry.tsx`. Desktop entries are blue glass folders with a small squircle app badge, the menu-bar clock and window titles use the mono font, and there are no emoji glyphs anywhere.
 - **Mobile** — the faster boot log, spring sheet transitions, a fully usable terminal sheet (prompt pinned above the soft keyboard), and the squircle home grid with a static dock. No overview, hot corner, Super key, jello, genie travel, magnification, or launch bounce on touch.
 
