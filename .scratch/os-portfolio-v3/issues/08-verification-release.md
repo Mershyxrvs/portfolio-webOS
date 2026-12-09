@@ -4,11 +4,15 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Expanded smoke pass evidenced per step (named test files; manual-only items listed explicitly with no jsdom pixel/feel claims)
-- [ ] Keyboard pass covers social popover focus return, project detail navigation, feeds like/share, and Experience download; accessible names verified on all new surfaces
-- [ ] Reduced-motion/low-power disable every v3 effect (magnification, hover, bounce, fade-close, feed animations) with identical end states — tested
-- [ ] All suites green; production build clean; preview smoke fetch covers `/` and assets (paper, PDF, avatars)
-- [ ] README updated for v3 (features, popover behavior, feeds, project details, Experience, manual checks); owner-swap and deploy sections still accurate
-- [ ] Spec audit: each v3 user story implemented+verified or explicitly reported as a gap — no silent drops
+- [x] Expanded smoke pass evidenced per step (named test files; manual-only items listed explicitly with no jsdom pixel/feel claims)
+- [x] Keyboard pass covers social popover focus return, project detail navigation, feeds like/share, and Experience download; accessible names verified on all new surfaces
+- [x] Reduced-motion/low-power disable every v3 effect (magnification, hover, bounce, fade-close, feed animations) with identical end states — tested
+- [x] All suites green; production build clean; preview smoke fetch covers `/` and assets (paper, PDF, avatars)
+- [x] README updated for v3 (features, popover behavior, feeds, project details, Experience, manual checks); owner-swap and deploy sections still accurate
+- [x] Spec audit: each v3 user story implemented+verified or explicitly reported as a gap — no silent drops
+
+## Comments
+
+- Resolved: implemented in commit `3015b5f`, merged to `integration/os-portfolio` in `425c696` (308/308 tests + clean build on final tip `f6f2d9d`, including v3 code-review fixes `7a18961`).

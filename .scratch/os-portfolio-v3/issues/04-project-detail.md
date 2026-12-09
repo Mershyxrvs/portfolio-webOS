@@ -4,12 +4,16 @@
 
 **Blocked by:** 01 (dock motion & social popover)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Card click opens the detail view; Back returns to the list with scroll position preserved; detail is fully scrollable including on mobile sheets
-- [ ] Overview, Highlights, Architecture flow, and tech stack render from content data; architecture steps show connected nodes in order with optional tech chips
-- [ ] View Live / GitHub footer buttons open their URLs in new tabs; buttons are always present in detail view
-- [ ] Clicking a button whose URL is missing shows the unavailable popover variant anchored to the button (focus-safe dismiss, Esc/outside close)
-- [ ] External links use target=_blank with rel="noopener noreferrer" and accessible names including the project title
-- [ ] Content-contract tests cover detail fields (architecture step shapes, unique/required fields where applicable); empty-section cases render without breakage
-- [ ] Window-manager behavior (minimize/restore preserving detail state, maximize, focus) works from both list and detail views; all suites green
+- [x] Card click opens the detail view; Back returns to the list with scroll position preserved; detail is fully scrollable including on mobile sheets
+- [x] Overview, Highlights, Architecture flow, and tech stack render from content data; architecture steps show connected nodes in order with optional tech chips
+- [x] View Live / GitHub footer buttons open their URLs in new tabs; buttons are always present in detail view
+- [x] Clicking a button whose URL is missing shows the unavailable popover variant anchored to the button (focus-safe dismiss, Esc/outside close)
+- [x] External links use target=_blank with rel="noopener noreferrer" and accessible names including the project title
+- [x] Content-contract tests cover detail fields (architecture step shapes, unique/required fields where applicable); empty-section cases render without breakage
+- [x] Window-manager behavior (minimize/restore preserving detail state, maximize, focus) works from both list and detail views; all suites green
+
+## Comments
+
+- Resolved: implemented in commit `72b067f`, merged to `integration/os-portfolio` in `3961c7c` (308/308 tests + clean build on final tip `f6f2d9d`, including v3 code-review fixes `7a18961`).

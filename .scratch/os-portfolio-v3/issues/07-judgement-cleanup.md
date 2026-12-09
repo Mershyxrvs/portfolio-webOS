@@ -4,10 +4,14 @@
 
 **Blocked by:** 02 (Experience folder), 04 (project detail)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Overview and terminal-seam/travel-close logic lives in dedicated hooks; App.tsx reads as composition (state wiring + rendering) with no behavior change in any flow
-- [ ] All shell aria-labels come from content copy; no visible or accessible strings remain hard-coded in shell components (audit listed in report)
-- [ ] No DOM/behavior diffs: full existing suites pass unmodified except tests whose import paths legitimately moved with extracted hooks (called out)
-- [ ] Documented acceptances noted where a future reader will look (README known-limitations or spec note): string-keyed WM internals by design, mobile Dock Home duplication
-- [ ] npm test and npm run build green at the tip; App.tsx line count reported honestly even if other tickets' additions offset extractions
+- [x] Overview and terminal-seam/travel-close logic lives in dedicated hooks; App.tsx reads as composition (state wiring + rendering) with no behavior change in any flow
+- [x] All shell aria-labels come from content copy; no visible or accessible strings remain hard-coded in shell components (audit listed in report)
+- [x] No DOM/behavior diffs: full existing suites pass unmodified except tests whose import paths legitimately moved with extracted hooks (called out)
+- [x] Documented acceptances noted where a future reader will look (README known-limitations or spec note): string-keyed WM internals by design, mobile Dock Home duplication
+- [x] npm test and npm run build green at the tip; App.tsx line count reported honestly even if other tickets' additions offset extractions
+
+## Comments
+
+- Resolved: implemented in commit `ad704d5`, merged to `integration/os-portfolio` in `7efb0ef` (308/308 tests + clean build on final tip `f6f2d9d`, including v3 code-review fixes `7a18961`).
