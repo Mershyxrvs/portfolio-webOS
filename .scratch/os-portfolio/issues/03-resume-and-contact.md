@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Desktop tracer bullet)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Resume window renders résumé sections from the content module in a document-style layout
 - [ ] Download PDF button downloads an actual PDF file (placeholder asset acceptable)
@@ -13,3 +13,7 @@
 - [ ] With no endpoint configured, submitting composes a correct mailto (recipient from content module, subject/body prefilled)
 - [ ] With an endpoint configured in the content module, submitting posts the form there and shows success/failure feedback
 - [ ] Tests cover both submission paths; content-contract checks cover résumé/contact data and pass
+
+## Comments
+
+- Resolved: implemented in commit `d3238e8`, merged to `integration/os-portfolio` in `15fe20d` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).

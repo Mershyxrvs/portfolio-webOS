@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Desktop tracer bullet)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Projects window lists every project from the content module as a card with cover, title, description, tech tags, and working GitHub/live links
 - [ ] Certifications window lists every certification as a card with issuer, title, date, and verify link
@@ -12,3 +12,7 @@
 - [ ] Links open in a new tab with appropriate rel attributes; missing optional links render gracefully (no dead buttons)
 - [ ] Content-contract checks cover projects/certifications (unique ids, required fields, well-formed links) and pass
 - [ ] Windows participate fully in window-manager behavior (drag, minimize to dock, maximize, focus)
+
+## Comments
+
+- Resolved: implemented in commit `8448c4f`, merged to `integration/os-portfolio` in `0c2ebda` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).

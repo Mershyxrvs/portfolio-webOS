@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Desktop tracer bullet)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] At phone widths, the desktop shell (draggable windows, menu bar clock layout) is replaced by home-screen grid + full-screen sheets
 - [ ] Every app in the registry appears in the grid and opens as a usable, scrollable full-screen sheet
@@ -12,3 +12,7 @@
 - [ ] No horizontal overflow, clipped windows, or drag-dependent interactions at phone widths
 - [ ] Theme toggle remains available and consistent with desktop behavior
 - [ ] Desktop behavior is unaffected above the breakpoint (resize across the breakpoint does not corrupt open-window state)
+
+## Comments
+
+- Resolved: implemented in commit `88221c4`, merged to `integration/os-portfolio` in `451baef` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03, 04, 05, 06, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Full smoke gate passes on desktop and phone viewports in both themes
 - [ ] All automated suites (window-manager behavior, content contract, theme/contact fallback) pass; production build is clean
@@ -12,3 +12,7 @@
 - [ ] README covers: local run, static deploy steps, content/asset/wallpaper swap instructions, form-endpoint activation, v2 wishlist
 - [ ] Owner handoff checklist delivered (assets to supply later, optional Formspree signup and custom domain)
 - [ ] No open spec user story is unimplemented or unverified; any gap is explicitly reported rather than silently dropped
+
+## Comments
+
+- Resolved: implemented in commit `54e7e4d`, merged to `integration/os-portfolio` in `f17fd44` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Desktop tracer bullet)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Logo menu opens with About / Restart / Shutdown items and closes on selection or outside click
 - [ ] About dialog shows owner identity and version info sourced from the content module
@@ -12,3 +12,7 @@
 - [ ] Cmd/Ctrl+K opens Spotlight search, filters apps by name, supports full keyboard navigation (arrows + Enter + Esc)
 - [ ] Selecting a result opens/focuses the correct window and closes search
 - [ ] No audio is played by any interaction
+
+## Comments
+
+- Resolved: implemented in commit `112db76`, merged to `integration/os-portfolio` in `4107be4` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).

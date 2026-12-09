@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Boot splash shows briefly (< ~1.2s), is click-to-skip, and appears once per page load
 - [ ] Desktop renders generated mac-style wallpaper, menu bar with live clock/date, glass dock with hover magnification and running-app dots
@@ -15,3 +15,7 @@
 - [ ] About Me content (identity, bio, skills/tools, socials) renders entirely from the content module, no hard-coded copy in components
 - [ ] Page title and favicon derive from the content module
 - [ ] Window-manager behavior tests (transitions, z-order, restore geometry) and content-contract checks pass; production build succeeds
+
+## Comments
+
+- Resolved: implemented in commit `54fd907`, merged to `integration/os-portfolio` in `1f8192a` (116/116 tests + clean build on final tip `043d752`, including code-review fixes `ee91a9f`).
