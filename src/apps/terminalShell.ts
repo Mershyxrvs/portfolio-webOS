@@ -16,6 +16,16 @@ export const COMMAND_NAMES = [
 
 export const CAT_FILES = ['about', 'skills', 'readme'] as const;
 
+/**
+ * Legacy app-name aliases (v3 ticket 02): the merged-away Resume and
+ * Certifications apps resolve to Experience for `open`/`close`, so v2
+ * muscle memory keeps working. Only applied when the target is registered.
+ */
+export const APP_ALIASES: Record<string, AppId> = {
+  resume: 'experience',
+  certifications: 'experience',
+};
+
 export interface ShellAppRef { id: AppId; title: string }
 
 export interface TerminalSeams {
@@ -125,7 +135,10 @@ export function executeCommand(
   const findApp = (raw: string | undefined) => {
     if (!raw) return undefined;
     const id = raw.toLowerCase();
-    return seams.apps.find((a) => a.id === id);
+    const direct = seams.apps.find((a) => a.id === id);
+    if (direct) return direct;
+    const alias = APP_ALIASES[id];
+    return alias ? seams.apps.find((a) => a.id === alias) : undefined;
   };
 
   switch (name) {

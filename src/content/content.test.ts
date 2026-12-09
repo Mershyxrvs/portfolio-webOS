@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { content, assetPaths, isWellFormedUrl } from './content';
-import { APP_IDS } from '../apps/registry';
+import { APP_IDS, APPS } from '../apps/registry';
 
 function assertUnique(ids: string[], label: string) {
   expect(new Set(ids).size, `${label} ids unique`).toBe(ids.length);
@@ -66,8 +66,14 @@ describe('content contract', () => {
     }
   });
 
-  it('resume section has summary and well-formed experience/education entries', () => {
-    expect(content.resume.summary.trim()).toBeTruthy();
+  // v3-02 supersedes the v2 'resume section' assertion: the same data now
+  // lives under `experience` (additive migration; resume/certifications alias it).
+  it('experience section (migrated resume) has summary and well-formed experience/education entries', () => {
+    expect(content.experience.summary.trim()).toBeTruthy();
+    expect(content.experience.summary).toBe(content.resume.summary);
+    expect(content.experience.experience).toBe(content.resume.experience);
+    expect(content.experience.education).toBe(content.resume.education);
+    expect(content.experience.certifications).toBe(content.certifications);
     assertUnique(content.resume.experience.map((e) => e.id), 'resume experience');
     for (const job of content.resume.experience) {
       expect(job.role.trim()).toBeTruthy();
@@ -83,9 +89,9 @@ describe('content contract', () => {
       expect(edu.period.trim()).toBeTruthy();
       if (edu.details !== undefined) expect(edu.details.trim()).toBeTruthy();
     }
-    // Skills are single-sourced on identity (reused by Resume), not duplicated.
+    // Skills are single-sourced on identity (reused by Experience), not duplicated.
     expect(content.identity.skills.length).toBeGreaterThan(0);
-    expect(content.resume).not.toHaveProperty('skills');
+    expect(content.experience).not.toHaveProperty('skills');
   });
 
   it('contact config: email well-formed; endpoint empty (mailto fallback) or an https URL', () => {
@@ -136,7 +142,7 @@ describe('content contract', () => {
 
   it('ui copy is present for every window/shell section and templates keep their placeholders', () => {
     const { copy } = content;
-    for (const section of [copy.aboutMe, copy.projects, copy.certifications, copy.resume, copy.feeds, copy.contact, copy.shell]) {
+    for (const section of [copy.aboutMe, copy.projects, copy.certifications, copy.resume, copy.experience, copy.feeds, copy.contact, copy.shell]) {
       for (const value of Object.values(section)) {
         if (typeof value === 'string') expect(value.trim().length).toBeGreaterThan(0);
       }
@@ -152,10 +158,20 @@ describe('content contract', () => {
     expect(copy.terminal.unknownAppLine.trim().length).toBeGreaterThan(0);
   });
 
-  it('registry ids cover exactly the seven apps (v2 ticket 04 adds terminal) and include about-me', () => {
+  // v3-02 supersedes the seven-app assertion: Resume + Certifications merge
+  // into Experience, leaving six apps; Projects/Experience are desktop folders.
+  it('registry ids cover exactly the six apps (Experience replaces resume+certifications) and include about-me', () => {
     assertUnique([...APP_IDS], 'app');
     expect([...APP_IDS].sort()).toEqual(
-      ['about-me', 'certifications', 'contact', 'feeds', 'projects', 'resume', 'terminal'].sort(),
+      ['about-me', 'contact', 'experience', 'feeds', 'projects', 'terminal'].sort(),
     );
+    expect(APP_IDS).not.toContain('resume');
+    expect(APP_IDS).not.toContain('certifications');
+    // APPS imported above
+    for (const app of APPS) {
+      expect(app.desktopKind, app.id).toBe(
+        app.id === 'projects' || app.id === 'experience' ? 'folder' : 'app',
+      );
+    }
   });
 });
