@@ -16,6 +16,7 @@ import { DesktopIcons } from './components/DesktopIcons';
 import { MobileShell } from './components/MobileShell';
 import { WindowFrame } from './components/WindowFrame';
 import { AboutMeWindow } from './apps/AboutMeWindow';
+import { FeedsWindow } from './apps/FeedsWindow';
 import { PlaceholderApp } from './apps/PlaceholderApp';
 
 function systemPrefersDark(): boolean {
@@ -79,7 +80,13 @@ export default function App() {
 
   // Single content renderer shared by desktop windows and mobile sheets.
   const renderAppContent = useCallback((app: AppEntry): ReactNode =>
-    app.id === 'about-me' ? <AboutMeWindow /> : <PlaceholderApp app={appById(app.id) ?? app} />, []);
+    app.id === 'about-me' ? (
+      <AboutMeWindow />
+    ) : app.id === 'feeds' ? (
+      <FeedsWindow />
+    ) : (
+      <PlaceholderApp app={appById(app.id) ?? app} />
+    ), []);
 
   // Title + favicon from the content module.
   useEffect(() => {
