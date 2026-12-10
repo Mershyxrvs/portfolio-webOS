@@ -216,7 +216,7 @@ export interface UiCopy {
     prompt: string;
     inputLabel: string;
     outputLabel: string;
-    welcomeLine: string;
+    asciiArt: string[];
     helpLines: string[];
     readmeLines: string[];
     sudoLine: string;
@@ -712,7 +712,15 @@ export const content: PortfolioContent = {
       prompt: 'mershy@bangkok:~$',
       inputLabel: 'Terminal input',
       outputLabel: 'Terminal output',
-      welcomeLine: 'Welcome to the {name} portfolio terminal — type "help" for commands.',
+      // v4-05: fresh sessions print this banner + neofetchLines (replacing
+      // the old welcomeLine); all strings live here, never in shell code.
+      asciiArt: [
+        '█...█ █████ ████. .████ █...█ █...█',
+        '██.██ █.... █...█ █.... █...█ █...█',
+        '█.█.█ ████. ████. .███. █████ .█.█.',
+        '█...█ █.... █.█.. ....█ █...█ ..█..',
+        '█...█ █████ █..█. ████. █...█ ..█..',
+      ],
       helpLines: [
         'Available commands:',
         '  help                 show this help',
@@ -759,12 +767,15 @@ export const content: PortfolioContent = {
       themeChangedLine: 'Theme set to {theme}.',
       themeUsageLine: 'Usage: theme [dark|light] — current theme: {theme}',
       neofetchLines: [
-        '{name} ({role})',
-        'OS: PortfolioOS {version}',
-        'Theme: {theme}',
-        'Projects: {projects}',
-        'Skills: {skills}',
-        'Email: {email}',
+        '{userHost}',
+        'OS: PortfolioOS web',
+        'Host: {location}, Thailand',
+        'Kernel: liquid-glass',
+        'Shell: mershy-sh',
+        'DE: Liquid Glass + wobbly motion',
+        'Uptime: {uptime}',
+        'Stack: Terraform · AWS · Docker · CI/CD',
+        'Role: {role}',
       ],
     },
     island: {

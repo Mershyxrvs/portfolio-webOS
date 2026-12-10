@@ -4,8 +4,11 @@ import {
   COMMAND_NAMES,
   completeInput,
   executeCommand,
+  formatUptime,
+  neofetchLinesFor,
   parseCommand,
   pushHistory,
+  sessionStartLines,
   type TerminalSeams,
 } from './terminalShell';
 
@@ -171,12 +174,42 @@ describe('executeCommand', () => {
     expect(bad.lines.join('\n')).toContain('light');
   });
 
-  it('neofetch prints a content-derived readout incl. current theme', () => {
+  // v4-05 supersedes the v1-v3 neofetch readout (name/version/theme/projects/
+  // skills/email): banner first, then the ticket's identity lines with live uptime.
+  it('neofetch prints banner then identity lines (v4-05)', () => {
+    const seams = makeSeams({ sessionStartedAt: 10_000, now: () => 10_000 });
+    const { lines } = executeCommand('neofetch', seams, []);
+    const art = content.copy.terminal.asciiArt;
+    expect(lines.slice(0, art.length)).toEqual(art);
+    const info = lines.slice(art.length);
+    expect(info[0]).toBe('mershy@bangkok');
+    expect(info).toContain('OS: PortfolioOS web');
+    expect(info).toContain('Host: Bangkok, Thailand');
+    expect(info).toContain('Kernel: liquid-glass');
+    expect(info).toContain('Shell: mershy-sh');
+    expect(info).toContain('DE: Liquid Glass + wobbly motion');
+    expect(info).toContain('Uptime: 0s');
+    expect(info).toContain('Stack: Terraform · AWS · Docker · CI/CD');
+    expect(info).toContain(`Role: ${content.identity.role}`);
+  });
+
+  it('neofetch recomputes uptime from session start (mocked time)', () => {
+    const at = (now: number) =>
+      executeCommand('neofetch', makeSeams({ sessionStartedAt: 10_000, now: () => now }), [])
+        .lines.find((l) => l.startsWith('Uptime:'));
+    expect(at(10_000)).toBe('Uptime: 0s');
+    expect(at(52_000)).toBe('Uptime: 42s');
+    expect(at(70_000)).toBe('Uptime: 1m 0s');
+    expect(at(202_000)).toBe('Uptime: 3m 12s');
+    expect(at(10_000 + 3_900_000)).toBe('Uptime: 1h 5m');
+    // Clock before session start never goes negative.
+    expect(at(5_000)).toBe('Uptime: 0s');
+  });
+
+  it('neofetch defaults to 0s uptime with no session clock on the seams', () => {
     const text = executeCommand('neofetch', makeSeams(), []).lines.join('\n');
-    expect(text).toContain(content.identity.name);
-    expect(text).toContain(content.version);
-    expect(text).toContain('light');
-    expect(text).toContain(String(content.projects.length));
+    expect(text).toContain('Uptime: 0s');
+    expect(text).toContain('mershy@bangkok');
   });
 
   it('echo prints its args joined; bare echo prints an empty line', () => {
@@ -207,6 +240,43 @@ describe('executeCommand', () => {
     const text = executeCommand('frobnicate', makeSeams(), []).lines.join('\n');
     expect(text).toContain('frobnicate');
     expect(text).toContain('help');
+  });
+});
+
+describe('formatUptime (v4-05)', () => {
+  it('formats elapsed ms deterministically across boundaries', () => {
+    expect(formatUptime(0)).toBe('0s');
+    expect(formatUptime(999)).toBe('0s');
+    expect(formatUptime(42_000)).toBe('42s');
+    expect(formatUptime(59_000)).toBe('59s');
+    expect(formatUptime(60_000)).toBe('1m 0s');
+    expect(formatUptime(192_000)).toBe('3m 12s');
+    expect(formatUptime(3_600_000)).toBe('1h 0m');
+    expect(formatUptime(3_900_000)).toBe('1h 5m');
+    expect(formatUptime(3_661_000)).toBe('1h 1m');
+    expect(formatUptime(86_400_000)).toBe('1d 0h');
+    expect(formatUptime(-5_000)).toBe('0s');
+  });
+});
+
+describe('session start lines (v4-05)', () => {
+  it('fresh session prints asciiArt then neofetch info, identical to neofetch output', () => {
+    const seams = makeSeams({ sessionStartedAt: 10_000, now: () => 10_000 });
+    const fresh = sessionStartLines(seams);
+    expect(fresh).toEqual(neofetchLinesFor(seams));
+    expect(fresh.slice(0, content.copy.terminal.asciiArt.length))
+      .toEqual(content.copy.terminal.asciiArt);
+    expect(fresh[fresh.length - 1]).toContain(content.identity.role);
+  });
+
+  it('asciiArt in copy is a uniform-width block-letter banner (~34 cols)', () => {
+    const art = content.copy.terminal.asciiArt;
+    expect(art.length).toBeGreaterThanOrEqual(5);
+    const widths = art.map((l) => l.length);
+    expect(new Set(widths).size).toBe(1);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(36);
+    expect(Math.max(...widths)).toBeGreaterThanOrEqual(30);
+    for (const row of art) expect(row.trim().length).toBeGreaterThan(0);
   });
 });
 

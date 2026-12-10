@@ -60,13 +60,24 @@ describe('terminal app (real App / window manager seam)', () => {
     expect(screen.getByRole('button', { name: /open terminal/i })).toBeInTheDocument();
   });
 
-  it('opens from the dock with prompt and welcome; help/about/ls/cat/neofetch print content', async () => {
+  // v4-05 supersedes the welcome-line assertion: a fresh session opens with
+  // the ASCII banner + neofetch identity lines (prompt row stays pinned).
+  it('opens from the dock with prompt and banner+neofetch; help/about/ls/cat/neofetch print content', async () => {
     await renderDesktopApp();
     openTerminalViaDock();
     const dialog = await screen.findByRole('dialog', { name: /terminal/i });
     expect(within(dialog).getAllByText(new RegExp(content.copy.terminal.prompt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length).toBeGreaterThan(0);
+    expect(content.copy.terminal.prompt).toBe('mershy@bangkok:~$');
     const input = terminalInput();
-    expect(within(dialog).getByText(new RegExp(content.identity.name))).toBeInTheDocument();
+    const output = within(dialog).getByTestId('terminal-output');
+    const art = content.copy.terminal.asciiArt;
+    const outputTexts = Array.from(output.querySelectorAll(':scope > div')).map((c) => c.textContent);
+    // Banner lines may be grouped in one <pre>; assert via banner element text + order.
+    const banner = within(dialog).getByTestId('terminal-banner');
+    expect(banner.textContent).toContain(art[0]);
+    expect(output.textContent).toContain('mershy@bangkok');
+    expect(output.textContent).toContain('OS: PortfolioOS web');
+    void outputTexts;
 
     run(input, 'help');
     expect(within(dialog).getByText(/neofetch/)).toBeInTheDocument();
@@ -77,7 +88,7 @@ describe('terminal app (real App / window manager seam)', () => {
     run(input, 'cat skills');
     expect(within(dialog).getAllByText(new RegExp(content.identity.skills[0]?.skills[0] as string)).length).toBeGreaterThan(0);
     run(input, 'neofetch');
-    expect(within(dialog).getByText(new RegExp(`OS: PortfolioOS ${content.version}`))).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/OS: PortfolioOS web/).length).toBeGreaterThanOrEqual(2);
     run(input, 'projects');
     expect(within(dialog).getByText(new RegExp(content.projects[0]?.title as string))).toBeInTheDocument();
     run(input, 'socials');
@@ -221,6 +232,75 @@ describe('terminal app (real App / window manager seam)', () => {
   });
 });
 
+describe('terminal banner & session (v4-05)', () => {
+  function renderStandalone() {
+    let setThemeImpl: (t: Theme) => void = () => {};
+    function Harness() {
+      const [theme, setThemeState] = useState<Theme>('light');
+      setThemeImpl = (t) => setThemeState(t);
+      return (
+        <TerminalProvider
+          theme={theme}
+          setTheme={setThemeImpl}
+          openApp={vi.fn()}
+          closeApp={vi.fn()}
+          closeSelf={vi.fn()}
+          apps={APPS.map((a) => ({ id: a.id, title: a.title }))}
+          sessionStatus="open"
+        >
+          <TerminalWindow />
+        </TerminalProvider>
+      );
+    }
+    return render(<Harness />);
+  }
+
+  it('fresh session prints banner inside the scroll container, then info, then prompt', () => {
+    renderStandalone();
+    const scroll = screen.getByTestId('terminal-scroll');
+    const banner = within(scroll).getByTestId('terminal-banner');
+    const art = content.copy.terminal.asciiArt;
+    for (const row of art) expect(banner.textContent).toContain(row);
+    // Containment safety: pre itself scrolls horizontally, never the document.
+    expect(banner.className).toContain('overflow-x-auto');
+    const output = screen.getByTestId('terminal-output');
+    expect(output.textContent).toContain('mershy@bangkok');
+    expect(output.textContent).toContain('Uptime: 0s');
+    // Banner precedes info lines in the output text.
+    const bannerIdx = output.textContent?.indexOf(art[0] as string) ?? -1;
+    const infoIdx = output.textContent?.indexOf('mershy@bangkok') ?? -1;
+    expect(bannerIdx).toBeGreaterThanOrEqual(0);
+    expect(bannerIdx).toBeLessThan(infoIdx);
+    // Pinned prompt row shows the copy prompt.
+    expect(screen.getByText('mershy@bangkok:~$')).toBeInTheDocument();
+  });
+
+  it('neofetch reprints banner+info with uptime recomputed from session start (mocked Date.now)', () => {
+    let now = 10_000;
+    const spy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      renderStandalone();
+      expect(screen.getAllByTestId('terminal-banner')).toHaveLength(1);
+      now = 202_000; // +3m 12s
+      const input = screen.getByLabelText(content.copy.terminal.inputLabel) as HTMLInputElement;
+      run(input, 'neofetch');
+      expect(screen.getAllByTestId('terminal-banner')).toHaveLength(2);
+      expect(screen.getAllByText('Uptime: 3m 12s')).toHaveLength(1);
+      now = 10_000 + 3_900_000; // +1h 5m
+      run(input, 'neofetch');
+      expect(screen.getByText('Uptime: 1h 5m')).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('standalone render (no provider) also starts with the banner', () => {
+    render(<TerminalWindow />);
+    expect(screen.getByTestId('terminal-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('terminal-output').textContent).toContain('mershy@bangkok');
+  });
+});
+
 describe('terminal in a mobile sheet (basics only; ticket 06 owns polish)', () => {
   it('renders in the sheet, runs commands, and exit closes the sheet', async () => {
     let width = 375;
@@ -245,6 +325,14 @@ describe('terminal in a mobile sheet (basics only; ticket 06 owns polish)', () =
     const openBtn = within(await screen.findByTestId('mobile-home-grid')).getByRole('button', { name: /open terminal/i });
     fireEvent.click(openBtn);
     const input = await screen.findByLabelText(content.copy.terminal.inputLabel);
+    // v4-05 narrow width: banner renders inside the scroll container with
+    // its own overflow containment; the sheet's horizontal-overflow guard
+    // classes are preserved (no document-level overflow from the banner).
+    const scroll = screen.getByTestId('terminal-scroll');
+    const banner = within(scroll).getByTestId('terminal-banner');
+    expect(banner.textContent).toContain(content.copy.terminal.asciiArt[0]);
+    expect(banner.className).toContain('overflow-x-auto');
+    expect(scroll.closest('[class*="overflow-x-hidden"]')).not.toBeNull();
     run(input as HTMLInputElement, 'echo mobile-marker');
     expect(await screen.findByText('mobile-marker')).toBeInTheDocument();
     run(input as HTMLInputElement, 'exit');
@@ -281,9 +369,14 @@ describe('terminal session seam (provider-held state across unmount)', () => {
     utils.rerender(<Harness status="minimized" mounted={false} />);
     utils.rerender(<Harness status="open" mounted />);
     expect(screen.getByText('kept-across-minimize')).toBeInTheDocument();
+    // v4-05: minimize/restore does NOT reprint the banner (session persists).
+    expect(screen.getAllByTestId('terminal-banner')).toHaveLength(1);
     utils.rerender(<Harness status="minimized" mounted={false} />);
     utils.rerender(<Harness status="closed" mounted={false} />);
     utils.rerender(<Harness status="open" mounted />);
     expect(screen.queryByText('kept-across-minimize')).not.toBeInTheDocument();
+    // v4-05: close/reopen is a fresh session — exactly one fresh banner.
+    expect(screen.getAllByTestId('terminal-banner')).toHaveLength(1);
+    expect(screen.getByTestId('terminal-output').textContent).toContain('mershy@bangkok');
   });
 });
