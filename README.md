@@ -1,15 +1,15 @@
 # OS-Style Portfolio Website
 
-A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. About Me opens automatically on load; on phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar. GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static.
+A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar. The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
 
-Status: release-ready v3 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, and the v3 round v3-01–v3-08). All six apps are fully wired to the content module; content ships as realistic placeholders ready to be swapped for the owner's real details (see the handoff checklist below).
+Status: release-ready v4 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, the v3 round v3-01–v3-08, and the v4 round v4-01–v4-06 including the verification & release gate). All six apps are fully wired to the content module, and identity content is now the owner's real data (Mershy — see "What's new in v4"). Remaining owner swaps are only outbound URLs, the résumé PDF binary, and the avatar photo (see the handoff checklist below).
 
 ## What's new in v2
 
 - **Motion system** — windows wobble with velocity-driven "jello" skew/scale while dragged and settle with a springy overshoot on release; open springs from the originating icon (close is a fade-out since v3 — see below), and minimize/restore travel genie-lite toward/away from the dock icon. The dock magnifies continuously with cursor distance and bounces an app's icon on launch. Everything is transform/opacity-only, and `prefers-reduced-motion` or a low-powered device disables every effect with an identical end-state layout.
 - **Power sequences** — a Linux-style boot log (`[ OK ]` lines, ≤1.8s on desktop, ~1s on mobile; click or any key skips) and a ~1.4s shutdown log into a black screen with a pulsing power button. Power-on and Restart both run the full cycle (shutdown log → brief black beat → boot log → fresh desktop with About Me only).
 - **Activities overview** — GNOME-style window overview opened from the menu-bar **Activities** button, the **Super/Meta** key, or the invisible top-left hot corner. It shows a stylized preview card per open/minimized window; click or Enter restores/focuses it, Esc or a backdrop click closes with no state change. Desktop only.
-- **Terminal app** — a simulated in-browser mini-shell (`visitor@portfolio:~$`, ↑/↓ history, Tab completion) over the site's own seams; no real code execution or filesystem access. Commands (also listed by `help` inside the terminal):
+- **Terminal app** — a simulated in-browser mini-shell (~~`visitor@portfolio:~$`~~ — superseded in v4: the prompt is now `mershy@bangkok:~$` and fresh sessions print an ASCII banner; ↑/↓ history, Tab completion) over the site's own seams; no real code execution or filesystem access. Commands (also listed by `help` inside the terminal):
 
   | Command | Effect |
   |---|---|
@@ -21,7 +21,7 @@ Status: release-ready v3 (v1 tickets 01–08, the v2 motion round v2-01–v2-07,
   | `projects` | list projects from the content module |
   | `socials` | list social links |
   | `theme [dark\|light]` | report the theme, or flip the real theme |
-  | `neofetch` | portfolio readout (name, version, theme, counts) |
+  | `neofetch` | portfolio readout (~~name, version, theme, counts~~ — superseded in v4: ASCII banner + identity lines with live uptime) |
   | `echo <text>` | print text |
   | `history` | list command history |
   | `clear` | clear the output |
@@ -30,7 +30,7 @@ Status: release-ready v3 (v1 tickets 01–08, the v2 motion round v2-01–v2-07,
 
   Kept extras: bare `theme` reports the current theme, `ls` also lists the app ids, and consecutive duplicate commands are stored once in history.
 
-- **Icons** — macOS-style squircle tiles with per-app gradients and white glyphs (Terminal is near-black with a green `>_`); the gradient/glyph map is one entry per app in `src/apps/registry.tsx`. Desktop entries are blue glass folders with a small squircle app badge (v3 refined this: Projects/Experience are folders, the rest are app icons — see below), the menu-bar clock and window titles use the mono font, and there are no emoji glyphs anywhere.
+- **Icons** — macOS-style squircle tiles with per-app gradients and white glyphs (Terminal is near-black with a green `>_`); the gradient/glyph map is one entry per app in `src/apps/registry.tsx`. Desktop entries are blue glass folders with a small squircle app badge (v3 refined this: Projects/Experience are folders, the rest are app icons — v4 replaces the folder entries with pocket folders and recreates the About/Feeds glyphs; see below), the menu-bar clock and window titles use the mono font, and there are no emoji glyphs anywhere.
 - **Mobile** — the faster boot log, spring sheet transitions, a fully usable terminal sheet (prompt pinned above the soft keyboard), and the squircle home grid with a static dock. No overview, hot corner, Super key, jello, genie travel, magnification, or launch bounce on touch.
 
 ## What's new in v3
@@ -43,6 +43,18 @@ Status: release-ready v3 (v1 tickets 01–08, the v2 motion round v2-01–v2-07,
 - **Feeds stream** — a single-column Instagram-style stream: profile header, an initial batch of 4 posts, then +4 more as you scroll near the bottom (shimmer skeleton while loading), ending with a "You're all caught up" line. The ♥ button likes/unlikes (count = content base likes ± your like, persisted in localStorage by post id), double-tapping an image fires a heart burst and likes. **Share** uses the native share sheet when available, else copies a `#feeds/<post-id>` link with a "Link copied" toast. Scroll position survives minimize/restore (and mobile sheet close/reopen within the session). Adding posts is content-only: one image + one content entry with base likes.
 - **Project detail documents** — clicking a project card anywhere drills into a document inside the Projects window: cover banner, Overview, an Architecture flow (connected step nodes with optional per-step tech chips), Highlights, tech stack, and a sticky footer with **View Live** / **GitHub** buttons (lucide icons, always present). A missing URL shows the unavailable-link popover instead of a dead button. **Back** returns to the card list with list scroll and focus restored to the card; minimize/restore and maximize preserve the open document, including in mobile sheets.
 
+## What's new in v4
+
+- **Real identity (Mershy)** — every surface now presents the owner: Junior DevOps / Cloud Engineer in Bangkok, `iforgetmyemail001@gmail.com`, one bio paragraph shared by About and the résumé summary, **grouped skills** (Cloud; IaC & CI/CD; Containers & OS; Monitoring; Languages; Concepts — one source rendered in both About and Experience), and **languages** (Burmese native, English proficient, Japanese N4) in About. Experience shows the Infinity Digital / **flyqm.com** DevOps internship (Jan–Apr 2026, four bullets), Rangsit University ICT education (2026), and two certifications led by gold trophy chips: **AWS Certified Cloud Practitioner — In progress** (dashed-ring card + progress pill, deliberately *no* verify link) and **OCI Generative AI Associate 2025** (Earned). The four projects (Serverless URL Shortener, News Aggregator, askmydoc, Portfolio & DevOps Practice Site) carry real overview/highlights/architecture/tech detail, and the nine feed posts are recaptioned to DevOps activities with 2026 dates. Still intentionally placeholder (owner supplies later, content-module edits only): GitHub/LinkedIn/Twitter URLs (currently `alex-morgan` placeholders — the dock popovers point at them until swapped), per-project GitHub/live URLs (absent, so detail footers show the "not available yet" popover by design), and the `resume.pdf` binary (placeholder file; the in-window Experience content is real).
+- **Lock screen** — after the boot log (complete or skipped; also on Restart/power-on), a full-screen lock overlays the already-mounted desktop behind heavy blur: live thin clock (updates per minute), date, initials avatar, name + role, and a "Click to unlock" pill. Click anywhere, **Enter**, or **Space** unlocks with a slide-up/deblur reveal (~350ms; instant under reduced-motion/low-power) landing focus on the About Me close button. The logo menu gains **Lock**, which re-locks instantly with all window/terminal/sheet state preserved; unlock returns to exactly that state. Boot-skip keys never leak into unlock (phase-scoped), and dock/Spotlight/overview/hot-corner input is inert while locked. Mobile renders the identical full-screen lock with large tap targets.
+- **Island dropdown** — the menu-bar clock is now a pill (desktop menu bar and mobile home header). Opening springs a glass panel from the pill origin (transform/opacity only, viewport-clamped; near-full-width sheet on mobile) with three modules, all derived from the content module / real date:
+  - **Calendar** — mini week strip (Mon–Sun, today highlighted, tap a day for its full date) expandable to a month grid with prev/next navigation across month/year boundaries.
+  - **Weather** — live Bangkok conditions (temperature, condition, hi/lo) from the keyless [Open-Meteo](https://open-meteo.com) current-weather API at fixed Bangkok coordinates (no geolocation prompt, no API key). Fetches on first open with a 4-second abort timeout, shows a skeleton while pending, **caches a success for the session** (later opens don't refetch; a failure is not cached and retries next open), and degrades to a content placeholder (32° partly cloudy, H 34° / L 26°) on error/timeout/offline with no broken layout. If you move, change the coordinates in `BANGKOK_WEATHER_URL` (`src/os/weather.ts`) — the only code constant outside the content module.
+  - **Activities** — latest feed posts, the experience entry, and the first two projects from content; each row is a launcher: feed rows open Feeds **scrolled to that post**, project rows open Projects **at that card** (detail is not auto-opened), the experience row opens Experience. Launching closes the island.
+  - Close on **Esc**, outside click, pill toggle, or activity launch; focus moves into the panel on open and returns to the pill on close. The pill clock itself ticks once per minute (next-minute-boundary scheduling), matching its minute-precision display.
+- **Pocket folder icons** — Projects and Experience desktop entries are frosted-blue pocket folders (vector SVG, transparent around the shape on any wallpaper): white documents peek from the back panel and slide up with a slight stagger on hover (fine pointer + motion allowed only; static on touch and under reduced-motion/low-power; press squashes). The front document carries the registry variant — **code lines** (`>_`) for Projects, a **gold trophy seal** for Experience. Dock/Spotlight/overview/mobile tiles stay squircles. About Me's glyph is now a **person silhouette** and Feeds' is the **Instagram camera** (inline SVG on the pink-orange gradient; lucide ships no brand glyph). Zero emoji anywhere.
+- **Terminal ASCII** — fresh sessions print block-letter ASCII **MERSHY** (from content copy) followed by neofetch identity lines: `mershy@bangkok`, OS (PortfolioOS web), Host (Bangkok, Thailand), Kernel (liquid-glass), Shell (mershy-sh), DE (Liquid Glass + wobbly motion), **Uptime** (real elapsed session time), Stack (Terraform · AWS · Docker · CI/CD), Role. `neofetch` reprints banner + lines with uptime recomputed from session start; reopening a closed terminal starts a fresh session (banner again), while minimize/restore does not reprint. The prompt is `mershy@bangkok:~$` in window and mobile sheet, and the banner scales to the terminal's width (container-relative sizing, terminal-internal horizontal scroll containment) so it never overflows the page on narrow screens. All v2/v3 commands, history, completion, and the `open resume`/`open certifications` aliases are unchanged.
+
 ## Run / test / build
 
 ```sh
@@ -51,8 +63,9 @@ npm run dev      # local dev server (Vite)
 npm test         # all automated suites: window manager, content contract, theme,
                  # contact fallback, desktop/mobile/Spotlight/accessibility UI tests,
                  # plus the v2 motion/power/overview/terminal/icons/mobile suites,
-                 # the v3 dock-socials/project-detail/feeds/icons suites, and the
-                 # v2/v3 verification gates (tickets v2-07 / v3-08)
+                 # the v3 dock-socials/project-detail/feeds/icons suites, the v4
+                 # identity/lock/pocket-icons/island/calendar/weather suites, and
+                 # the v2/v3/v4 verification gates (tickets v2-07 / v3-08 / v4-06)
 npm run build    # production build to dist/ (type-checks first)
 npm run preview  # serve the production build locally to smoke-check it
 ```
@@ -76,7 +89,7 @@ Build with `npm run build` and serve the `dist/` folder as static files (e.g. Ne
 
 ## Swapping in real content
 
-All visible copy is editable in **one place**: the typed content module `src/content/content.ts`. Edit values there — no component code needs to change. It holds: name, role/title, tagline, bio paragraphs, skills, tools, social links, email, projects (title, description, tech tags, GitHub/live links — either link is optional — plus detail fields: overview, highlights, and architecture steps with optional per-step tech), certifications (issuer, title, date, optional verify link), feed posts (image, caption, date, base likes), the Experience section (summary, experience timeline, education — certifications and skills migrate in alongside), and the optional contact-form endpoint. Every new v3 string (popover copy, feed chrome, skeleton/end-of-feed lines, toasts, project-detail and Experience headings, aria-labels) also lives there. The page title and favicon also derive from this file, so updating the name/favicon there is enough.
+All visible copy is editable in **one place**: the typed content module `src/content/content.ts`. Edit values there — no component code needs to change. It holds: name, role/title, tagline, location, bio paragraphs, **grouped skills** (single source for About + Experience + terminal), **languages**, tools, social links, email, avatar initials, projects (title, description, tech tags, GitHub/live links — either link is optional — plus detail fields: overview, highlights, and architecture steps with optional per-step tech), certifications (issuer, title, date, optional verify link, `inProgress` → progress pill with no verify action), feed posts (image, caption, date, base likes), the Experience section (summary, experience timeline, education — certifications and skills migrate in alongside), and the optional contact-form endpoint. Every v3 string (popover copy, feed chrome, skeleton/end-of-feed lines, toasts, project-detail and Experience headings, aria-labels) and every v4 string (lock screen, island sections, weather states/placeholders, activity labels, terminal ASCII banner + neofetch lines + prompt) also lives there. The page title and favicon also derive from this file, so updating the name/favicon there is enough. (The one non-copy constant: Bangkok weather coordinates in `src/os/weather.ts`, noted in the v4 section.)
 
 To add an item (a project, certification, or feed post), add one entry to that list in the content module and drop its image at a path under `public/assets/` (see below). New feed posts are exactly this: one new image plus one content entry.
 
@@ -88,8 +101,8 @@ Replace the placeholder file at the same path and the site updates with zero cod
 
 | File | What it is |
 |---|---|
-| `public/assets/avatar.svg` | Portrait/avatar shown in About Me and Feeds |
-| `public/assets/resume.pdf` | Real résumé — the Experience window's Download PDF button serves this file |
+| `public/assets/avatar.svg` | Avatar image shown in About Me and Feeds (placeholder art today; the lock screen shows initials from the content module, not this file — swap in a photo here or repoint `avatarPath`) |
+| `public/assets/resume.pdf` | Real résumé — the Experience window's Download PDF button serves this file (placeholder binary today; flagged owner-swap) |
 | `public/assets/project-1.svg` … `project-4.svg` | Project cover thumbnails (add `project-5.svg`, … for new projects) |
 | `public/assets/feed-1.svg` … `feed-9.svg` | Feed post images (add `feed-10.svg`, … for new posts — the stream paginates automatically) |
 | `public/assets/favicon.svg` | Browser tab favicon |
@@ -118,33 +131,34 @@ Submissions now POST to Formspree (with in-page success/failure feedback; your t
 
 ## Known limitations
 
-- **Placeholder identity/content** until the owner swap above is done (name "Alex Morgan", example links, generated images/PDF).
+- **Real identity shipped (Mershy, v4)** — name/role/Bangkok/email/bio/skills/languages/experience/education/certifications/projects/feeds are the owner's real data. What remains placeholder until the owner swap above: the GitHub/LinkedIn/Twitter URLs (`alex-morgan` handles in the content module — dock popovers point at them), per-project GitHub/live URLs (absent → unavailable popovers by design), the `resume.pdf` binary, and the `avatar.svg` artwork (generated images throughout).
 - **Feeds is a mock Instagram-style stream** driven by the content module (batched infinite scroll, persisted likes, share/copy-link) — not a live Instagram connection, and share links (`#feeds/<post-id>`) are copied text only, not routed URLs.
 - **Contact form needs Formspree activation** (above); until then it relies on the visitor's mail app via mailto.
-- **Visual polish is unverified by automation**: glass/wallpaper appearance, dock magnification feel, window drag/jello feel, genie-travel feel, close-fade pacing, desktop hover lift/glow feel, popover anchoring feel, feeds heart-burst/skeleton feel, boot/shutdown log pacing, overview transition feel, and the mobile layout on a real phone should be eyeballed by a human on a real browser. Automated tests (jsdom) verify behaviour, accessibility names/focus, theme persistence, and content wiring — not pixels or animation feel.
-- **Manual-verification list (real browser/device)**: glass and wallpaper rendering in both themes; drag/jello and genie/restore feel; close fade-out pacing vs. minimize travel; continuous dock magnification + launch bounce feel; desktop entry hover lift/glow/squash and the glass icon depth; social popover anchoring (incl. clamped above the mobile dock) and the unavailable-link variant; feeds double-tap burst, skeleton shimmer pacing, and share-sheet behaviour; project detail + Experience readability inside mobile sheets with sticky footers/headers; boot/shutdown log pacing and skip; overview open/select feel; mobile sheet behaviour with the soft keyboard open (terminal prompt geometry); and a low-powered device pass (reduced blur/motion with identical layout) — plus reduced-motion at the OS level.
+- **Visual polish is unverified by automation**: glass/wallpaper appearance, dock magnification feel, window drag/jello feel, genie-travel feel, close-fade pacing, desktop hover lift/glow feel, popover anchoring feel, feeds heart-burst/skeleton feel, boot/shutdown log pacing, overview transition feel, lock-screen reveal feel, island spring/glass feel, pocket-folder depth and hover-peek feel, weather-icon appropriateness, ASCII banner aesthetics at real widths, and the mobile layout on a real phone should be eyeballed by a human on a real browser. Automated tests (jsdom) verify behaviour, accessibility names/focus, theme persistence, and content wiring — not pixels or animation feel.
+- **Manual-verification list (real browser/device)**: glass and wallpaper rendering in both themes; drag/jello and genie/restore feel; close fade-out pacing vs. minimize travel; continuous dock magnification + launch bounce feel; desktop entry hover lift/glow/squash and the glass icon depth; social popover anchoring (incl. clamped above the mobile dock) and the unavailable-link variant; feeds double-tap burst, skeleton shimmer pacing, and share-sheet behaviour; project detail + Experience readability inside mobile sheets with sticky footers/headers; boot/shutdown log pacing and skip; overview open/select feel; mobile sheet behaviour with the soft keyboard open (terminal prompt geometry); lock reveal pacing/blur-clear and large tap targets on a phone; island spring origin, glass depth, and near-full-width sheet reachability on a phone; pocket-folder hover peek stagger and depth perception on light/dark wallpapers; live Bangkok weather rendering (success path against the real API, icon appropriateness) and offline placeholder appearance; ASCII banner legibility at desktop-window and phone-sheet widths; and a low-powered device pass (reduced blur/motion with identical layout) — plus reduced-motion at the OS level.
 - **Accepted deviations (code-review rulings, kept deliberately)**: on mobile the Dock shows its own Home button in addition to each sheet's Home control (both simply return to the home grid — the dock copy stays reachable with a sheet open, at the cost of the duplication); and the shutdown screen's power-on behaves exactly like a fresh boot — Restart and power-on both reset to the same fresh-boot state (About Me only, centered) rather than restoring the pre-shutdown desktop.
 - **Accepted deviations (v3 code-review rulings, kept deliberately)**: the confirmation popover traps Tab/Shift+Tab inside itself — intentional accessibility behaviour, so keyboard focus cannot escape behind the still-open dialog (Esc/outside-click/Cancel dismiss and return focus to the trigger); the Feeds scroll-event pagination fallback (for environments without IntersectionObserver) is kept alongside the sentinel; and Feeds scroll position plus the open Project detail view (including its scroll) intentionally persist across minimize/restore and mobile sheet close/reopen within the session — session behaviour, not a leak.
+- **Accepted deviations (v4, kept deliberately)**: outbound URLs are intentionally not real yet — GitHub/LinkedIn/Twitter still carry `alex-morgan` placeholder handles in the content module (owner-swap checklist below; the dock confirmation popovers show these destinations honestly until swapped), and the four shipped projects have **no** GitHub/live URLs, so their detail footers show the "not available yet" popover by design rather than dead buttons. The downloadable `resume.pdf` is still a placeholder binary (the Experience window's in-page content is the owner's real data). The island weather failure placeholder (32° partly cloudy) is fixed content copy, shown only when the live fetch fails/times out. On the mobile home grid, folder-kind apps render as squircle glyph tiles like every other app (pocket folders are the desktop-entry presentation; mobile keeps the squircle grid per spec).
 - **Window-manager internals are string-keyed by design**: the generic OS layer keys windows by plain string ids, with the closed `AppId` union enforced at the app-facing seams (registry, terminal seams, mobile sheet) rather than inside the manager.
 
 ## Owner handoff checklist
 
-Supply/swap these to make the site yours (all doable with the steps above — no code edits beyond the content module):
+Identity content (Mershy: name, role, Bangkok, email, bio, grouped skills, languages, flyqm experience, Rangsit education, both certifications, four projects with detail, DevOps feeds) shipped in v4 — the items below are the remaining owner swaps (all doable with the steps above — no code edits beyond the content module, except the one weather-coordinates constant noted):
 
-- [ ] Real name, title/role, tagline, and bio paragraphs
-- [ ] Portrait photo (avatar) and skills/tools lists
-- [ ] Real `resume.pdf` (+ Experience summary/timeline/education text)
-- [ ] Projects: titles, descriptions, tech tags, GitHub/live-demo links, cover images, and detail fields (overview, highlights, architecture steps)
-- [ ] Certifications: issuer, title, date, credential/verify links
-- [ ] Feed photos with captions/dates/base likes (add as many posts as you like)
-- [ ] Real social profile URLs and contact email address
+- [ ] **GitHub / LinkedIn / Twitter handles** — replace the `alex-morgan` placeholder URLs in `identity.socials` (`src/content/content.ts`); the dock confirmation popovers then point at the real profiles
+- [ ] **Per-project GitHub + live-demo URLs** — set `githubUrl` / `liveUrl` on each project entry (currently absent; detail footers show the unavailable popover until then)
+- [ ] Real `resume.pdf` binary at `public/assets/resume.pdf` (in-window Experience content is already real)
+- [ ] Avatar photo — replace `public/assets/avatar.svg` (or repoint `avatarPath`); the lock screen uses content initials, so a photo is optional there
+- [ ] Certification verify/credential links once issued (AWS when the cert completes — also flip its `inProgress` flag off; OCI credential URL when handy)
+- [ ] Feed photos of your own (captions/dates/base likes already DevOps-themed; add posts as one image + one content entry)
 - [ ] Favicon (optional) and custom wallpaper image (optional, later)
+- [ ] Weather location, if you ever leave Bangkok — edit the fixed coordinates in `BANGKOK_WEATHER_URL` (`src/os/weather.ts`)
 - [ ] Free Formspree signup + endpoint in the content module (optional, enables direct form delivery)
 - [ ] Optional: custom domain attached in Vercel project settings (Settings → Domains)
 
-The site can launch before any of this — placeholders are realistic — and each item can be swapped in independently.
+The site can launch before any of this — placeholders are flagged above — and each item can be swapped in independently.
 
-## Wishlist (documented, not in v3)
+## Wishlist (documented, not in v4)
 
 Multi-workspace management · window tiling/snapping · trackpad/gesture navigation · real Instagram API integration for Feeds · CMS-driven editing (no code at all) · Trash/recycle-bin simulation · additional desktop widgets · wallpaper picker UI (instead of file swap) · blog/case-study pages · multi-language/i18n.
 
@@ -153,6 +167,7 @@ Multi-workspace management · window tiling/snapping · trackpad/gesture navigat
 - [Spec](docs/spec.md) — problem, solution, the 32 user stories, implementation/testing decisions, out-of-scope.
 - [v2 spec delta](.scratch/os-portfolio-v2/spec.md) — motion, power sequences, overview, terminal, and icon changes on top of the v1 spec.
 - [v3 spec delta](.scratch/os-portfolio-v3/spec.md) — cursor dock physics, social confirmation popovers, close fade + light default, glass icon types, the merged Experience folder, the Feeds stream, project detail documents, and the bounded judgement cleanup.
+- [v4 spec delta](.scratch/os-portfolio-v4/spec.md) — real Mershy identity migration, lock screen power phase, island dropdown (calendar/Bangkok weather/activities), pocket folder icons + recreated glyphs, and the terminal ASCII/neofetch identity.
 - [Implementation plan](docs/plan.md) — phased build sequence, test seams, gates, risks.
 
 ## Stack
