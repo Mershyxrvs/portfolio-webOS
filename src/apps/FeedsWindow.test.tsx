@@ -389,9 +389,15 @@ describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   });
 });
 
+function unlockLockIfPresent() {
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
+}
+
 describe('Feeds window (slice 5: app wiring)', () => {
   it('opening Feeds from the desktop shows the stream first batch of real content posts', async () => {
     render(<App />);
+    unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open feeds/i }));
     const dialog = await screen.findByRole('dialog', { name: /feeds/i });
     expect(within(dialog).getByText(content.identity.name)).toBeInTheDocument();
@@ -405,6 +411,7 @@ describe('Feeds window (slice 5: app wiring)', () => {
 
   it('scroll position is preserved across desktop minimize/restore', async () => {
     render(<App />);
+    unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open feeds/i }));
     const dialog = await screen.findByRole('dialog', { name: /feeds/i });
     const region = within(dialog).getByRole('region', { name: /feed posts/i });

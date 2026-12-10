@@ -38,6 +38,8 @@ async function renderDesktop(reducedMotion = true) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -98,6 +100,8 @@ describe('overview open triggers', () => {
   it('does not open on mobile viewport (no button, no hot corner, Meta gated)', async () => {
     mockMatchMedia({ mobile: true });
     render(<App />);
+    // v4-02: unlock the initial lock screen to reach the mobile shell.
+    fireEvent.click(screen.getByTestId('lock-screen'));
     // Mobile first load is the identity sheet (grid appears after closing it).
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /activities/i })).not.toBeInTheDocument();
@@ -261,6 +265,8 @@ describe('reduced motion and power gating', () => {
     // Meta also counts as "any key" for the boot skip; either way no overview queues.
     const splash = screen.queryByTestId('boot-splash');
     if (splash) fireEvent.click(splash);
+    const lock = screen.queryByTestId('lock-screen');
+    if (lock) fireEvent.click(lock);
     await waitFor(() => expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument());
     expect(screen.queryByRole('dialog', { name: /activities/i })).not.toBeInTheDocument();
   });

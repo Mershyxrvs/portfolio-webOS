@@ -7,16 +7,24 @@ import {
 } from '../components/BootSplash';
 
 /**
- * Power phases (v2 ticket 02): boot log → desktop → shutdown log → black
- * beat (restart only) → boot log/off. Reduced motion / low power jumps
- * straight to the phase's end state (desktop/off) with no timers.
+ * Power phases (v2 ticket 02, v4 ticket 02 adds `locked`): boot log →
+ * locked (desktop mounted behind the lock overlay) → desktop → shutdown
+ * log → black beat (restart only) → boot log/off. The logo menu can also
+ * re-enter `locked` from `desktop` (and unlock back) without touching any
+ * window/sheet state. Reduced motion / low power jumps straight to the
+ * phase's end state (locked/off — the lock stop is kept, only its
+ * animation vanishes) with no boot/shutdown timers.
  * Extracted from App.tsx (v2 code-review #4); App only maps these phases
  * to content and wires Restart/Shutdown/Power-on to fresh-boot resets.
  */
-export type PowerPhase = 'boot' | 'desktop' | 'shutdown' | 'black' | 'off';
+export type PowerPhase = 'boot' | 'locked' | 'desktop' | 'shutdown' | 'black' | 'off';
 
 export function usePowerSequence(motionDisabled: boolean, isMobile: boolean) {
-  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (motionDisabled ? 'desktop' : 'boot'));
+  const [powerPhase, setPowerPhase] = useState<PowerPhase>(() => (motionDisabled ? 'locked' : 'boot'));
+  const powerPhaseRef = useRef<PowerPhase>(powerPhase);
+  useEffect(() => {
+    powerPhaseRef.current = powerPhase;
+  }, [powerPhase]);
   const [bootCycle, setBootCycle] = useState(0);
   const [afterShutdown, setAfterShutdown] = useState<'off' | 'boot'>('off');
   const [bootDurationMs, setBootDurationMs] = useState(() =>
@@ -38,9 +46,10 @@ export function usePowerSequence(motionDisabled: boolean, isMobile: boolean) {
   }, []);
 
   // Boot log: ≤1.8s desktop / ~1s mobile (captured at boot start), click/any-key skip.
+  // Completion or skip lands on `locked` (v4-02), never straight on desktop.
   useEffect(() => {
     if (powerPhase !== 'boot') return;
-    const id = window.setTimeout(() => setPowerPhase('desktop'), bootDurationMs);
+    const id = window.setTimeout(() => setPowerPhase('locked'), bootDurationMs);
     return () => window.clearTimeout(id);
   }, [powerPhase, bootCycle, bootDurationMs]);
 
@@ -60,12 +69,26 @@ export function usePowerSequence(motionDisabled: boolean, isMobile: boolean) {
     return () => window.clearTimeout(id);
   }, [powerPhase, startBoot]);
 
-  const skipBoot = useCallback(() => setPowerPhase('desktop'), []);
+  // Phase-scoped so a boot-skip key/click can never leak into an unlock:
+  // only fires while still in `boot` (BootSplash also unmounts on exit).
+  const skipBoot = useCallback(() => {
+    if (powerPhaseRef.current === 'boot') setPowerPhase('locked');
+  }, []);
 
-  /** Restart phase leg (caller resets windows first): shutdown → black → boot. */
+  /** Enter the lock screen from `desktop` (logo menu); window state untouched. */
+  const lock = useCallback(() => {
+    if (powerPhaseRef.current === 'desktop') setPowerPhase('locked');
+  }, []);
+
+  /** Leave the lock screen for `desktop`; no-op outside `locked`. */
+  const unlock = useCallback(() => {
+    if (powerPhaseRef.current === 'locked') setPowerPhase('desktop');
+  }, []);
+
+  /** Restart phase leg (caller resets windows first): shutdown → black → boot → locked. */
   const beginRestart = useCallback(() => {
     if (motionDisabledRef.current) {
-      setPowerPhase('desktop');
+      setPowerPhase('locked');
     } else {
       setAfterShutdown('boot');
       setPowerPhase('shutdown');
@@ -78,9 +101,9 @@ export function usePowerSequence(motionDisabled: boolean, isMobile: boolean) {
     setPowerPhase(motionDisabledRef.current ? 'off' : 'shutdown');
   }, []);
 
-  /** Power-on leg (caller resets windows first): boot log, or instant desktop. */
+  /** Power-on leg (caller resets windows first): boot log → locked, or instant locked. */
   const beginPowerOn = useCallback(() => {
-    if (motionDisabledRef.current) setPowerPhase('desktop');
+    if (motionDisabledRef.current) setPowerPhase('locked');
     else startBoot();
   }, [startBoot]);
 
@@ -90,6 +113,8 @@ export function usePowerSequence(motionDisabled: boolean, isMobile: boolean) {
     bootDurationMs,
     skipBoot,
     startBoot,
+    lock,
+    unlock,
     beginRestart,
     beginShutdown,
     beginPowerOn,

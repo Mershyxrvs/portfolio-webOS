@@ -26,6 +26,8 @@ async function renderApp(reducedMotion = true) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -113,6 +115,9 @@ describe('logo menu & About dialog (public UI seam)', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(),
     );
+    // v4-02: reduced-motion restart lands on locked; unlock → fresh desktop.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
@@ -131,6 +136,9 @@ describe('logo menu & About dialog (public UI seam)', () => {
     const splash = await screen.findByTestId('boot-splash', {}, { timeout: 4000 });
     fireEvent.click(splash);
     await waitFor(() => expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument());
+    // v4-02: boot lands on locked before the fresh desktop.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     // v2 motion: the pre-reset Projects window exits through AnimatePresence
     // (spring fade), so poll for it instead of assuming instant unmount.
@@ -151,6 +159,9 @@ describe('logo menu & About dialog (public UI seam)', () => {
 
     fireEvent.click(power);
     await waitFor(() => expect(screen.queryByRole('button', { name: /power on/i })).not.toBeInTheDocument());
+    // v4-02: reduced-motion power-on lands on locked; unlock → fresh desktop.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
   });
