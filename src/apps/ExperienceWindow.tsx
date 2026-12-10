@@ -1,4 +1,4 @@
-import { content, type ExperienceContent } from '../content/content';
+import { content, type ExperienceContent, type SkillGroup } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 
 /** Content stores ISO YYYY-MM-DD; display as e.g. "March 2024". Non-ISO values pass through. */
@@ -15,8 +15,8 @@ export function formatCertificationDate(date: string): string {
 
 interface Props {
   experience?: ExperienceContent;
-  /** Defaults to `identity.skills` (single source); overridable for empty-state rendering. */
-  skills?: string[];
+  /** Defaults to grouped `identity.skills` (single source); overridable for empty-state rendering. */
+  skills?: SkillGroup[];
 }
 
 /**
@@ -120,11 +120,20 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                   <h5 className="text-base font-semibold leading-snug text-neutral-800 [overflow-wrap:anywhere] dark:text-neutral-100">
                     {cert.title}
                   </h5>
-                  <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                    {copy.earnedLabel}{' '}
-                    <time dateTime={cert.date}>{formatCertificationDate(cert.date)}</time>
-                  </p>
-                  {cert.credentialUrl && (
+                  {cert.inProgress ? (
+                    <p className="text-sm font-medium text-amber-800 dark:text-amber-300">{copy.inProgressLabel}</p>
+                  ) : (
+                    <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                      {copy.earnedLabel}
+                      {cert.date && (
+                        <>
+                          {' '}
+                          <time dateTime={cert.date}>{formatCertificationDate(cert.date)}</time>
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {!cert.inProgress && cert.credentialUrl && (
                     <div className="mt-auto pt-2">
                       <a
                         href={cert.credentialUrl}
@@ -143,19 +152,26 @@ export function ExperienceWindow({ experience = content.experience, skills = con
           )}
         </section>
 
-        {skills.length > 0 && (
+        {skills.some((g) => g.skills.length > 0) && (
           <section aria-label={copy.skillsHeading} className="mt-6">
             <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.skillsHeading}</h4>
-            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={copy.skillsHeading}>
-              {skills.map((s) => (
-                <li
-                  key={s}
-                  className="rounded-full bg-indigo-500/15 px-2.5 py-1 text-xs font-medium ring-1 ring-indigo-500/25"
-                >
-                  {s}
-                </li>
+            {skills
+              .filter((g) => g.skills.length > 0)
+              .map((group) => (
+                <div key={group.heading} className="mt-3">
+                  <h5 className="text-xs font-semibold opacity-80">{group.heading}</h5>
+                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${copy.skillsHeading}: ${group.heading}`}>
+                    {group.skills.map((s) => (
+                      <li
+                        key={s}
+                        className="rounded-full bg-indigo-500/15 px-2.5 py-1 text-xs font-medium ring-1 ring-indigo-500/25"
+                      >
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
           </section>
         )}
       </div>

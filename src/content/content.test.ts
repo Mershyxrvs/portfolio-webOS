@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { content, assetPaths, isWellFormedUrl } from './content';
+import { content, assetPaths, flattenSkillGroups, isWellFormedUrl } from './content';
 import { APP_IDS, APPS } from '../apps/registry';
 
 function assertUnique(ids: string[], label: string) {
@@ -10,15 +10,47 @@ function assertUnique(ids: string[], label: string) {
 }
 
 describe('content contract', () => {
-  it('identity has required fields', () => {
+  // v4-01 supersedes the placeholder-identity assertions: Mershy's real
+  // details (name/title/location/email/initials/bio) drive every surface.
+  it('identity has required fields (v4: Mershy, Bangkok, real email)', () => {
     const i = content.identity;
-    for (const v of [i.name, i.role, i.tagline, i.avatarInitials, i.avatarPath, i.faviconPath, i.email]) {
+    for (const v of [i.name, i.role, i.tagline, i.location, i.avatarInitials, i.avatarPath, i.faviconPath, i.email]) {
       expect(v.trim().length).toBeGreaterThan(0);
     }
-    expect(i.bio.length).toBeGreaterThan(0);
+    expect(i.name).toBe('Mershy');
+    expect(i.role).toBe('Junior DevOps / Cloud Engineer');
+    expect(i.location).toBe('Bangkok');
+    expect(i.avatarInitials).toBe('M');
+    expect(i.email).toBe('iforgetmyemail001@gmail.com');
+    expect(i.bio.join(' ')).toContain('ICT graduate with 1.5 years of hands-on cloud and DevOps practice');
+    expect(i.bio.join(' ')).toContain('production flight-ticket booking platform');
     expect(i.skills.length).toBeGreaterThan(0);
-    expect(i.tools.length).toBeGreaterThan(0);
     expect(i.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
+  });
+
+  it('skills are grouped (v4-01) with the six owner groups, single-sourced', () => {
+    expect(content.identity.skills.map((g) => g.heading)).toEqual([
+      'Cloud', 'IaC & CI/CD', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts',
+    ]);
+    for (const g of content.identity.skills) {
+      expect(g.heading.trim()).toBeTruthy();
+      expect(g.skills.length).toBeGreaterThan(0);
+      for (const s of g.skills) expect(s.trim()).toBeTruthy();
+    }
+    const flat = flattenSkillGroups(content.identity.skills);
+    for (const s of ['Terraform', 'Docker', 'Prometheus', 'Grafana', 'Python', 'GitHub Actions', 'Linux']) {
+      expect(flat).toContain(s);
+    }
+    // Experience reuses the same grouped source (no duplicated skills field).
+    expect(content.experience).not.toHaveProperty('skills');
+  });
+
+  it('languages list Burmese/English/Japanese N4 (v4-01)', () => {
+    expect(content.identity.languages).toEqual([
+      { name: 'Burmese', proficiency: 'native' },
+      { name: 'English', proficiency: 'proficient' },
+      { name: 'Japanese', proficiency: 'N4' },
+    ]);
   });
 
   it('socials have unique ids, labels and well-formed https urls', () => {
@@ -53,12 +85,26 @@ describe('content contract', () => {
     for (const c of content.certifications) {
       expect(c.title.trim()).toBeTruthy();
       expect(c.issuer.trim()).toBeTruthy();
-      expect(c.date.trim()).toBeTruthy();
+      // v4-01: an in-progress cert may omit its (not-yet-earned) date.
+      if (c.date !== undefined) expect(c.date.trim()).toBeTruthy();
       if (c.credentialUrl !== undefined) {
         expect(c.credentialUrl.trim().length).toBeGreaterThan(0);
         expect(isWellFormedUrl(c.credentialUrl)).toBe(true);
       }
     }
+    // v4-01 shipped certs: AWS CCP in progress (no date, no verify URL);
+    // OCI Generative AI Associate earned 2025 (no invented verify URL).
+    expect(content.certifications).toHaveLength(2);
+    const [aws, oci] = content.certifications;
+    expect(aws.title).toBe('AWS Certified Cloud Practitioner');
+    expect(aws.inProgress).toBe(true);
+    expect(aws.credentialUrl).toBeUndefined();
+    expect(aws.date).toBeUndefined();
+    expect(oci.title).toContain('Generative AI Associate');
+    expect(oci.issuer).toContain('Oracle');
+    expect(oci.date).toBe('2025');
+    expect(oci.inProgress).toBeUndefined();
+    expect(oci.credentialUrl).toBeUndefined();
     for (const f of content.feedPosts) {
       expect(f.imagePath).toMatch(/^\//);
       expect(f.caption.trim()).toBeTruthy();
@@ -126,6 +172,60 @@ describe('content contract', () => {
     expect(content.experience).not.toHaveProperty('skills');
   });
 
+  // v4-01 supersedes placeholder resume assertions: one real role
+  // (Infinity Digital / flyqm.com), Rangsit ICT education, owner bio summary.
+  it('experience/education are Mershy\'s real entries (v4-01)', () => {
+    expect(content.resume.summary).toBe(content.identity.bio[0]);
+    expect(content.resume.experience).toHaveLength(1);
+    const job = content.resume.experience[0];
+    expect(job.role).toBe('DevOps Engineer Intern');
+    expect(job.organization).toBe('Infinity Digital LLC · flyqm.com');
+    expect(job.period).toBe('Jan 2026 – Apr 2026');
+    expect(job.highlights).toHaveLength(4);
+    expect(job.highlights[0]).toContain('CI/CD pipelines');
+    expect(job.highlights[0]).toContain('FastAPI');
+    expect(job.highlights[2]).toContain('Prometheus');
+    expect(job.highlights[2]).toContain('Grafana');
+    expect(content.resume.education).toHaveLength(1);
+    const edu = content.resume.education[0];
+    expect(edu.institution).toBe('Rangsit University');
+    expect(edu.qualification).toContain('Information and Communication Technology');
+    expect(edu.period).toBe('2026');
+  });
+
+  // v4-01 supersedes the placeholder project set: four real projects with
+  // authored detail content and NO outbound URLs (popover paths cover them).
+  it('projects are the four real slugs with detail content and no URLs (v4-01)', () => {
+    expect(content.projects.map((p) => p.id)).toEqual([
+      'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
+    ]);
+    for (const p of content.projects) {
+      expect(p.githubUrl, `${p.id} githubUrl absent`).toBeUndefined();
+      expect(p.liveUrl, `${p.id} liveUrl absent`).toBeUndefined();
+      expect(p.overview?.trim()).toBeTruthy();
+      expect(p.highlights?.length).toBeGreaterThan(0);
+      expect(p.architecture?.length).toBeGreaterThan(0);
+      expect(p.technologies.length).toBeGreaterThan(0);
+    }
+    expect(content.projects[0].technologies).toContain('Terraform');
+    expect(content.projects[2].title).toBe('askmydoc');
+  });
+
+  // v4-01 supersedes placeholder feed copy: DevOps captions, 2026 dates,
+  // base likes preserved per post position.
+  it('feed posts are DevOps-recaptioned with 2026 dates and preserved likes (v4-01)', () => {
+    expect(content.feedPosts).toHaveLength(9);
+    expect(content.feedPosts.map((f) => f.likes)).toEqual([128, 84, 46, 58, 91, 17, 73, 26, 0]);
+    for (const f of content.feedPosts) {
+      expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
+    }
+    const captions = content.feedPosts.map((f) => f.caption).join(' ');
+    expect(captions).toMatch(/Terraform/);
+    expect(captions).toMatch(/Docker/);
+    expect(captions).toMatch(/Grafana/);
+    expect(captions).toMatch(/CI\/CD/);
+  });
+
   it('contact config: email well-formed; endpoint empty (mailto fallback) or an https URL', () => {
     expect(content.identity.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
     const endpoint = content.contactFormEndpoint;
@@ -154,13 +254,20 @@ describe('content contract', () => {
     }
   });
 
-  it('certification dates are valid ISO YYYY-MM-DD dates', () => {
+  it('certification dates are valid ISO dates (full, or year-only when only the year is known)', () => {
     for (const c of content.certifications) {
-      expect(c.date, `${c.id} date`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      const parsed = new Date(`${c.date}T00:00:00Z`);
-      expect(Number.isNaN(parsed.getTime())).toBe(false);
-      // Round-trip guards against overflow dates like 2024-02-31.
-      expect(parsed.toISOString().slice(0, 10)).toBe(c.date);
+      if (c.date === undefined) {
+        // Only an in-progress cert may omit its date.
+        expect(c.inProgress, `${c.id} dateless cert is in-progress`).toBe(true);
+        continue;
+      }
+      expect(c.date, `${c.id} date`).toMatch(/^\d{4}(-\d{2}-\d{2})?$/);
+      if (c.date.length === 10) {
+        const parsed = new Date(`${c.date}T00:00:00Z`);
+        expect(Number.isNaN(parsed.getTime())).toBe(false);
+        // Round-trip guards against overflow dates like 2024-02-31.
+        expect(parsed.toISOString().slice(0, 10)).toBe(c.date);
+      }
     }
   });
 

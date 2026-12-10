@@ -1,4 +1,4 @@
-import { content } from '../content/content';
+import { content, flattenSkillGroups } from '../content/content';
 import type { Theme } from '../os/theme';
 import type { Point } from '../os/motion';
 import type { AppId } from './registry';
@@ -117,10 +117,13 @@ function aboutLines(): string[] {
 
 function skillsLines(): string[] {
   const t = content.copy.terminal;
-  return [
-    fill(t.skillsLine, { skills: content.identity.skills.join(', ') }),
-    fill(t.toolsLine, { tools: content.identity.tools.join(', ') }),
-  ];
+  const lines = content.identity.skills.map(
+    (g) => `${g.heading}: ${g.skills.join(', ')}`,
+  );
+  if (content.identity.tools.length > 0) {
+    lines.push(fill(t.toolsLine, { tools: content.identity.tools.join(', ') }));
+  }
+  return lines;
 }
 
 export function executeCommand(
@@ -217,7 +220,7 @@ export function executeCommand(
             version: content.version,
             theme: seams.getTheme(),
             projects: content.projects.length,
-            skills: content.identity.skills.length,
+            skills: flattenSkillGroups(content.identity.skills).length,
             email: content.identity.email,
           })),
       };

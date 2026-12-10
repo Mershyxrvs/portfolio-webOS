@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from './App';
-import { content } from './content/content';
+import { content, flattenSkillGroups } from './content/content';
 
 function mockMatchMedia(prefersDark: boolean, reducedMotion = false) {
   Object.defineProperty(window, 'matchMedia', {
@@ -49,8 +49,17 @@ describe('desktop shell (public UI seam)', () => {
     for (const s of content.identity.socials) {
       expect(screen.getByRole('link', { name: new RegExp(s.label) })).toBeInTheDocument();
     }
-    for (const skill of content.identity.skills) {
-      expect(screen.getByText(skill)).toBeInTheDocument();
+    // v4-01: grouped skills with group headings, location line, languages.
+    for (const group of content.identity.skills) {
+      expect(screen.getAllByText(group.heading).length).toBeGreaterThan(0);
+    }
+    for (const skill of flattenSkillGroups(content.identity.skills)) {
+      expect(screen.getAllByText(skill).length).toBeGreaterThan(0);
+    }
+    expect(within(dialog).getByText(content.identity.location)).toBeInTheDocument();
+    for (const lang of content.identity.languages) {
+      expect(within(dialog).getByText(new RegExp(lang.name))).toBeInTheDocument();
+      expect(within(dialog).getByText(new RegExp(lang.proficiency))).toBeInTheDocument();
     }
   });
 

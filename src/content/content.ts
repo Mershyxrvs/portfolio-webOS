@@ -30,9 +30,26 @@ export interface Certification {
   id: string;
   title: string;
   issuer: string;
-  /** ISO calendar date (YYYY-MM-DD); formatted for display at render. */
-  date: string;
+  /**
+   * ISO calendar date (YYYY-MM-DD) or bare year (YYYY) when only the year is
+   * known; formatted for display at render. Omitted for in-progress certs.
+   */
+  date?: string;
   credentialUrl?: string;
+  /** v4-01 additive: in-progress certs render a progress treatment, never a verify action. */
+  inProgress?: boolean;
+}
+
+/** One grouped skills category (v4-01). About + Experience render these groups. */
+export interface SkillGroup {
+  heading: string;
+  skills: string[];
+}
+
+/** One spoken language with its proficiency label (v4-01, rendered in About). */
+export interface Language {
+  name: string;
+  proficiency: string;
 }
 
 export interface FeedPost {
@@ -48,6 +65,8 @@ export interface Identity {
   name: string;
   role: string;
   tagline: string;
+  /** v4-01 additive: location line shown in About. */
+  location: string;
   bio: string[];
   avatarInitials: string;
   avatarPath: string;
@@ -55,7 +74,10 @@ export interface Identity {
   wallpaperPath: string;
   resumePath: string;
   email: string;
-  skills: string[];
+  /** v4-01: grouped skills (single source; About + Experience + terminal reuse). */
+  skills: SkillGroup[];
+  /** v4-01 additive: spoken languages rendered in About. */
+  languages: Language[];
   tools: string[];
   socials: SocialLink[];
 }
@@ -106,6 +128,8 @@ export interface ExperienceCopy {
   certificationsHeading: string;
   certificationsEmptyState: string;
   earnedLabel: string;
+  /** v4-01: shown instead of Earned/date for in-progress certifications. */
+  inProgressLabel: string;
   verifyLink: string;
   verifyAriaLabel: string;
 }
@@ -116,7 +140,7 @@ export interface ExperienceCopy {
  * `{placeholder}` tokens are substituted at render time.
  */
 export interface UiCopy {
-  aboutMe: { skillsHeading: string; toolsHeading: string; avatarAlt: string };
+  aboutMe: { skillsHeading: string; toolsHeading: string; languagesHeading: string; avatarAlt: string };
   projects: {
     emptyState: string;
     githubLink: string;
@@ -140,6 +164,7 @@ export interface UiCopy {
   certifications: {
     emptyState: string;
     earnedLabel: string;
+    inProgressLabel: string;
     verifyLink: string;
     verifyAriaLabel: string;
   };
@@ -294,63 +319,49 @@ export interface PortfolioContent {
 
 // Shared data literals (v3-02 additive migration): `resume`/`certifications`
 // and the merged `experience` group reference these same objects.
+// v4-01: real owner data. One bio text is the single source for both the
+// About bio paragraph and the résumé summary.
+const ownerBio =
+  'ICT graduate with 1.5 years of hands-on cloud and DevOps practice and a 4-month DevOps internship on a production flight-ticket booking platform. Built serverless and containerized systems end-to-end — infrastructure as code with Terraform, CI/CD pipelines, containerization with Docker, and monitoring with Prometheus and Grafana. Comfortable across the stack I automate: FastAPI, React, Postgres, Redis, and Linux.';
+
 const certificationsData: Certification[] = [
     {
       id: 'cert-aws-cloud-practitioner',
       title: 'AWS Certified Cloud Practitioner',
       issuer: 'Amazon Web Services',
-      date: '2024-03-14',
-      credentialUrl: 'https://example.com/credentials/aws-cloud-practitioner',
+      // v4-01: in progress — no date yet and no verify link (owner supplies later).
+      inProgress: true,
     },
     {
-      id: 'cert-meta-frontend',
-      title: 'Meta Front-End Developer Professional Certificate',
-      issuer: 'Meta',
-      date: '2023-09-22',
-      credentialUrl: 'https://example.com/credentials/meta-frontend',
-    },
-    {
-      id: 'cert-google-ux',
-      title: 'Google UX Design Professional Certificate',
-      issuer: 'Google',
-      date: '2022-11-05',
-      // No credentialUrl: the card renders without a verify link (graceful omission).
+      id: 'cert-oci-generative-ai-associate',
+      title: 'Oracle Cloud Infrastructure (OCI) Generative AI Associate',
+      issuer: 'Oracle',
+      date: '2025',
+      // Earned 2025; no credentialUrl supplied — card omits the verify link gracefully.
     },
   ];
 const resumeData: ResumeContent = {
-    summary:
-      'Software engineer with six years of experience building interactive web products, design systems, and developer tooling — from playful browser experiences to realtime collaboration surfaces.',
+    summary: ownerBio,
     experience: [
       {
-        id: 'exp-senior-software-engineer',
-        role: 'Senior Software Engineer',
-        organization: 'Example Studio',
-        period: '2023 — Present',
-        location: 'Remote',
+        id: 'exp-devops-intern-infinity-digital',
+        role: 'DevOps Engineer Intern',
+        organization: 'Infinity Digital LLC · flyqm.com',
+        period: 'Jan 2026 – Apr 2026',
         highlights: [
-          'Led the front-end build of a macOS-style portfolio shell with draggable glass windows and a magnifying dock.',
-          'Cut median page interaction latency by wiring code-splitting and virtualised lists into the design system.',
-        ],
-      },
-      {
-        id: 'exp-frontend-developer',
-        role: 'Frontend Developer',
-        organization: 'Example Labs',
-        period: '2020 — 2023',
-        location: 'Bangkok, Thailand',
-        highlights: [
-          'Shipped a realtime kanban board with offline-first sync and keyboard-first navigation.',
-          'Built accessible component primitives (focus rings, reduced-motion support) adopted across three products.',
+          'Operated CI/CD pipelines delivering changes to a booking platform built with FastAPI, React, Redis and PostgreSQL running in Docker containers.',
+          'Containerized services and managed configuration across environments with Docker and Docker Compose.',
+          'Built monitoring and dashboards with Prometheus and Grafana, tracking service health and API response metrics for the booking flow.',
+          'Collaborated with developers on releases, troubleshooting and rollback of deployed versions.',
         ],
       },
     ],
     education: [
       {
-        id: 'edu-bsc-computer-science',
-        institution: 'Example University',
-        qualification: 'B.Sc. Computer Science',
-        period: '2016 — 2020',
-        details: 'First-class honours; thesis on playful interaction patterns in web interfaces.',
+        id: 'edu-bsc-ict-rangsit',
+        institution: 'Rangsit University',
+        qualification: 'B.Sc. Information and Communication Technology (ICT)',
+        period: '2026',
       },
     ],
   };
@@ -359,6 +370,7 @@ const experienceData: ExperienceContent = { ...resumeData, certifications: certi
 const certificationsCopy = {
       emptyState: 'No certifications yet. Add an entry to the content module and a card appears here.',
       earnedLabel: 'Earned',
+      inProgressLabel: 'In progress',
       verifyLink: 'Verify credential',
       verifyAriaLabel: 'Verify {title} credential',
     };
@@ -378,6 +390,7 @@ const experienceCopy: ExperienceCopy = {
   certificationsHeading: 'Certifications',
   certificationsEmptyState: certificationsCopy.emptyState,
   earnedLabel: certificationsCopy.earnedLabel,
+  inProgressLabel: certificationsCopy.inProgressLabel,
   verifyLink: certificationsCopy.verifyLink,
   verifyAriaLabel: certificationsCopy.verifyAriaLabel,
 };
@@ -389,112 +402,138 @@ const experienceCopy: ExperienceCopy = {
 export const content: PortfolioContent = {
   version: '1.0.0',
   identity: {
-    name: 'Alex Morgan',
-    role: 'Software Engineer',
-    tagline: 'Building playful, human-centred software for the web.',
-    bio: [
-      'Alex is a software engineer who enjoys turning fuzzy ideas into fast, friendly products. Recent work spans interactive web experiences, design systems, and developer tooling.',
-      'This bio is realistic placeholder copy: replace it in src/content/content.ts with your real story, and swap the avatar at public/assets/avatar.svg for a photo.',
-    ],
-    avatarInitials: 'AM',
+    name: 'Mershy',
+    role: 'Junior DevOps / Cloud Engineer',
+    tagline: 'Building serverless and containerized systems with Terraform, Docker, and CI/CD.',
+    location: 'Bangkok',
+    bio: [ownerBio],
+    avatarInitials: 'M',
     avatarPath: '/assets/avatar.svg',
     faviconPath: '/assets/favicon.svg',
     wallpaperPath: '/assets/wallpaper.svg',
     resumePath: '/assets/resume.pdf',
-    email: 'hello@alexmorgan.example',
-    skills: ['TypeScript', 'React', 'Node.js', 'CSS architecture', 'Testing', 'Accessibility'],
-    tools: ['Vite', 'Tailwind CSS', 'Framer Motion', 'Git', 'VS Code', 'Figma'],
+    email: 'iforgetmyemail001@gmail.com',
+    skills: [
+      {
+        heading: 'Cloud',
+        skills: [
+          'AWS S3', 'AWS Lambda', 'API Gateway', 'DynamoDB', 'Cognito', 'IAM',
+          'CloudFront', 'Route53', 'CloudWatch', 'floci (AWS local lab)',
+        ],
+      },
+      { heading: 'IaC & CI/CD', skills: ['Terraform', 'GitHub Actions', 'AWS CodePipeline', 'AWS CodeBuild', 'AWS CodeDeploy'] },
+      { heading: 'Containers & OS', skills: ['Docker', 'Docker Compose', 'Linux', 'Bash'] },
+      { heading: 'Monitoring', skills: ['Prometheus', 'Grafana', 'CloudWatch'] },
+      { heading: 'Languages', skills: ['Python', 'TypeScript/JavaScript', 'SQL'] },
+      { heading: 'Concepts', skills: ['Serverless architecture', 'Networking basics', 'Git workflows', 'Least-privilege security'] },
+    ],
+    languages: [
+      { name: 'Burmese', proficiency: 'native' },
+      { name: 'English', proficiency: 'proficient' },
+      { name: 'Japanese', proficiency: 'N4' },
+    ],
+    // v4-01: no separate tools list shipped — skills groups above are the
+    // single source; the legacy tools section renders only when non-empty.
+    tools: [],
+    // GitHub/LinkedIn/Twitter URLs are pre-existing placeholders kept
+    // intentionally (owner handles unknown; flagged for ticket 06/README).
     socials: [
       { id: 'github', label: 'GitHub', url: 'https://github.com/alex-morgan' },
       { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/alex-morgan' },
       { id: 'twitter', label: 'Twitter / X', url: 'https://x.com/alexmorgan_dev' },
-      { id: 'email', label: 'Email', url: 'mailto:hello@alexmorgan.example' },
+      { id: 'email', label: 'Email', url: 'mailto:iforgetmyemail001@gmail.com' },
     ],
   },
   projects: [
     {
-      id: 'project-desktop-os',
-      title: 'Desktop OS Portfolio',
-      description: 'A macOS-style portfolio with draggable glass windows, a magnifying dock, and a boot splash — this very site.',
+      id: 'serverless-url-shortener',
+      title: 'Serverless URL Shortener',
+      description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
       thumbnailPath: '/assets/project-1.svg',
-      technologies: ['React', 'TypeScript', 'Framer Motion'],
-      githubUrl: 'https://github.com/alex-morgan/desktop-os-portfolio',
+      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci'],
+      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
-        'A macOS-style portfolio shell rendered entirely in the browser: draggable glass windows, a magnifying dock, a boot splash, and a working terminal. This very site is the demo — every window, shortcut, and animation runs on the stack below with no backend.',
+        'A serverless URL shortener built end-to-end on AWS: API Gateway (REST and HTTP v2) fronts Lambda functions backed by DynamoDB with Streams, with S3, CloudFront, and Route53 serving the edge. Cognito handles auth, and the whole stack — security, delivery pipeline, and observability included — is defined in Terraform and runs reproducibly in a local floci lab.',
       highlights: [
-        'Draggable, focusable glass windows with genie minimize and fade close, managed by a small window-manager state machine.',
-        'A motion-value driven dock whose magnification follows the cursor without re-rendering on pointermove.',
-        'Reduced-motion and low-power paths that keep the identical layout with animation disabled.',
+        'Least-privilege IAM/STS access throughout, with KMS encryption and secrets in Secrets Manager / SSM Parameter Store.',
+        'WAFv2 protects the APIs; CloudWatch Logs, Metrics, and RUM keep the service observable.',
+        'Delivery via ECR images built and shipped with CodeBuild, CodeDeploy, and CodePipeline; ACM manages certificates.',
+        'Fully Terraform-managed infrastructure, reproducible locally on floci (AWS local lab) with no cloud account needed.',
       ],
       architecture: [
-        { title: 'Content module', description: 'All copy, project data, and asset paths live in one typed content module; components render from data only.', tech: 'TypeScript' },
-        { title: 'Window manager', description: 'A reducer owns open/minimized/closed state, z-order, focus, and geometry for every app window.', tech: 'React' },
-        { title: 'Motion layer', description: 'Shared springs and origin transforms drive launch, minimize travel, and dock magnification.', tech: 'Framer Motion' },
-        { title: 'Static deploy', description: 'The shell builds to plain HTML, CSS, and JS served as static assets — no server required.' },
+        { title: 'Edge & routing', description: 'Route53 and CloudFront serve traffic into API Gateway, exposed as both REST and HTTP v2 APIs.', tech: 'CloudFront · Route53' },
+        { title: 'Compute & data', description: 'Lambda functions create and resolve short links against DynamoDB, which uses Streams to propagate changes.', tech: 'Lambda · DynamoDB' },
+        { title: 'Identity & security', description: 'Cognito authenticates users; IAM/STS policies follow least privilege, backed by KMS, Secrets Manager/SSM, and WAFv2.', tech: 'Cognito · IAM · WAFv2' },
+        { title: 'Delivery pipeline', description: 'Container images land in ECR and roll out through CodeBuild, CodeDeploy, and CodePipeline, with ACM-issued certificates.', tech: 'ECR · CodePipeline' },
+        { title: 'Observability', description: 'CloudWatch Logs and Metrics, plus RUM, track requests and errors across the shortener.', tech: 'CloudWatch' },
+        { title: 'Infrastructure as code', description: 'Every resource above is declared in Terraform and applied against floci locally, so the lab rebuilds from scratch anywhere.', tech: 'Terraform · floci' },
       ],
     },
     {
-      id: 'project-task-board',
-      title: 'Realtime Task Board',
-      description: 'A collaborative kanban board with offline-first sync and keyboard-first navigation.',
+      id: 'news-aggregator',
+      title: 'News Aggregator',
+      description: 'A serverless news aggregator: RSS ingestion flows through API Gateway and Lambda into a styled frontend, all defined in Terraform on floci.',
       thumbnailPath: '/assets/project-2.svg',
-      technologies: ['React', 'Node.js', 'WebSockets'],
-      githubUrl: 'https://github.com/alex-morgan/task-board',
-      liveUrl: 'https://example.com/task-board',
+      technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci'],
+      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
-        'A collaborative kanban board where several people can drag cards at the same time. Changes sync in realtime, the board keeps working offline and merges edits on reconnect, and every action is reachable from the keyboard.',
+        'A serverless news aggregator that pulls articles from RSS feeds through API Gateway and Lambda functions and presents them in a styled frontend. CloudWatch provides observability over the ingestion flow, and the infrastructure is declared in Terraform so the whole system runs on floci locally.',
       highlights: [
-        'Realtime multi-user editing with presence indicators and no refresh.',
-        'Offline-first storage with a conflict-light merge when reconnecting.',
-        'Keyboard-first navigation: move cards and columns without touching the mouse.',
+        'RSS ingestion triggered through API Gateway into Lambda — no always-on server to babysit.',
+        'Ingested articles rendered in a styled frontend for quick scanning.',
+        'CloudWatch observability over ingestion health and failures.',
+        'Terraform-managed stack that reproduces locally on floci.',
       ],
       architecture: [
-        { title: 'Client store', description: 'Board state lives in a local store that applies edits instantly and queues them for sync.', tech: 'React' },
-        { title: 'Realtime channel', description: 'A websocket connection broadcasts card moves and column changes to every open client.', tech: 'WebSockets' },
-        { title: 'Sync server', description: 'The server orders operations, persists the board, and replays missed events to reconnecting clients.', tech: 'Node.js' },
-        { title: 'Offline queue', description: 'Edits made offline are replayed in order on reconnect; the UI never blocks on the network.' },
+        { title: 'Feed sources', description: 'External RSS feeds are the article sources the aggregator polls.', tech: 'RSS' },
+        { title: 'API entry', description: 'API Gateway fronts the ingestion endpoints and dispatches each fetch.', tech: 'API Gateway' },
+        { title: 'Ingestion functions', description: 'Lambda functions fetch and collect feed items for the frontend.', tech: 'Lambda' },
+        { title: 'Styled frontend', description: 'Collected articles are presented in a clean, styled reading view.', tech: 'Frontend' },
+        { title: 'Observability & IaC', description: 'CloudWatch logs and metrics watch the flow; Terraform defines everything so floci can rebuild it locally.', tech: 'CloudWatch · Terraform · floci' },
       ],
     },
     {
-      id: 'project-design-system',
-      title: 'Glass Design System',
-      description: 'A small component library of frosted-glass surfaces, tokens, and spring-motion primitives.',
+      id: 'askmydoc',
+      title: 'askmydoc',
+      description: 'A RAG document Q&A app: upload PDFs and get cited, hallucination-resistant answers — Next.js + FastAPI, packaged in Docker.',
       thumbnailPath: '/assets/project-3.svg',
-      technologies: ['TypeScript', 'Tailwind CSS', 'Storybook'],
-      githubUrl: 'https://github.com/alex-morgan/glass-design-system',
+      technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker'],
+      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
-        'A small component library of frosted-glass surfaces, design tokens, and spring-motion primitives. It packages the visual language behind this portfolio so other pages can reuse the same depth, rings, and motion with a single import.',
+        'askmydoc is a retrieval-augmented generation app for asking questions over your own PDFs. Uploaded documents are stored in S3, embedded with AWS Bedrock Titan embeddings, and indexed for retrieval (FAISS/pgvector via LangChain); answers are generated with Claude on Bedrock and returned with citations so responses stay grounded in the source material rather than hallucinated. The Next.js frontend talks to a FastAPI backend, and the whole system is packaged with Docker.',
       highlights: [
-        'Token-driven glass surfaces that adapt to light and dark themes automatically.',
-        'Spring-motion primitives with reduced-motion fallbacks built in.',
-        'Every component documented and explorable in an interactive storybook.',
+        'Cited, hallucination-resistant answers: responses are grounded in retrieved document passages.',
+        'Bedrock-powered pipeline — Titan embeddings for indexing, Claude for answer generation.',
+        'Modern frontend: Next.js App Router, TypeScript, Tailwind, shadcn/ui, and TanStack Query.',
+        'FastAPI backend (Python 3.11), with the full stack packaged in Docker for reproducible runs.',
       ],
       architecture: [
-        { title: 'Design tokens', description: 'Color, radius, ring, and shadow values are defined once as tokens and referenced by every component.', tech: 'Tailwind CSS' },
-        { title: 'Component primitives', description: 'Glass panels, tiles, and popovers compose the tokens into accessible, theme-aware surfaces.', tech: 'React' },
-        { title: 'Motion primitives', description: 'Spring presets and origin-transform helpers give launches and popovers a consistent feel.', tech: 'Framer Motion' },
-        { title: 'Storybook', description: 'Each primitive ships with live examples so consumers can copy the exact composition.' },
+        { title: 'Upload & storage', description: 'Users upload PDFs, which are persisted to S3 for later processing and retrieval.', tech: 'S3' },
+        { title: 'Indexing', description: 'Documents are chunked and embedded with Bedrock Titan embeddings, then indexed with FAISS/pgvector through LangChain.', tech: 'Bedrock · LangChain' },
+        { title: 'Retrieval & answering', description: 'Relevant passages are retrieved and Claude on Bedrock composes a cited answer from them.', tech: 'AWS Bedrock (Claude)' },
+        { title: 'Backend service', description: 'A FastAPI service (Python 3.11) exposes the upload, indexing, and Q&A endpoints.', tech: 'FastAPI' },
+        { title: 'Frontend', description: 'Next.js App Router UI in TypeScript with Tailwind, shadcn/ui, and TanStack Query for server state.', tech: 'Next.js · TypeScript' },
+        { title: 'Packaging', description: 'Services are containerized with Docker so the stack runs the same locally as anywhere.', tech: 'Docker' },
       ],
     },
     {
-      id: 'project-a11y-audit',
-      title: 'Accessibility Audit Toolkit',
-      description: 'A lightweight toolkit that scores pages against common accessibility checks and explains each fix in plain language.',
+      id: 'portfolio-site',
+      title: 'Portfolio & DevOps Practice Site',
+      description: 'This OS-style portfolio — React, TypeScript, and Tailwind, containerized with Docker and deployed through GitHub Actions CI/CD.',
       thumbnailPath: '/assets/project-4.svg',
-      technologies: ['TypeScript', 'Accessibility', 'CLI'],
-      // No githubUrl: detail GitHub button shows the unavailable popover.
-      liveUrl: 'https://example.com/a11y-audit-toolkit',
+      technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
+      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
-        'A lightweight command-line toolkit that scores pages against common accessibility checks — contrast, focus order, labels, landmarks — and explains every finding in plain language with a suggested fix.',
+        'This portfolio site doubles as a DevOps practice project: a React + TypeScript + Tailwind app styled as a desktop OS, containerized with Docker, and deployed through a GitHub Actions CI/CD pipeline.',
       highlights: [
-        'Scores pages against a dozen common accessibility checks in one run.',
-        'Each finding is explained in plain language with a concrete fix.',
-        'Runs as a fast CLI that fits into existing build scripts.',
+        'Built with React, TypeScript, and Tailwind CSS as an interactive desktop-OS experience.',
+        'Containerized with Docker for consistent, reproducible builds and runs.',
+        'GitHub Actions CI/CD pipeline handles build and deployment.',
       ],
       architecture: [
-        { title: 'Page loader', description: 'Fetches and parses the target page into a lightweight document model.', tech: 'Node.js' },
-        { title: 'Check engine', description: 'Each accessibility rule inspects the model and emits findings with severity and guidance.', tech: 'TypeScript' },
-        { title: 'Reporter', description: 'Findings are grouped into a readable summary, with per-fix explanations for every issue.' },
+        { title: 'App shell', description: 'A React + TypeScript + Tailwind single-page app presenting the portfolio as a desktop OS.', tech: 'React · TypeScript · Tailwind CSS' },
+        { title: 'Container image', description: 'The app is packaged into a Docker container so builds and runs are environment-independent.', tech: 'Docker' },
+        { title: 'CI/CD pipeline', description: 'GitHub Actions builds, checks, and deploys the site on every change.', tech: 'GitHub Actions' },
       ],
     },
   ],
@@ -503,64 +542,64 @@ export const content: PortfolioContent = {
     {
       id: 'feed-workspace-refresh',
       imagePath: '/assets/feed-1.svg',
-      caption: 'Refreshed the home workspace — new desk setup, same bottomless coffee.',
-      date: '2025-11-02',
+      caption: 'Terraform lab day — the full serverless stack came up on floci with one apply.',
+      date: '2026-11-02',
       likes: 128,
     },
     {
       id: 'feed-shipped-v2',
       imagePath: '/assets/feed-2.svg',
-      caption: 'Shipped v2 of the task board: offline sync finally feels instant.',
-      date: '2025-09-18',
+      caption: 'Docker Compose debugging: service dependencies finally behaving after a networking fix.',
+      date: '2026-09-18',
       likes: 84,
     },
     {
       id: 'feed-conference',
       imagePath: '/assets/feed-3.svg',
-      caption: 'Notes from a weekend web conference — the glassmorphism talks were a highlight.',
-      date: '2025-07-27',
+      caption: 'Grafana dashboard wired to Prometheus — booking-flow latency visible at a glance.',
+      date: '2026-07-27',
       likes: 46,
     },
     {
       id: 'feed-weekend-trail',
       imagePath: '/assets/feed-4.svg',
-      caption: 'Weekend trail reset — no screens above the tree line, just a notebook and cold air.',
-      date: '2025-06-21',
+      caption: 'CI/CD pipeline green: GitHub Actions shipped the portfolio site end to end.',
+      date: '2026-06-21',
       likes: 58,
     },
     {
       id: 'feed-studio-session',
       imagePath: '/assets/feed-5.svg',
-      caption: 'Studio session sketching the next interface round. Paper first, pixels second.',
-      date: '2025-05-17',
+      caption: 'Containerized the FastAPI backend with Docker Compose for local runs.',
+      date: '2026-05-17',
       likes: 91,
     },
     {
       id: 'feed-city-lights',
       imagePath: '/assets/feed-6.svg',
-      caption: 'City lights from the evening walk home — the skyline makes a good palette study.',
-      date: '2025-04-09',
+      caption: 'AWS lab notes: Lambda + API Gateway + DynamoDB Streams, locked down with least-privilege IAM.',
+      date: '2026-04-09',
       likes: 17,
     },
     {
       id: 'feed-workshop-day',
       imagePath: '/assets/feed-7.svg',
-      caption: 'Led a hands-on workshop on accessible front-end patterns today. Great questions all round.',
-      date: '2025-03-02',
+      caption: 'Internship week: rolled back a release the calm way — pipeline, logs, done.',
+      date: '2026-03-02',
       likes: 73,
     },
     {
       id: 'feed-morning-routine',
       imagePath: '/assets/feed-8.svg',
-      caption: 'New morning routine: sketchbook, espresso, then ninety focused minutes before messages.',
-      date: '2025-02-08',
+      caption: 'CloudWatch alarms tuned — the dashboard only pings when it actually matters.',
+      date: '2026-02-08',
       likes: 26,
     },
     {
       id: 'feed-year-kickoff',
       imagePath: '/assets/feed-9.svg',
-      caption: 'Year kickoff: three goals pinned above the desk — ship, teach, and keep it playful.',
-      date: '2025-01-12',
+      caption: '2026 goals: ship more infrastructure as code, and keep every pipeline green.',
+      date: '2026-01-12',
       likes: 0,
     },
   ],
@@ -571,6 +610,7 @@ export const content: PortfolioContent = {
     aboutMe: {
       skillsHeading: 'Skills',
       toolsHeading: 'Tools',
+      languagesHeading: 'Languages',
       avatarAlt: '{name} avatar',
     },
     projects: {
@@ -635,7 +675,7 @@ export const content: PortfolioContent = {
       },
     },
     terminal: {
-      prompt: 'visitor@portfolio:~$',
+      prompt: 'mershy@bangkok:~$',
       inputLabel: 'Terminal input',
       outputLabel: 'Terminal output',
       welcomeLine: 'Welcome to the {name} portfolio terminal — type "help" for commands.',
@@ -766,6 +806,21 @@ export function isWellFormedUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Flattened, de-duplicated skill names across all groups (terminal/count consumers). */
+export function flattenSkillGroups(groups: SkillGroup[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const g of groups) {
+    for (const s of g.skills) {
+      if (!seen.has(s)) {
+        seen.add(s);
+        out.push(s);
+      }
+    }
+  }
+  return out;
 }
 
 /** Every asset path referenced by the content, for contract checks. */
