@@ -36,6 +36,8 @@ async function renderDesktop() {
   render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return screen.findByRole('dialog', { name: /about me/i });
 }
 
@@ -44,6 +46,8 @@ async function renderMobile() {
   render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return screen.findByRole('dialog', { name: /about me/i });
 }
 

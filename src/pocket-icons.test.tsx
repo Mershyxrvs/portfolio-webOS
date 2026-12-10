@@ -44,6 +44,9 @@ async function renderDesktop(opts: { reducedMotion?: boolean } = {}) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  // v4-02: boot/reduced-motion lands on locked — unlock to reach the desktop.
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 

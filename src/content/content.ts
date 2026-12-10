@@ -298,6 +298,12 @@ export interface UiCopy {
     menuAboutItem: string;
     menuRestartItem: string;
     menuShutdownItem: string;
+    menuLockItem: string;
+    lockUnlockLabel: string;
+    lockUnlockPill: string;
+    lockHint: string;
+    /** Date-line pattern; `{weekday}`/`{month}`/`{day}` substituted at render. */
+    lockDatePattern: string;
     switchToLight: string;
     switchToDark: string;
     aboutDialogHeading: string;
@@ -843,6 +849,11 @@ export const content: PortfolioContent = {
       menuAboutItem: 'About This Portfolio',
       menuRestartItem: 'Restart…',
       menuShutdownItem: 'Shut Down…',
+      menuLockItem: 'Lock',
+      lockUnlockLabel: 'Unlock',
+      lockUnlockPill: 'Click to unlock',
+      lockHint: 'or press Enter or Space',
+      lockDatePattern: '{weekday}, {month} {day}',
       switchToLight: 'Switch to light',
       switchToDark: 'Switch to dark',
       aboutDialogHeading: 'About This Portfolio',

@@ -55,6 +55,8 @@ async function renderApp() {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -103,6 +105,8 @@ describe('ticket 08 gate: boot, light default, theme persistence', () => {
     render(<App />);
     expect(await screen.findByTestId('boot-splash')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('boot-splash'));
+    // v4-02: boot now lands on locked; unlock to reach the desktop.
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 

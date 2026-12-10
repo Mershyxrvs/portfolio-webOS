@@ -15,6 +15,8 @@ interface Props {
   onAbout: () => void;
   onRestart: () => void;
   onShutdown: () => void;
+  /** Lock-screen re-entry (v4 ticket 02); omitted = no Lock item (non-desktop phases). */
+  onLock?: () => void;
   /** Activities overview opener (v2 ticket 03); omitted = no button. */
   onActivities?: () => void;
   activitiesOpen?: boolean;
@@ -24,7 +26,7 @@ interface Props {
   islandEnabled?: boolean;
 }
 
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onActivities, activitiesOpen, onOpenApp, islandEnabled = true }: Props) {
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, islandEnabled = true }: Props) {
   const now = useClock();
   const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,6 +101,11 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onShutdown)}>
               {content.copy.shell.menuShutdownItem}
             </button>
+            {onLock && (
+              <button type="button" role="menuitem" className={item} onClick={() => selectItem(onLock)}>
+                {content.copy.shell.menuLockItem}
+              </button>
+            )}
           </div>
         )}
       </div>

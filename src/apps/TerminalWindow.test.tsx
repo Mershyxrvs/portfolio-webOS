@@ -19,8 +19,14 @@ function mockMatchMedia(prefersDark = false, reducedMotion = true) {
   });
 }
 
+function unlockLockIfPresent() {
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
+}
+
 async function renderDesktopApp() {
   const utils = render(<App />);
+  unlockLockIfPresent();
   expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   return utils;
 }
@@ -318,6 +324,7 @@ describe('terminal in a mobile sheet (basics only; ticket 06 owns polish)', () =
       }),
     });
     render(<App />);
+    unlockLockIfPresent();
     // Initial sheet is About Me; close it to reach the grid.
     const aboutDialog = await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(within(aboutDialog).getByRole('button', { name: /close about me/i }));

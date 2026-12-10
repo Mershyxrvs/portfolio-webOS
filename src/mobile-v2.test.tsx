@@ -55,6 +55,8 @@ async function renderMobile(opts: { reducedMotion?: boolean } = {}) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash); // tap-skip
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -99,12 +101,15 @@ beforeEach(() => {
 });
 
 describe('mobile boot (ticket 02 parametrization, verified)', () => {
-  it('tap on the boot splash skips straight to the phone shell', async () => {
+  it('tap on the boot splash skips to the lock screen; unlock reveals the phone shell', async () => {
     mockViewport(375);
     render(<App />);
     expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('boot-splash'));
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02 supersedes boot→shell: identical full-screen lock on mobile.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 });
@@ -210,6 +215,8 @@ describe('breakpoint crossing with overview open', () => {
   it('overview closes when crossing to mobile and does not resurrect on return; windows preserved', async () => {
     mockViewport(1280, { reducedMotion: true });
     render(<App />);
+    // v4-02: unlock the initial lock screen before exercising the overview.
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();

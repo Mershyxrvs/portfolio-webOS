@@ -65,6 +65,8 @@ async function renderDesktop(opts: { reducedMotion?: boolean } = {}) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -74,6 +76,8 @@ async function renderMobile() {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 

@@ -46,6 +46,8 @@ async function renderDesktop(opts: { reducedMotion?: boolean } = {}) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -178,6 +180,8 @@ describe('icon surfaces preserve names and hit targets', () => {
   it('mobile home grid buttons keep names and show tile artwork', async () => {
     mockMatchMedia({ mobile: true });
     render(<App />);
+    // v4-02: unlock the initial lock screen first.
+    fireEvent.click(screen.getByTestId('lock-screen'));
     const initialSheet = await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(within(initialSheet).getByRole('button', { name: /close about me/i }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

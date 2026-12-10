@@ -43,6 +43,8 @@ async function renderDesktop(reducedMotion = true) {
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -196,6 +198,8 @@ describe('accessible names and visible focus on interactive chrome', () => {
   it('mobile: grid buttons are named/focusable, opening a sheet focuses its close control and closing returns focus to the grid', async () => {
     mockMatchMedia({ mobile: true });
     render(<App />);
+    // v4-02: initial locked screen — unlock to reach the mobile shell.
+    fireEvent.click(screen.getByTestId('lock-screen'));
     // First load is the identity-first About Me sheet; close it to reach the grid.
     const initialSheet = await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(within(initialSheet).getByRole('button', { name: /close about me/i }));
@@ -226,6 +230,9 @@ describe('prefers-reduced-motion', () => {
     mockMatchMedia({ reducedMotion: true });
     render(<App />);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02: reduced motion keeps the lock stop (instant unlock, no boot log).
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
@@ -251,10 +258,12 @@ describe('prefers-reduced-motion', () => {
     await waitFor(() => expect(allowedDockBtn.style.transform).toContain('scale(1.28)'), { timeout: 2500 });
   });
 
-  it('Restart under reduced motion goes straight to a fresh desktop, no splash', async () => {
+  it('Restart under reduced motion goes straight to a fresh locked screen, no splash', async () => {
     await renderDesktop(true);
     fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /restart/i }));
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
   });

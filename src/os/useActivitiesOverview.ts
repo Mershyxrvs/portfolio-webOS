@@ -26,8 +26,15 @@ export function useActivitiesOverview(args: {
   const [overviewOpen, setOverviewOpen] = useState(false);
 
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
-  const openOverview = useCallback(() => setOverviewOpen(true), []);
-  const toggleOverview = useCallback(() => setOverviewOpen((v) => !v), []);
+  // Desktop-phase/viewport gating at the trigger itself (v4-02: the lock
+  // overlay covers the desktop, but programmatic/late events while locked
+  // must still be no-ops rather than queueing an overview for unlock).
+  const openOverview = useCallback(() => {
+    if (powerPhase === 'desktop' && !isMobile) setOverviewOpen(true);
+  }, [powerPhase, isMobile]);
+  const toggleOverview = useCallback(() => {
+    if (powerPhase === 'desktop' && !isMobile) setOverviewOpen((v) => !v);
+  }, [powerPhase, isMobile]);
 
   // Overview is desktop-phase desktop-viewport only: leaving either closes
   // it rather than letting it reappear when the desktop returns.

@@ -20,11 +20,17 @@ function mockMatchMedia(prefersDark: boolean, reducedMotion = false) {
   });
 }
 
+function unlockLockIfPresent() {
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
+}
+
 async function renderApp() {
   localStorage.clear();
   document.documentElement.className = '';
   mockMatchMedia(false, true);
   render(<App />);
+  unlockLockIfPresent();
   // Reduced motion in tests skips the boot splash; About Me auto-opens.
   return screen.findByRole('dialog', { name: /about me/i });
 }

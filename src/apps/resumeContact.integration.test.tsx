@@ -30,6 +30,11 @@ function mockMobileViewport() {
   });
 }
 
+function unlockLockIfPresent() {
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
+}
+
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.className = '';
@@ -43,6 +48,7 @@ afterEach(() => cleanup());
 describe('Experience & Contact windows in the desktop shell', () => {
   it('opening Experience from the desktop shows the merged document and Download PDF link', async () => {
     render(<App />);
+    unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open experience/i }));
     const dialog = await screen.findByRole('dialog', { name: /experience/i });
     expect(within(dialog).getByText(content.experience.summary)).toBeInTheDocument();
@@ -56,6 +62,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
 
   it('registry surfaces show Experience; old Resume/Certifications entries appear nowhere', async () => {
     render(<App />);
+    unlockLockIfPresent();
     expect(screen.getByRole('button', { name: /open experience/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^open resume$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^open certifications$/i })).not.toBeInTheDocument();
@@ -66,6 +73,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
 
   it('Spotlight finds Experience', async () => {
     render(<App />);
+    unlockLockIfPresent();
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     const input = await screen.findByRole('combobox', { name: /search/i });
     fireEvent.change(input, { target: { value: 'experience' } });
@@ -75,6 +83,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
 
   it('terminal `open resume` / `close certifications` alias to real Experience windows', async () => {
     render(<App />);
+    unlockLockIfPresent();
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     fireEvent.click(document.querySelector('[data-dock-app="terminal"]') as Element);
     const terminal = await screen.findByRole('dialog', { name: /terminal/i });
@@ -102,6 +111,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
   it('mobile sheet opens Experience from the home grid', async () => {
     mockMobileViewport();
     render(<App />);
+    unlockLockIfPresent();
     const initial = await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(within(initial).getByRole('button', { name: /close about me/i }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -119,6 +129,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
 
   it('opening Contact from the desktop shows shortcuts and the message form', async () => {
     render(<App />);
+    unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open contact/i }));
     const dialog = await screen.findByRole('dialog', { name: /contact/i });
     for (const s of content.identity.socials) {

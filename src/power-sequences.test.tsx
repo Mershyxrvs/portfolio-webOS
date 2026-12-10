@@ -71,6 +71,11 @@ function skipBootByClick() {
   fireEvent.click(screen.getByTestId('boot-splash'));
 }
 
+// v4-02 supersedes boot→desktop: boot completion/skip now lands on `locked`.
+function unlockLock() {
+  fireEvent.click(screen.getByTestId('lock-screen'));
+}
+
 function openLogoMenu() {
   fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
 }
@@ -103,13 +108,18 @@ describe('boot log sequence', () => {
     for (const line of shown) expect(line.startsWith('[ OK ]')).toBe(true);
   });
 
-  it('completes within the 1.6s desktop budget (≤1.8s spec) and then shows the fresh desktop', () => {
+  it('completes within the 1.6s desktop budget (≤1.8s spec) and lands on locked with the fresh desktop behind', () => {
     renderFakeTimers();
     expect(screen.getByTestId('boot-splash')).toBeInTheDocument();
     advance(BOOT_MS - 1);
     expect(screen.queryByTestId('boot-splash')).toBeInTheDocument();
     advance(1);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02: boot→locked (supersedes the old boot→desktop assertion).
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
+    expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
@@ -120,28 +130,38 @@ describe('boot log sequence', () => {
     expect(screen.queryByTestId('boot-splash')).toBeInTheDocument();
     advance(1);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // Mobile boot also lands on locked (identical full-screen lock).
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
   });
 
-  it('click skips straight to the desktop and lands focus on the About window close button', () => {
+  it('click skips boot to locked; unlock lands focus on the About window close button', () => {
     renderFakeTimers();
     skipBootByClick();
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });
 
-  it('completing the boot log lands focus on the About window close button', () => {
+  it('completing the boot log lands on locked; unlock lands focus on the About close button', () => {
     renderFakeTimers();
     advance(BOOT_MS);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: content.copy.shell.lockUnlockLabel }),
+    );
+    unlockLock();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });
 
-  it('any key skips straight to the desktop', () => {
+  it('any key skips boot to locked (not straight to the desktop)', () => {
     renderFakeTimers();
     fireEvent.keyDown(document, { key: 'a' });
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
   });
 
   it('key-skip does not swallow typing in form fields (listener is scoped)', () => {
@@ -153,6 +173,7 @@ describe('boot log sequence', () => {
     input.remove();
     fireEvent.keyDown(document, { key: 'a' });
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
   });
 });
 
@@ -160,6 +181,7 @@ describe('shutdown and power-on', () => {
   it('plays ordered stopping lines (~1.4s), then a black screen with a pulsing power button named from copy', () => {
     renderFakeTimers();
     skipBootByClick();
+    unlockLock();
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
 
@@ -186,9 +208,10 @@ describe('shutdown and power-on', () => {
     expect(power.textContent).toContain(content.copy.shell.powerOnHint);
   });
 
-  it('power-on replays the boot log and lands on the fresh-boot desktop (About Me only)', () => {
+  it('power-on replays the boot log, lands on locked, and unlocks to the fresh-boot desktop (About Me only)', () => {
     renderFakeTimers();
     skipBootByClick();
+    unlockLock();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
@@ -201,18 +224,24 @@ describe('shutdown and power-on', () => {
     expect(screen.queryByRole('button', { name: /power on/i })).not.toBeInTheDocument();
     advance(BOOT_MS);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02: power-on passes boot→locked; fresh desktop waits behind it.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
+    expect(document.querySelector('[data-app-id="projects"]')).toBeNull();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
-    // Shutdown -> power-on lands keyboard focus deterministically on the
+    // Shutdown -> power-on -> unlock lands keyboard focus deterministically on the
     // fresh desktop's About window close button.
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });
 });
 
 describe('restart power cycle', () => {
-  it('runs shutdown log → black beat → single boot log → fresh desktop', () => {
+  it('runs shutdown log → black beat → single boot log → locked → fresh desktop', () => {
     renderFakeTimers();
     skipBootByClick();
+    unlockLock();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
@@ -236,21 +265,30 @@ describe('restart power cycle', () => {
 
     advance(BOOT_MS);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02: restart passes boot→locked with fresh state behind the lock.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
+    expect(document.querySelector('[data-app-id="projects"]')).toBeNull();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
   });
 });
 
 describe('reduced motion', () => {
-  it('boot is skipped instantly: no log, desktop present immediately', () => {
+  it('boot is skipped instantly: no log, locked present immediately with desktop behind (v4-02)', () => {
     renderFakeTimers({ reducedMotion: true });
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.queryByText(expectedBootLines[0])).not.toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
-  it('shutdown and power-on are instant end states under reduced motion', () => {
+  it('shutdown and power-on are instant end states under reduced motion (power-on lands on locked)', () => {
     renderFakeTimers({ reducedMotion: true });
+    unlockLock();
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
     expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
@@ -259,15 +297,19 @@ describe('reduced motion', () => {
 
     fireEvent.click(power);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // Instant locked (v4-02 keeps the lock stop; only animation is removed).
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
-  it('restart under reduced motion goes straight to a fresh desktop', async () => {
+  it('restart under reduced motion goes straight to a fresh locked screen (unlock → fresh desktop)', async () => {
     // Real timers here: the closing window's framer exit settles on real
     // animation frames (fake timers freeze rAF); the power sequence itself
     // introduces no timers/logs under reduced motion either way.
     mockMatchMedia({ reducedMotion: true });
     render(<App />);
+    unlockLock();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
     openLogoMenu();
@@ -275,6 +317,8 @@ describe('reduced motion', () => {
     expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.queryByTestId('power-black-screen')).not.toBeInTheDocument();
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     // Fresh-boot state, asserted via the dock running dot (immediate state
     // reflection); the closing window's framer exit node can linger in jsdom

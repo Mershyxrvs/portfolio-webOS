@@ -30,6 +30,7 @@ import { TerminalProvider } from './apps/terminalContext';
 import { AboutDialog } from './components/AboutDialog';
 import { Spotlight } from './components/Spotlight';
 import { ActivitiesOverview } from './components/ActivitiesOverview';
+import { LockScreen } from './components/LockScreen';
 
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
@@ -55,10 +56,27 @@ export default function App() {
     bootCycle,
     bootDurationMs,
     skipBoot,
+    lock,
+    unlock,
     beginRestart,
     beginShutdown,
     beginPowerOn,
   } = usePowerSequence(motionDisabled, isMobile);
+  // v4-02: the desktop subtree stays mounted in both `desktop` and `locked`
+  // (inert + aria-hidden behind the lock overlay while locked); only the
+  // boot/shutdown/black/off screens replace it.
+  const locked = powerPhase === 'locked';
+  // Post-unlock exit beat for the lock overlay (see render site below).
+  const [lockLeaving, setLockLeaving] = useState(false);
+  const handleUnlock = useCallback(() => {
+    unlock();
+    if (!motionDisabled) setLockLeaving(true);
+  }, [unlock, motionDisabled]);
+  useEffect(() => {
+    if (!lockLeaving) return;
+    const id = window.setTimeout(() => setLockLeaving(false), 380);
+    return () => window.clearTimeout(id);
+  }, [lockLeaving]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
@@ -113,6 +131,23 @@ export default function App() {
     openMobileApp,
     closeMobileSheet,
   });
+
+  // App-opening handlers gated to the desktop phase (v4-02): while locked
+  // the desktop subtree is inert/aria-hidden behind the overlay, and these
+  // guards make even programmatic activations (dock, desktop icons, mobile
+  // grid) no-ops instead of opening windows behind the lock.
+  const guardedOpenApp = useCallback(
+    (id: AppId, source?: 'dock' | 'desktop', originPoint?: Parameters<typeof openApp>[2]) => {
+      if (powerPhase === 'desktop') openApp(id, source, originPoint);
+    },
+    [openApp, powerPhase],
+  );
+  const guardedOpenMobileApp = useCallback(
+    (id: AppId) => {
+      if (powerPhase === 'desktop') openMobileApp(id);
+    },
+    [openMobileApp, powerPhase],
+  );
 
   // Single content renderer shared by desktop windows and mobile sheets;
   // the app-id -> window-component mapping lives in the app registry.
@@ -208,10 +243,11 @@ export default function App() {
     beginPowerOn();
   }, [resetToFreshBoot, beginPowerOn]);
 
-  // Focus after power-on (v2 code-review #11): when boot completes/skips
-  // (or a disabled-motion power cycle) enters the desktop, land focus on
-  // the About window's close button — a deterministic desktop landing
-  // spot, instead of <body>.
+  // Focus after power-on (v2 code-review #11, v4-02 lock): when the desktop
+  // is entered from `locked` (boot complete/skip now lands on locked first,
+  // and re-lock unlocks the same way), land focus on the About window's
+  // close button — a deterministic desktop landing spot, instead of <body>.
+  // Fires exactly once per locked→desktop transition (prev-phase guard).
   const prevPowerPhaseRef = useRef<PowerPhase | null>(null);
   useEffect(() => {
     const prev = prevPowerPhaseRef.current;
@@ -292,14 +328,21 @@ export default function App() {
         style={{ backgroundImage: `url(${content.identity.wallpaperPath})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
       />
 
-      <motion.div initial="hidden" animate="show" variants={desktopContainerVariants}>
+      <motion.div
+        initial="hidden"
+        animate="show"
+        variants={desktopContainerVariants}
+        aria-hidden={locked || undefined}
+        inert={locked || undefined}
+        className={locked ? 'pointer-events-none' : undefined}
+      >
         <motion.div variants={desktopItemVariants}>
           {isMobile ? (
             <MobileShell
               theme={theme}
               onToggleTheme={handleToggleTheme}
               activeApp={mobileActiveApp}
-              onOpenApp={openMobileApp}
+              onOpenApp={guardedOpenMobileApp}
               onCloseSheet={closeMobileSheet}
               renderAppContent={renderAppContent}
               islandEnabled={powerPhase === 'desktop'}
@@ -311,6 +354,7 @@ export default function App() {
               onAbout={() => setAboutOpen(true)}
               onRestart={restart}
               onShutdown={handleShutdown}
+              onLock={locked ? undefined : lock}
               onActivities={toggleOverview}
               activitiesOpen={overviewOpen}
               onOpenApp={terminalOpenApp}
@@ -332,7 +376,7 @@ export default function App() {
               onMouseEnter={onHotCornerEnter}
             />
             <motion.div variants={desktopItemVariants}>
-              <DesktopIcons onOpenApp={openApp} />
+              <DesktopIcons onOpenApp={guardedOpenApp} />
             </motion.div>
 
             <AnimatePresence>
@@ -369,16 +413,16 @@ export default function App() {
           <Dock
             windowManagerState={windowManagerState}
             isMobile={isMobile}
-            onOpenApp={isMobile ? openMobileApp : openApp}
+            onOpenApp={isMobile ? guardedOpenMobileApp : guardedOpenApp}
             activeAppId={isMobile ? mobileSheet.activeAppId : undefined}
             onHome={isMobile ? closeMobileSheet : undefined}
           />
         </motion.div>
       </motion.div>
 
-      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
+      {aboutOpen && !locked && <AboutDialog onClose={() => setAboutOpen(false)} />}
 
-      {spotlightOpen && (
+      {spotlightOpen && !locked && (
         <Spotlight
           apps={APPS}
           onSelect={(id, originPoint) => {
@@ -395,7 +439,7 @@ export default function App() {
         />
       )}
 
-      {overviewOpen && !isMobile && (
+      {overviewOpen && !isMobile && !locked && (
         <ActivitiesOverview
           previews={overviewPreviews}
           onSelect={selectOverviewPreview}
@@ -403,7 +447,19 @@ export default function App() {
         />
       )}
 
-      {/* Reduced-motion / low-power visitors skip boot/shutdown logs entirely (powerPhase starts/ends at desktop/off). */}
+      {/* Lock overlay (v4-02): desktop stays mounted behind it. Unlock flips
+          the phase to desktop immediately; the overlay then slides up/fades
+          (`leaving`) and unmounts after the exit beat. Instant when
+          motionDisabled (LockScreen renders a plain div, no leaving beat). */}
+      {(locked || lockLeaving) && (
+        <LockScreen
+          motionDisabled={motionDisabled}
+          leaving={lockLeaving && !locked}
+          onUnlock={handleUnlock}
+        />
+      )}
+
+      {/* Reduced-motion / low-power visitors skip boot/shutdown logs entirely (powerPhase starts/ends at locked/off). */}
     </div>
     </TerminalProvider>
   );

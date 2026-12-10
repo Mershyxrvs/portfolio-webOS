@@ -46,6 +46,8 @@ async function renderDesktop(opts: { reducedMotion?: boolean; lowPower?: boolean
   const utils = render(<App />);
   const splash = screen.queryByTestId('boot-splash');
   if (splash) fireEvent.click(splash);
+  const lock = screen.queryByTestId('lock-screen');
+  if (lock) fireEvent.click(lock);
   return utils;
 }
 
@@ -182,6 +184,9 @@ describe('ticket 07 keyboard-only pass: shutdown/power-on focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(power));
 
     fireEvent.click(power); // keyboard activation
+    // v4-02: under reduced motion power-on lands instantly on locked.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
     // Fresh-boot chrome is keyboard-reachable again (logo button focusable).
@@ -206,6 +211,9 @@ describe('ticket 07 low-power gaps: power pacing, overview, genie, bounce', () =
 
     fireEvent.click(power);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
+    // v4-02: low-power end state for power-on is locked, not desktop.
+    expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
