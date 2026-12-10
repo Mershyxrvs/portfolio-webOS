@@ -7,6 +7,32 @@ export function GithubGlyph({ className = '' }: { className?: string }) {
   );
 }
 
+/**
+ * Instagram camera glyph (v4 ticket 03): lucide-react 1.89 ships no
+ * `Instagram` brand export, so the Feeds squircle uses this inline outline
+ * camera (rounded square + lens ring + viewfinder dot), drawn in the same
+ * 24-unit stroke style as the lucide glyphs. Decorative; names carry meaning.
+ */
+export function InstagramGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
 export function LinkedinGlyph({ className = '' }: { className?: string }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className={className}>

@@ -13,13 +13,15 @@ interface EntryProps {
 
 /**
  * One desktop entry (v3-05): presentation kind comes from the registry
- * (`desktopKind`) — folder entries render the blue glass folder + squircle
- * badge, app entries render the squircle tile directly.
+ * (`desktopKind`) — folder entries render the v4 pocket folder (front
+ * document variant from registry `folderVariant`), app entries render the
+ * squircle tile directly.
  *
  * Hover/press feedback is transform/opacity-only (lift + slight scale with
- * a spring settle on hover, press squash, and an opacity-driven glow halo)
- * and is fully gated by `useMotionDisabled` (reduced-motion/low-power gives
- * the identical static layout). Hover is pointer-type gated: touch pointers
+ * a spring settle on hover, press squash, and an opacity-driven glow halo;
+ * pocket documents additionally peek up with a stagger on folder hover) and
+ * is fully gated by `useMotionDisabled` (reduced-motion/low-power gives the
+ * identical static layout). Hover is pointer-type gated: touch pointers
  * never trigger hover lift, so taps cannot leave a stuck hover state.
  */
 function DesktopEntry({ app, onOpenApp }: EntryProps) {
@@ -97,7 +99,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
       />
       <span className="relative">
         {app.desktopKind === 'folder' ? (
-          <AppIcon app={app} variant="folder" />
+          <AppIcon app={app} variant="folder" peeked={!motionDisabled && hovered} />
         ) : (
           <AppIcon app={app} className="h-12 w-12" iconClassName="h-6 w-6" />
         )}
