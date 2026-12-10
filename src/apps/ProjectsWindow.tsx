@@ -69,13 +69,45 @@ interface RememberedView {
   selectedId: string | null;
   listScrollTop: number;
   detailScrollTop: number;
+  /** Island card-target (v4-04): scroll this card into view; never opens detail. */
+  targetProjectId: string | null;
+  targetNonce: number;
 }
 
-let rememberedView: RememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0 };
+let rememberedView: RememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0, targetProjectId: null, targetNonce: 0 };
 
 /** Test seam: clear the module-remembered view between renders. */
 export function resetProjectDetailViewStateForTests(): void {
-  rememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0 };
+  rememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0, targetProjectId: null, targetNonce: 0 };
+  projectsCardTargetListeners.clear();
+}
+
+/**
+ * Island card-target seam (v4 ticket 04): ask Projects to land on a
+ * specific card (list view, scrolled + highlighted) without opening its
+ * detail. Listeners let an already-mounted Projects window react.
+ */
+export interface ProjectsCardTarget { projectId: string; nonce: number }
+const projectsCardTargetListeners = new Set<(t: ProjectsCardTarget) => void>();
+
+export function setProjectsCardTarget(projectId: string): void {
+  rememberedView.targetProjectId = projectId;
+  rememberedView.targetNonce += 1;
+  const target = { projectId, nonce: rememberedView.targetNonce };
+  for (const listener of [...projectsCardTargetListeners]) listener(target);
+}
+
+export function subscribeProjectsCardTarget(
+  listener: (t: ProjectsCardTarget) => void,
+): () => void {
+  projectsCardTargetListeners.add(listener);
+  return () => { projectsCardTargetListeners.delete(listener); };
+}
+
+export function currentProjectsCardTarget(): ProjectsCardTarget | null {
+  return rememberedView.targetProjectId
+    ? { projectId: rememberedView.targetProjectId, nonce: rememberedView.targetNonce }
+    : null;
 }
 
 function Cover({ project, large = false }: { project: Project; large?: boolean }) {
@@ -125,6 +157,9 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
     rememberedView.selectedId && projects.some((p) => p.id === rememberedView.selectedId) ? rememberedView.selectedId : null,
   );
   const [unavailableFor, setUnavailableFor] = useState<'live' | 'github' | null>(null);
+  const [cardTarget, setCardTarget] = useState<ProjectsCardTarget | null>(() => currentProjectsCardTarget());
+  const [highlightedCardId, setHighlightedCardId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const listScrollRef = useRef<HTMLDivElement | null>(null);
   const detailScrollRef = useRef<HTMLDivElement | null>(null);
@@ -176,6 +211,33 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
     if (prev === null && selectedId !== null) backButtonRef.current?.focus();
   }, [selectedId]);
 
+  // Island card-target (v4-04): land on the card in list view (never open
+  // its detail), scroll it into view and highlight briefly. A target
+  // arriving while a detail is open first returns to the list.
+  useEffect(() => subscribeProjectsCardTarget(setCardTarget), []);
+  const handledCardTargetNonceRef = useRef(0);
+  useEffect(() => {
+    if (!cardTarget || handledCardTargetNonceRef.current === cardTarget.nonce) return;
+    if (!projects.some((p) => p.id === cardTarget.projectId)) return;
+    if (selectedProject) {
+      rememberedView.selectedId = null;
+      setSelectedId(null);
+      return; // re-runs when the list is visible again
+    }
+    handledCardTargetNonceRef.current = cardTarget.nonce;
+    const el = listScrollRef.current?.querySelector<HTMLElement>(`[data-project-card-id="${cardTarget.projectId}"]`);
+    if (el) {
+      try { el.scrollIntoView?.({ block: 'center' }); } catch { /* jsdom/older engines */ }
+      setHighlightedCardId(cardTarget.projectId);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => setHighlightedCardId(null), 2200);
+    }
+  }, [cardTarget, selectedProject, projects]);
+
+  useEffect(() => () => {
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+  }, []);
+
   // Return focus to the originating card after Back (Feeds precedent).
   useEffect(() => {
     if (selectedProject || !focusCardId.current) return;
@@ -212,8 +274,9 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
           {projects.map((project) => (
             <article
               key={project.id}
+              data-project-card-id={project.id}
               onClick={() => openDetail(project)}
-              className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white/40 ring-1 ring-white/60 dark:bg-white/5 dark:ring-white/15"
+              className={`relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white/40 ring-1 ring-white/60 dark:bg-white/5 dark:ring-white/15 ${highlightedCardId === project.id ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}
             >
               <Cover project={project} />
               <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
