@@ -75,7 +75,7 @@ describe('terminal app (real App / window manager seam)', () => {
     run(input, 'ls');
     expect(within(dialog).getByText(new RegExp(`Apps:.*projects`))).toBeInTheDocument();
     run(input, 'cat skills');
-    expect(within(dialog).getAllByText(new RegExp(content.identity.skills[0] as string)).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(new RegExp(content.identity.skills[0]?.skills[0] as string)).length).toBeGreaterThan(0);
     run(input, 'neofetch');
     expect(within(dialog).getByText(new RegExp(`OS: PortfolioOS ${content.version}`))).toBeInTheDocument();
     run(input, 'projects');
