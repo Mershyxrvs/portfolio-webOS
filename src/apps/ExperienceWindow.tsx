@@ -1,3 +1,4 @@
+import { Clock, Trophy } from 'lucide-react';
 import { content, type ExperienceContent, type SkillGroup } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 
@@ -109,19 +110,40 @@ export function ExperienceWindow({ experience = content.experience, skills = con
             <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-300">{copy.certificationsEmptyState}</p>
           ) : (
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {experience.certifications.map((cert) => (
+              {experience.certifications.map((cert) => {
+                const inProgress = cert.inProgress === true;
+                return (
                 <article
                   key={cert.id}
-                  className="flex min-w-0 flex-col gap-2 rounded-2xl bg-white/40 p-4 ring-1 ring-white/60 dark:bg-white/5 dark:ring-white/15"
+                  className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-white/40 p-4 ring-1 ring-white/60 dark:bg-white/5 dark:ring-white/15${
+                    inProgress ? ' border-2 border-dashed border-amber-500/70 dark:border-amber-300/60' : ''
+                  }`}
                 >
-                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-                    {cert.issuer}
-                  </p>
+                  <div className="flex items-center gap-2.5">
+                    {/* Gold trophy chip leading every cert card (v4-03); the
+                        dashed ring marks an in-progress certification. */}
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-600 shadow-[0_6px_16px_rgba(146,64,14,0.35),inset_0_1px_0_rgba(255,255,255,0.65)]${
+                        inProgress ? ' ring-2 ring-dashed ring-amber-600/80 ring-offset-2 ring-offset-white/40 dark:ring-amber-300/80 dark:ring-offset-neutral-900' : ' ring-1 ring-white/60'
+                      }`}
+                    >
+                      <Trophy className="h-5 w-5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
+                    </span>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                      {cert.issuer}
+                    </p>
+                  </div>
                   <h5 className="text-base font-semibold leading-snug text-neutral-800 [overflow-wrap:anywhere] dark:text-neutral-100">
                     {cert.title}
                   </h5>
-                  {cert.inProgress ? (
-                    <p className="text-sm font-medium text-amber-800 dark:text-amber-300">{copy.inProgressLabel}</p>
+                  {inProgress ? (
+                    <p>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-dashed ring-amber-600/60 dark:text-amber-200 dark:ring-amber-300/50">
+                        <Clock aria-hidden="true" className="h-3.5 w-3.5" />
+                        {copy.inProgressLabel}
+                      </span>
+                    </p>
                   ) : (
                     <p className="text-sm text-neutral-600 dark:text-neutral-300">
                       {copy.earnedLabel}
@@ -133,7 +155,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                       )}
                     </p>
                   )}
-                  {!cert.inProgress && cert.credentialUrl && (
+                  {!inProgress && cert.credentialUrl && (
                     <div className="mt-auto pt-2">
                       <a
                         href={cert.credentialUrl}
@@ -147,7 +169,8 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                     </div>
                   )}
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

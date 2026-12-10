@@ -1,18 +1,20 @@
 import type { ReactNode } from 'react';
-import { Folder } from 'lucide-react';
 import type { AppEntry } from '../apps/registry';
+import { PocketFolder } from './PocketFolder';
 
 interface Props {
   app: AppEntry;
   /**
-   * `folder`: mac-style blue glass folder with a small squircle app-badge
-   * overlay at bottom-right (desktop folder entries). `tile`: squircle tile with the
-   * app's registry gradient + white/green lucide glyph (dock / mobile home
-   * grid / Spotlight / overview / desktop app entries) — sizing via
+   * `folder`: the v4 frosted-blue pocket folder (desktop folder entries;
+   * front-document variant from registry `folderVariant`). `tile`: squircle
+   * tile with the app's registry gradient + white/green glyph (dock / mobile
+   * home grid / Spotlight / overview / desktop app entries) — sizing via
    * `className`. Corner radius, layered sheen and glass depth are owned
    * here so every surface matches.
    */
   variant?: 'folder' | 'tile';
+  /** Folder variant only: documents peek up (caller owns motion/pointer gating). */
+  peeked?: boolean;
   /** Tile sizing classes (required for the `tile` variant); radius is squircle-fixed. */
   className?: string;
   iconClassName?: string;
@@ -67,37 +69,14 @@ export function GlassSquircle({ gradient, className = '', children }: GlassSquir
   );
 }
 
-export function AppIcon({ app, variant = 'tile', className = '', iconClassName = 'h-6 w-6' }: Props) {
+export function AppIcon({ app, variant = 'tile', className = '', iconClassName = 'h-6 w-6', peeked = false }: Props) {
   const Glyph = app.icon;
   const glyphTone = app.glyphTone ?? 'white';
   const toneClass = glyphTone === 'green' ? 'text-green-400' : 'text-white';
   if (variant === 'folder') {
-    return (
-      <span className="relative flex h-12 w-14 items-center justify-center">
-        {/* Blue glass folder: tab + layered body with inner highlight. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 overflow-hidden rounded-[10px] bg-gradient-to-br from-sky-300/90 via-blue-400/90 to-blue-600/90 shadow-[0_10px_24px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-2px_4px_rgba(0,0,0,0.18)] ring-1 ring-white/60 backdrop-blur-sm"
-        >
-          <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/45 to-transparent" />
-          <span className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/15 to-white/25" />
-          <span className="absolute inset-x-[10%] top-[10%] h-[30%] rounded-full bg-white/30 blur-[2px]" />
-        </span>
-        {/* Folder tab protruding at the top-left of the body. */}
-        <span
-          aria-hidden="true"
-          className="absolute -top-[5px] left-1 h-[10px] w-5 rounded-t-[6px] bg-gradient-to-b from-sky-200/90 to-sky-400/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] ring-1 ring-white/50"
-        />
-        <Folder aria-hidden="true" className="relative h-9 w-9 fill-sky-100/70 text-blue-50 drop-shadow" />
-        {/* Bottom-right squircle app badge (registry gradient + glyph) */}
-        <GlassSquircle
-          gradient={app.gradient}
-          className="absolute -bottom-1.5 -right-1.5 h-6 w-6"
-        >
-          <Glyph className={`relative h-3.5 w-3.5 ${toneClass}`} />
-        </GlassSquircle>
-      </span>
-    );
+    // Pocket folder keeps the previous folder tile footprint (h-12 w-14);
+    // the variant (code/trophy) is registry data, defaulting to code.
+    return <PocketFolder variant={app.folderVariant ?? 'code'} peeked={peeked} />;
   }
   return (
     <GlassSquircle gradient={app.gradient} className={className}>

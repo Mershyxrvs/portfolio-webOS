@@ -109,6 +109,46 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     expect(screen.getByText(/no certifications/i)).toBeInTheDocument();
   });
 
+  it('every certification card leads with a gold trophy chip (trophy glyph svg)', () => {
+    render(<ExperienceWindow />);
+    for (const cert of content.experience.certifications) {
+      const card = certCardFor(cert.title);
+      expect(card.querySelector('svg'), `${cert.title} trophy chip`).not.toBeNull();
+    }
+  });
+
+  it('in-progress fixture cert: "In progress" pill, trophy chip, and NO verify link even with a credentialUrl', () => {
+    const fixture: Certification[] = [
+      {
+        id: 'fixture-in-progress',
+        title: 'Fixture In Progress Cert',
+        issuer: 'Fixture Issuer',
+        date: '2026-01-01',
+        credentialUrl: 'https://example.com/credentials/fixture-in-progress',
+        inProgress: true,
+      },
+    ];
+    const exp: ExperienceContent = { ...content.experience, certifications: fixture };
+    render(<ExperienceWindow experience={exp} />);
+    const card = certCardFor('Fixture In Progress Cert');
+    expect(within(card).getByText('In progress')).toBeInTheDocument();
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(card).queryByText(/earned/i)).not.toBeInTheDocument();
+  });
+
+  it('earned fixture cert without credentialUrl: trophy chip, no pill, no verify link', () => {
+    const fixture: Certification[] = [
+      { id: 'fixture-earned', title: 'Fixture Earned Cert', issuer: 'Fixture Issuer', date: '2025-06-01' },
+    ];
+    const exp: ExperienceContent = { ...content.experience, certifications: fixture };
+    render(<ExperienceWindow experience={exp} />);
+    const card = certCardFor('Fixture Earned Cert');
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(within(card).queryByText('In progress')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('fixture certification with no verify link renders without one; a new entry needs no code change', () => {
     const fixture: Certification[] = [
       { id: 'fixture-cert', title: 'Fixture Certificate', issuer: 'Fixture Issuer', date: '2025-01-20' },

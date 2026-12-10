@@ -36,7 +36,8 @@ export interface Certification {
    */
   date?: string;
   credentialUrl?: string;
-  /** v4-01 additive: in-progress certs render a progress treatment, never a verify action. */
+  /** True while the certification is still in progress (v4-01 data; v4-03
+   *  rendering: progress pill, no verify action). Absent = earned. */
   inProgress?: boolean;
 }
 
@@ -128,7 +129,7 @@ export interface ExperienceCopy {
   certificationsHeading: string;
   certificationsEmptyState: string;
   earnedLabel: string;
-  /** v4-01: shown instead of Earned/date for in-progress certifications. */
+  /** Pill label shown instead of Earned/date for in-progress certifications (v4-01 data, v4-03 rendering). */
   inProgressLabel: string;
   verifyLink: string;
   verifyAriaLabel: string;
