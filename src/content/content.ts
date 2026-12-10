@@ -33,6 +33,9 @@ export interface Certification {
   /** ISO calendar date (YYYY-MM-DD); formatted for display at render. */
   date: string;
   credentialUrl?: string;
+  /** True while the certification is still in progress (v4-03 rendering:
+   *  progress pill, no verify action). Absent = earned. */
+  inProgress?: boolean;
 }
 
 export interface FeedPost {
@@ -106,6 +109,8 @@ export interface ExperienceCopy {
   certificationsHeading: string;
   certificationsEmptyState: string;
   earnedLabel: string;
+  /** Pill label for a certification that is still in progress (v4-03). */
+  inProgressLabel: string;
   verifyLink: string;
   verifyAriaLabel: string;
 }
@@ -378,6 +383,7 @@ const experienceCopy: ExperienceCopy = {
   certificationsHeading: 'Certifications',
   certificationsEmptyState: certificationsCopy.emptyState,
   earnedLabel: certificationsCopy.earnedLabel,
+  inProgressLabel: 'In progress',
   verifyLink: certificationsCopy.verifyLink,
   verifyAriaLabel: certificationsCopy.verifyAriaLabel,
 };
