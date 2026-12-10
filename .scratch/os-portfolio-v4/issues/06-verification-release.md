@@ -4,11 +4,15 @@
 
 **Blocked by:** 01, 02, 03, 04, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Expanded smoke pass evidenced per step (named test files; manual-only feel/pixel items explicitly listed, no jsdom claims)
-- [ ] Keyboard pass: lock unlock keys, island open/close/focus return, activity activation, folder entries, terminal banner session — all operable and named
-- [ ] Reduced-motion/low-power verified to disable lock reveal, island animation, folder hover peek, and banner-adjacent motion with identical end states
-- [ ] Weather failure path (mocked fetch rejection/timeout) proven to show placeholder with zero unhandled errors; success path proven against mocked payload shape
-- [ ] All suites green; production build clean; preview smoke fetch covers `/` and key assets
-- [ ] README updated for v4 (identity, lock, island/weather, icons, terminal banner; owner-swap checklist for URLs/PDF/photo); spec audit reports every story implemented or explicitly gapped
+- [x] Expanded smoke pass evidenced per step (named test files; manual-only feel/pixel items explicitly listed, no jsdom claims)
+- [x] Keyboard pass: lock unlock keys, island open/close/focus return, activity activation, folder entries, terminal banner session — all operable and named
+- [x] Reduced-motion/low-power verified to disable lock reveal, island animation, folder hover peek, and banner-adjacent motion with identical end states
+- [x] Weather failure path (mocked fetch rejection/timeout) proven to show placeholder with zero unhandled errors; success path proven against mocked payload shape
+- [x] All suites green; production build clean; preview smoke fetch covers `/` and key assets
+- [x] README updated for v4 (identity, lock, island/weather, icons, terminal banner; owner-swap checklist for URLs/PDF/photo); spec audit reports every story implemented or explicitly gapped
+
+## Comments
+
+- Resolved: implemented in commit `9b8795d`, merged to `integration/os-portfolio` in `f520ec2` (408/408 tests + clean build on final tip `3db1d43`, including v4 code-review fixes `b41c13a`).

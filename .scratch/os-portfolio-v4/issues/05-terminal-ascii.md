@@ -4,10 +4,14 @@
 
 **Blocked by:** 01 (real identity content)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Fresh terminal session prints the ASCII banner then the neofetch identity lines; reopening after close starts a fresh session with the banner again; minimize/restore does not reprint it
-- [ ] `neofetch` reprints banner + lines with uptime recomputed from session start (mocked-time tests: 0s, minutes boundary formatting)
-- [ ] Prompt renders `mershy@bangkok:~$` in terminal window and sheet; all banner/neofetch strings come from content copy
-- [ ] On narrow widths the banner scales/clamps without horizontal page overflow (structure-level assertion + existing overflow guards green)
-- [ ] All v2/v3 terminal commands, history, completion, and alias behavior unchanged; all suites green
+- [x] Fresh terminal session prints the ASCII banner then the neofetch identity lines; reopening after close starts a fresh session with the banner again; minimize/restore does not reprint it
+- [x] `neofetch` reprints banner + lines with uptime recomputed from session start (mocked-time tests: 0s, minutes boundary formatting)
+- [x] Prompt renders `mershy@bangkok:~$` in terminal window and sheet; all banner/neofetch strings come from content copy
+- [x] On narrow widths the banner scales/clamps without horizontal page overflow (structure-level assertion + existing overflow guards green)
+- [x] All v2/v3 terminal commands, history, completion, and alias behavior unchanged; all suites green
+
+## Comments
+
+- Resolved: implemented in commit `028312f`, merged to `integration/os-portfolio` in `8b9f335` (408/408 tests + clean build on final tip `3db1d43`, including v4 code-review fixes `b41c13a`).

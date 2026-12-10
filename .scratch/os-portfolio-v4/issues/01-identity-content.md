@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Identity (name, title, location, email, bio, avatar initials) drives About header, Contact mailto recipient, terminal personal-data lines, and any name-bearing copy — no "Alex Morgan"/placeholder email remains in the UI
-- [ ] Skills render grouped in About (and consistently in Experience) from one single source; Languages section shows Burmese/English/Japanese N4
-- [ ] Experience shows the flyqm.com internship timeline with all four bullets, Rangsit ICT education, and both certifications (AWS marked in progress with no verify action; OCI 2025 earned)
-- [ ] Four projects exist with authored overview/highlights/architecture/tech detail; View Live/GitHub buttons behave per existing popover rules (missing URL → unavailable popover)
-- [ ] Feed posts carry DevOps-themed captions/dates with base likes intact; like/share/pagination behavior unchanged
-- [ ] Content-contract tests updated/extended (identity fields, grouped skills shape, in-progress cert shape, project detail presence, languages); superseded placeholder assertions updated explicitly; all suites green
+- [x] Identity (name, title, location, email, bio, avatar initials) drives About header, Contact mailto recipient, terminal personal-data lines, and any name-bearing copy — no "Alex Morgan"/placeholder email remains in the UI
+- [x] Skills render grouped in About (and consistently in Experience) from one single source; Languages section shows Burmese/English/Japanese N4
+- [x] Experience shows the flyqm.com internship timeline with all four bullets, Rangsit ICT education, and both certifications (AWS marked in progress with no verify action; OCI 2025 earned)
+- [x] Four projects exist with authored overview/highlights/architecture/tech detail; View Live/GitHub buttons behave per existing popover rules (missing URL → unavailable popover)
+- [x] Feed posts carry DevOps-themed captions/dates with base likes intact; like/share/pagination behavior unchanged
+- [x] Content-contract tests updated/extended (identity fields, grouped skills shape, in-progress cert shape, project detail presence, languages); superseded placeholder assertions updated explicitly; all suites green
+
+## Comments
+
+- Resolved: implemented in commit `cf391aa`, merged to `integration/os-portfolio` in `2652fac` (408/408 tests + clean build on final tip `3db1d43`, including v4 code-review fixes `b41c13a`).

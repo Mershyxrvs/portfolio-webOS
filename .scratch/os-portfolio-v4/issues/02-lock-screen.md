@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Boot (complete or skipped) lands on the lock screen with desktop mounted blurred behind; clock shows live time and updates per minute; date uses real current date
-- [ ] Click anywhere / Enter / Space unlocks with slide-up + deblur reveal; focus lands on the same deterministic desktop control as post-boot today; unlock is impossible to trigger accidentally from boot-skip keys (phase-scoped handlers)
-- [ ] Logo menu Lock item locks instantly; unlocking restores exact prior window/sheet/terminal state; Lock is unavailable during boot/shutdown/off phases
-- [ ] Restart and power-on both pass through boot → lock; shutdown screen behavior unchanged
-- [ ] Reduced-motion/low-power: unlock is instant with identical end state and focus
-- [ ] Tests cover phase sequence (boot→lock→desktop), unlock by click and keyboard, re-lock state preservation, clock/date rendering with mocked time, and disabled-motion paths; superseded boot→desktop assertions updated explicitly; all suites green
+- [x] Boot (complete or skipped) lands on the lock screen with desktop mounted blurred behind; clock shows live time and updates per minute; date uses real current date
+- [x] Click anywhere / Enter / Space unlocks with slide-up + deblur reveal; focus lands on the same deterministic desktop control as post-boot today; unlock is impossible to trigger accidentally from boot-skip keys (phase-scoped handlers)
+- [x] Logo menu Lock item locks instantly; unlocking restores exact prior window/sheet/terminal state; Lock is unavailable during boot/shutdown/off phases
+- [x] Restart and power-on both pass through boot → lock; shutdown screen behavior unchanged
+- [x] Reduced-motion/low-power: unlock is instant with identical end state and focus
+- [x] Tests cover phase sequence (boot→lock→desktop), unlock by click and keyboard, re-lock state preservation, clock/date rendering with mocked time, and disabled-motion paths; superseded boot→desktop assertions updated explicitly; all suites green
+
+## Comments
+
+- Resolved: implemented in commit `053ca98`, merged to `integration/os-portfolio` in `be3ae15` (408/408 tests + clean build on final tip `3db1d43`, including v4 code-review fixes `b41c13a`).

@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Clock pill opens/closes the island (click, Esc, outside click) with spring origin from the pill, aria-expanded, focus moved in on open and returned to the pill on close
-- [ ] Week strip highlights real today; month expansion navigates prev/next across month/year boundaries correctly (mocked-clock tests)
-- [ ] Weather fetches live Bangkok data (mocked-fetch tests for success shape), caches it, and falls back to the content placeholder on error/timeout with no unhandled rejection or layout-breaking spinner
-- [ ] Activities list renders latest content items (posts/experience/projects); row clicks land on the correct window at the correct target (feed post scroll target, project card target) and close the island
-- [ ] Mobile: island is a near-full-width sheet under the menu bar with all modules touch-usable; desktop/mobile breakpoint crossing does not corrupt island or pill state
-- [ ] Tests cover open/close/focus, calendar computation vs mocked dates, weather success/failure/cache seams, and each click-through target; all suites green
+- [x] Clock pill opens/closes the island (click, Esc, outside click) with spring origin from the pill, aria-expanded, focus moved in on open and returned to the pill on close
+- [x] Week strip highlights real today; month expansion navigates prev/next across month/year boundaries correctly (mocked-clock tests)
+- [x] Weather fetches live Bangkok data (mocked-fetch tests for success shape), caches it, and falls back to the content placeholder on error/timeout with no unhandled rejection or layout-breaking spinner
+- [x] Activities list renders latest content items (posts/experience/projects); row clicks land on the correct window at the correct target (feed post scroll target, project card target) and close the island
+- [x] Mobile: island is a near-full-width sheet under the menu bar with all modules touch-usable; desktop/mobile breakpoint crossing does not corrupt island or pill state
+- [x] Tests cover open/close/focus, calendar computation vs mocked dates, weather success/failure/cache seams, and each click-through target; all suites green
+
+## Comments
+
+- Resolved: implemented in commit `636d141`, merged to `integration/os-portfolio` in `b76c694` (408/408 tests + clean build on final tip `3db1d43`, including v4 code-review fixes `b41c13a`).
