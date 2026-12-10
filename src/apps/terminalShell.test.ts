@@ -8,7 +8,6 @@ import {
   neofetchLinesFor,
   parseCommand,
   pushHistory,
-  sessionStartLines,
   type TerminalSeams,
 } from './terminalShell';
 
@@ -260,10 +259,9 @@ describe('formatUptime (v4-05)', () => {
 });
 
 describe('session start lines (v4-05)', () => {
-  it('fresh session prints asciiArt then neofetch info, identical to neofetch output', () => {
+  it('fresh session prints asciiArt then neofetch info (single direct function)', () => {
     const seams = makeSeams({ sessionStartedAt: 10_000, now: () => 10_000 });
-    const fresh = sessionStartLines(seams);
-    expect(fresh).toEqual(neofetchLinesFor(seams));
+    const fresh = neofetchLinesFor(seams);
     expect(fresh.slice(0, content.copy.terminal.asciiArt.length))
       .toEqual(content.copy.terminal.asciiArt);
     expect(fresh[fresh.length - 1]).toContain(content.identity.role);

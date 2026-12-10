@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Award, Briefcase, Camera, ChevronLeft, ChevronRight, Cloud, CloudDrizzle,
+  ChevronLeft, ChevronRight, Cloud, CloudDrizzle,
   CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, type LucideIcon,
 } from 'lucide-react';
-import { content } from '../content/content';
+import { content, getIslandActivities, type IslandActivity } from '../content/content';
+import { appById } from '../apps/registry';
+import { AppIcon } from './AppIcon';
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 import { isSameDay, monthGrid, shiftMonth, startOfDay, weekDays } from '../os/calendar';
@@ -28,9 +30,10 @@ const WEATHER_GLYPHS: Record<WeatherConditionKey, LucideIcon> = {
   unknown: Cloud,
 };
 
-const fullDateFmt = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const monthYearFmt = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
-const weekdayNarrowFmt = new Intl.DateTimeFormat('en', { weekday: 'narrow' });
+const DATE_LOCALE = content.copy.island.dateLocale;
+const fullDateFmt = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const monthYearFmt = new Intl.DateTimeFormat(DATE_LOCALE, { month: 'long', year: 'numeric' });
+const weekdayNarrowFmt = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'narrow' });
 
 /** Viewport-clamped panel geometry under the pill (pure, exported for reuse). */
 export function islandPanelGeometry(pill: { left: number; right: number; bottom: number } | null, viewport: { width: number; height: number }) {
@@ -54,6 +57,46 @@ type WeatherState =
   | { kind: 'loading' }
   | { kind: 'ready'; weather: BangkokWeather }
   | { kind: 'error' };
+
+/**
+ * One island activity row (v4 code-review): icon comes from the registry
+ * icon map via AppIcon by app id (feeds/experience/projects glyphs) — never
+ * a hard-coded glyph in this panel. Derivation lives in content selectors.
+ */
+function ActivityRow({ activity, onLaunch }: { activity: IslandActivity; onLaunch: (a: IslandActivity) => void }) {
+  const app = appById(activity.appId);
+  let ariaLabel: string;
+  let title: string;
+  let subtitle: string;
+  if (activity.kind === 'feed') {
+    title = activity.post.caption.trim() || formatFeedDate(activity.post.date);
+    subtitle = formatFeedDate(activity.post.date);
+    ariaLabel = fillTemplate(copy.activityFeedLabel, { title });
+  } else if (activity.kind === 'experience') {
+    title = activity.entry.role;
+    subtitle = `${activity.entry.organization} · ${activity.entry.period}`;
+    ariaLabel = fillTemplate(copy.activityExperienceLabel, { title });
+  } else {
+    title = activity.project.title;
+    subtitle = activity.project.technologies.join(', ');
+    ariaLabel = fillTemplate(copy.activityProjectLabel, { title });
+  }
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={() => onLaunch(activity)}
+      className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/10"
+    >
+      {app && <AppIcon app={app} className="h-6 w-6 shrink-0" iconClassName="h-4 w-4" />}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{title}</span>
+        <span className="block truncate text-xs opacity-70">{subtitle}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
+    </button>
+  );
+}
 
 export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, panelRef }: Props) {
   const motionDisabled = useMotionDisabled();
@@ -100,11 +143,11 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
     if (panelRef) panelRef.current = el;
   };
 
-  const launch = (appId: AppId, target?: { feedPostId?: string; projectId?: string }) => {
+  const launchActivity = (activity: IslandActivity) => {
     onClose();
-    if (target?.feedPostId) setFeedsScrollTarget(target.feedPostId);
-    if (target?.projectId) setProjectsCardTarget(target.projectId);
-    onOpenApp(appId);
+    if (activity.kind === 'feed') setFeedsScrollTarget(activity.post.id);
+    if (activity.kind === 'project') setProjectsCardTarget(activity.project.id);
+    onOpenApp(activity.appId);
   };
 
   const dayButtonClass = (isToday: boolean, inMonth = true) =>
@@ -126,9 +169,7 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
     </button>
   );
 
-  const feedActivities = [...content.feedPosts].slice(-3).reverse();
-  const experienceActivity = content.experience.experience[0];
-  const projectActivities = content.projects.slice(0, 2);
+  const activities = getIslandActivities(content);
   const Glyph = weatherState.kind === 'ready' ? WEATHER_GLYPHS[weatherState.weather.conditionKey] : CloudSun;
 
   return (
@@ -242,59 +283,16 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
         )}
       </div>
 
-      {/* Activities (derived from content at render) */}
+      {/* Activities (selector output only; panel scrolls if needed) */}
       <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">
         <h3 className="text-sm font-semibold">{copy.activitiesHeading}</h3>
         <div className="mt-2 flex flex-col gap-1">
-          {feedActivities.map((post) => {
-            const subject = post.caption.trim() || formatFeedDate(post.date);
-            return (
-              <button
-                key={post.id}
-                type="button"
-                aria-label={fillTemplate(copy.activityFeedLabel, { title: subject })}
-                onClick={() => launch('feeds', { feedPostId: post.id })}
-                className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/10"
-              >
-                <Camera aria-hidden="true" className="h-5 w-5 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{subject}</span>
-                  <span className="block text-xs opacity-70">{formatFeedDate(post.date)}</span>
-                </span>
-                <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
-              </button>
-            );
-          })}
-          {experienceActivity && (
-            <button
-              type="button"
-              aria-label={fillTemplate(copy.activityExperienceLabel, { title: experienceActivity.role })}
-              onClick={() => launch('experience')}
-              className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/10"
-            >
-              <Award aria-hidden="true" className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{experienceActivity.role}</span>
-                <span className="block text-xs opacity-70">{experienceActivity.organization} · {experienceActivity.period}</span>
-              </span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
-            </button>
-          )}
-          {projectActivities.map((project) => (
-            <button
-              key={project.id}
-              type="button"
-              aria-label={fillTemplate(copy.activityProjectLabel, { title: project.title })}
-              onClick={() => launch('projects', { projectId: project.id })}
-              className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/10"
-            >
-              <Briefcase aria-hidden="true" className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{project.title}</span>
-                <span className="block truncate text-xs opacity-70">{project.technologies.join(', ')}</span>
-              </span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
-            </button>
+          {activities.map((activity) => (
+            <ActivityRow
+              key={activity.kind === 'feed' ? activity.post.id : activity.kind === 'experience' ? activity.entry.id : activity.project.id}
+              activity={activity}
+              onLaunch={launchActivity}
+            />
           ))}
         </div>
       </div>

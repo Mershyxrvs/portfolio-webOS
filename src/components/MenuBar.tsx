@@ -24,9 +24,15 @@ interface Props {
   onOpenApp?: (id: AppId) => void;
   /** Island power-phase gate: only the desktop phase may open it. */
   islandEnabled?: boolean;
+  /**
+   * Focused-app title beside the logo (v4 code-review #8). Deterministic
+   * rule: the focused open window's title when the WM reports one, else the
+   * identity name (today's fallback). Omitted = identity name.
+   */
+  focusedAppTitle?: string;
 }
 
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, islandEnabled = true }: Props) {
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, islandEnabled = true, focusedAppTitle }: Props) {
   const now = useClock();
   const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,7 +85,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
           {/* Apple-style logo mark (lucide glyph; no trademarked artwork) */}
           <Apple aria-hidden="true" className="h-4 w-4" />
         </button>
-        <span className="font-mono-os hidden sm:inline">{content.identity.name}</span>
+        <span className="font-mono-os hidden sm:inline">{focusedAppTitle ?? content.identity.name}</span>
         {onActivities && (
           <button
             type="button"

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
+import { useClock } from '../os/useClock';
 
 interface LockScreenProps {
   onUnlock: () => void;
@@ -9,24 +10,6 @@ interface LockScreenProps {
   motionDisabled?: boolean;
   /** Unlock was triggered: slide up + fade out (App unmounts after the beat). */
   leaving?: boolean;
-}
-
-/** Live clock: updates at the next minute boundary, then every minute. */
-function useMinuteClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    let intervalId: number | undefined;
-    const toNextMinute = 60_000 - (Date.now() % 60_000);
-    const timeoutId = window.setTimeout(() => {
-      setNow(new Date());
-      intervalId = window.setInterval(() => setNow(new Date()), 60_000);
-    }, toNextMinute);
-    return () => {
-      window.clearTimeout(timeoutId);
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-    };
-  }, []);
-  return now;
 }
 
 function formatDateLine(now: Date): string {
@@ -50,7 +33,7 @@ function formatDateLine(now: Date): string {
  * motion/low power this renders a plain div and unmounts instantly.
  */
 export function LockScreen({ onUnlock, motionDisabled = false, leaving = false }: LockScreenProps) {
-  const now = useMinuteClock();
+  const now = useClock();
   const rootRef = useRef<HTMLDivElement>(null);
   // Land keyboard focus on the lock layer on mount (autoFocus is unreliable
   // through framer-motion): Enter/Space then work without a prior click.

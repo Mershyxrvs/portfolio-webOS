@@ -112,13 +112,6 @@ export function neofetchLinesFor(
   ];
 }
 
-/** Lines printed when a fresh terminal session starts (v4-05): banner + info. */
-export function sessionStartLines(
-  seams?: Pick<TerminalSeams, 'sessionStartedAt' | 'now'>,
-): string[] {
-  return neofetchLinesFor(seams);
-}
-
 function fill(template: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce(
     (acc, [k, v]) => acc.split(`{${k}}`).join(String(v)),

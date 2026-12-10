@@ -91,6 +91,21 @@ export default function App() {
 
   const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(APP_IDS, DEFAULT_APP_ID);
 
+  // Re-lock focus (v4 code-review #11): capture the WM-focused app at lock()
+  // time so unlock can return focus there. The post-boot About landing fires
+  // only on the FIRST unlock after boot/power-on (consume-once flag, reset by
+  // resetToFreshBoot); re-lock unlocks restore the pre-lock window instead.
+  const focusedIdRef = useRef<string | null>(windowManagerState.focusedId);
+  useEffect(() => {
+    focusedIdRef.current = windowManagerState.focusedId;
+  }, [windowManagerState.focusedId]);
+  const preLockFocusedIdRef = useRef<string | null>(null);
+  const bootFocusPendingRef = useRef(true);
+  const handleLock = useCallback(() => {
+    preLockFocusedIdRef.current = focusedIdRef.current;
+    lock();
+  }, [lock]);
+
   // Mobile presentation state, independent of the desktop window manager:
   // crossing the breakpoint neither opens nor closes desktop windows.
   // Identity-first on first mobile load (code-review #8): the About Me
@@ -208,6 +223,8 @@ export default function App() {
 
   // Fresh boot state (ticket 06 ruling): About Me only, centered, like first load.
   const resetToFreshBoot = useCallback(() => {
+    bootFocusPendingRef.current = true;
+    preLockFocusedIdRef.current = null;
     resetWindowManager();
     resetLaunchOriginsAndFadeClose();
     dispatchMobileSheet({ type: 'open', appId: DEFAULT_APP_ID });
@@ -243,22 +260,39 @@ export default function App() {
     beginPowerOn();
   }, [resetToFreshBoot, beginPowerOn]);
 
-  // Focus after power-on (v2 code-review #11, v4-02 lock): when the desktop
-  // is entered from `locked` (boot complete/skip now lands on locked first,
-  // and re-lock unlocks the same way), land focus on the About window's
-  // close button — a deterministic desktop landing spot, instead of <body>.
-  // Fires exactly once per locked→desktop transition (prev-phase guard).
+  // Focus landing on entering `desktop` from `locked` (v2 code-review #11,
+  // v4-02 lock, v4 code-review #11 re-lock rule): the FIRST unlock after
+  // boot/power-on (consume-once `bootFocusPendingRef`) lands on the About
+  // window's close button. A re-lock unlock instead returns focus to the
+  // pre-lock focused window's close button if still open, else About's close
+  // if open, else the dock button of the first open app (registry order),
+  // else no landing. Fires exactly once per locked→desktop transition.
   const prevPowerPhaseRef = useRef<PowerPhase | null>(null);
   useEffect(() => {
     const prev = prevPowerPhaseRef.current;
     prevPowerPhaseRef.current = powerPhase;
     if (powerPhase !== 'desktop' || prev === 'desktop' || isMobile) return;
-    const title = appById(DEFAULT_APP_ID)?.title;
-    const winEl = document.querySelector(`[data-app-id="${DEFAULT_APP_ID}"]`);
-    Array.from(winEl?.querySelectorAll<HTMLElement>('button') ?? []).find(
-      (b) => b.getAttribute('aria-label') === fillTemplate(content.copy.shell.windowCloseLabel, { title: title ?? '' }),
-    )?.focus();
-  }, [powerPhase, isMobile]);
+    const focusWindowClose = (appId: string): boolean => {
+      const title = appById(appId)?.title;
+      const winEl = document.querySelector(`[data-app-id="${appId}"]`);
+      const btn = Array.from(winEl?.querySelectorAll<HTMLElement>('button') ?? []).find(
+        (b) => b.getAttribute('aria-label') === fillTemplate(content.copy.shell.windowCloseLabel, { title: title ?? '' }),
+      );
+      if (!btn) return false;
+      btn.focus();
+      return true;
+    };
+    if (bootFocusPendingRef.current) {
+      bootFocusPendingRef.current = false;
+      focusWindowClose(DEFAULT_APP_ID);
+      return;
+    }
+    const preLockId = preLockFocusedIdRef.current;
+    if (preLockId && windowManagerState.windows[preLockId]?.status === 'open' && focusWindowClose(preLockId)) return;
+    if (windowManagerState.windows[DEFAULT_APP_ID]?.status === 'open' && focusWindowClose(DEFAULT_APP_ID)) return;
+    const firstOpen = APPS.find((a) => windowManagerState.windows[a.id]?.status === 'open');
+    if (firstOpen) document.querySelector<HTMLElement>(`[data-dock-app="${firstOpen.id}"]`)?.focus();
+  }, [powerPhase, isMobile, windowManagerState]);
 
   // Desktop chrome stagger-in after boot (opacity only on wrappers — a
   // transform here would break the fixed-position chrome inside). Windows
@@ -354,11 +388,17 @@ export default function App() {
               onAbout={() => setAboutOpen(true)}
               onRestart={restart}
               onShutdown={handleShutdown}
-              onLock={locked ? undefined : lock}
+              onLock={locked ? undefined : handleLock}
               onActivities={toggleOverview}
               activitiesOpen={overviewOpen}
               onOpenApp={terminalOpenApp}
               islandEnabled={powerPhase === 'desktop'}
+              focusedAppTitle={
+                windowManagerState.focusedId &&
+                windowManagerState.windows[windowManagerState.focusedId]?.status === 'open'
+                  ? appById(windowManagerState.focusedId)?.title
+                  : undefined
+              }
             />
           )}
         </motion.div>

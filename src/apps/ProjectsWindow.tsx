@@ -4,6 +4,11 @@ import { content, type Project } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { GithubGlyph } from '../components/BrandIcons';
 import { ConfirmPopover } from '../components/ConfirmPopover';
+import {
+  createScrollTargetSeam,
+  SCROLL_TARGET_HIGHLIGHT_MS,
+  scrollElementIntoViewCenter,
+} from '../os/scrollTargetSeam';
 
 const footerActionClass =
   'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
@@ -69,17 +74,14 @@ interface RememberedView {
   selectedId: string | null;
   listScrollTop: number;
   detailScrollTop: number;
-  /** Island card-target (v4-04): scroll this card into view; never opens detail. */
-  targetProjectId: string | null;
-  targetNonce: number;
 }
 
-let rememberedView: RememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0, targetProjectId: null, targetNonce: 0 };
+let rememberedView: RememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0 };
 
 /** Test seam: clear the module-remembered view between renders. */
 export function resetProjectDetailViewStateForTests(): void {
-  rememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0, targetProjectId: null, targetNonce: 0 };
-  projectsCardTargetListeners.clear();
+  rememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0 };
+  projectsCardTargetSeam.clear();
 }
 
 /**
@@ -88,26 +90,21 @@ export function resetProjectDetailViewStateForTests(): void {
  * detail. Listeners let an already-mounted Projects window react.
  */
 export interface ProjectsCardTarget { projectId: string; nonce: number }
-const projectsCardTargetListeners = new Set<(t: ProjectsCardTarget) => void>();
+const projectsCardTargetSeam = createScrollTargetSeam();
 
 export function setProjectsCardTarget(projectId: string): void {
-  rememberedView.targetProjectId = projectId;
-  rememberedView.targetNonce += 1;
-  const target = { projectId, nonce: rememberedView.targetNonce };
-  for (const listener of [...projectsCardTargetListeners]) listener(target);
+  projectsCardTargetSeam.set(projectId);
 }
 
 export function subscribeProjectsCardTarget(
   listener: (t: ProjectsCardTarget) => void,
 ): () => void {
-  projectsCardTargetListeners.add(listener);
-  return () => { projectsCardTargetListeners.delete(listener); };
+  return projectsCardTargetSeam.subscribe((t) => listener({ projectId: t.id, nonce: t.nonce }));
 }
 
 export function currentProjectsCardTarget(): ProjectsCardTarget | null {
-  return rememberedView.targetProjectId
-    ? { projectId: rememberedView.targetProjectId, nonce: rememberedView.targetNonce }
-    : null;
+  const t = projectsCardTargetSeam.current();
+  return t ? { projectId: t.id, nonce: t.nonce } : null;
 }
 
 function Cover({ project, large = false }: { project: Project; large?: boolean }) {
@@ -226,11 +223,10 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
     }
     handledCardTargetNonceRef.current = cardTarget.nonce;
     const el = listScrollRef.current?.querySelector<HTMLElement>(`[data-project-card-id="${cardTarget.projectId}"]`);
-    if (el) {
-      try { el.scrollIntoView?.({ block: 'center' }); } catch { /* jsdom/older engines */ }
+    if (scrollElementIntoViewCenter(el)) {
       setHighlightedCardId(cardTarget.projectId);
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
-      highlightTimerRef.current = setTimeout(() => setHighlightedCardId(null), 2200);
+      highlightTimerRef.current = setTimeout(() => setHighlightedCardId(null), SCROLL_TARGET_HIGHLIGHT_MS);
     }
   }, [cardTarget, selectedProject, projects]);
 

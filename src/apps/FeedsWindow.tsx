@@ -4,6 +4,11 @@ import { Heart, Share2 } from 'lucide-react';
 import { content, type FeedPost, type Identity } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
+import {
+  createScrollTargetSeam,
+  SCROLL_TARGET_HIGHLIGHT_MS,
+  scrollElementIntoViewCenter,
+} from '../os/scrollTargetSeam';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -96,28 +101,26 @@ let feedsSessionState: FeedsSessionState | null = null;
  * to the same post re-fire.
  */
 export interface FeedsScrollTarget { postId: string; nonce: number }
-let feedsScrollTarget: FeedsScrollTarget | null = null;
-const feedsScrollTargetListeners = new Set<(t: FeedsScrollTarget) => void>();
+const feedsScrollTargetSeam = createScrollTargetSeam();
 
 export function setFeedsScrollTarget(postId: string): void {
-  feedsScrollTarget = { postId, nonce: (feedsScrollTarget?.nonce ?? 0) + 1 };
-  for (const listener of [...feedsScrollTargetListeners]) listener(feedsScrollTarget);
+  feedsScrollTargetSeam.set(postId);
 }
 
 /** Test seam: forget any pending target between renders. */
 export function clearFeedsScrollTargetForTests(): void {
-  feedsScrollTarget = null;
+  feedsScrollTargetSeam.clear();
 }
 
 export function subscribeFeedsScrollTarget(
   listener: (t: FeedsScrollTarget) => void,
 ): () => void {
-  feedsScrollTargetListeners.add(listener);
-  return () => { feedsScrollTargetListeners.delete(listener); };
+  return feedsScrollTargetSeam.subscribe((t) => listener({ postId: t.id, nonce: t.nonce }));
 }
 
 export function currentFeedsScrollTarget(): FeedsScrollTarget | null {
-  return feedsScrollTarget;
+  const t = feedsScrollTargetSeam.current();
+  return t ? { postId: t.id, nonce: t.nonce } : null;
 }
 
 function sessionKeyFor(posts: FeedPost[]): string {
@@ -239,11 +242,10 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     }
     handledTargetNonceRef.current = scrollTarget.nonce;
     const el = scrollRef.current?.querySelector<HTMLElement>(`[data-feed-post-id="${scrollTarget.postId}"]`);
-    if (el) {
-      try { el.scrollIntoView?.({ block: 'center' }); } catch { /* jsdom/older engines */ }
+    if (scrollElementIntoViewCenter(el)) {
       setHighlightedPostId(scrollTarget.postId);
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
-      highlightTimerRef.current = setTimeout(() => setHighlightedPostId(null), 2200);
+      highlightTimerRef.current = setTimeout(() => setHighlightedPostId(null), SCROLL_TARGET_HIGHLIGHT_MS);
     }
   }, [scrollTarget, visibleCount, posts]);
 

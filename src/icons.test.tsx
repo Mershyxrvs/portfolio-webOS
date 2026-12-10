@@ -132,12 +132,13 @@ describe('registry icon map (v2-05)', () => {
     }
   });
 
-  it('folder variant renders the pocket-folder SVG per app (v4-03 supersedes folder+badge)', () => {
+  it('folder variant renders the pocket-folder artwork per app (v4-03 supersedes folder+badge)', () => {
     for (const app of APPS) {
       const { container } = render(<AppIcon app={app} variant="folder" />);
-      // One pocket-folder SVG (the trophy variant nests a second glyph svg).
-      expect(container.querySelectorAll('svg').length, `${app.id} pocket folder`).toBeGreaterThanOrEqual(1);
-      expect(container.querySelectorAll('rect').length, `${app.id} pocket panels`).toBeGreaterThanOrEqual(6);
+      // Artwork presence only (v4 code-review: no rect/panel counts — the
+      // folder artwork itself is visual/manual; variant selection is pinned
+      // by registry `folderVariant` data in pocket-icons.test.tsx).
+      expect(container.querySelector('svg'), `${app.id} pocket folder`).not.toBeNull();
       cleanup();
     }
   });
@@ -151,16 +152,10 @@ describe('icon surfaces preserve names and hit targets', () => {
       expect(dock.querySelector('svg'), `${app.id} dock glyph`).not.toBeNull();
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
-      // Entry kinds by structure: folder entries render the pocket folder
-      // (panel/document rects; trophy variant carries a nested glyph svg);
-      // app entries render the squircle tile directly (exactly 1 SVG glyph).
-      // Presence/count only — no class assertions. v4-03 supersedes the
-      // v3-05 folder+badge >=2-SVG expectation (code folder is 1 SVG).
-      if (app.desktopKind === 'folder') {
-        expect(desktop.querySelectorAll('rect').length, `${app.id} pocket artwork`).toBeGreaterThanOrEqual(6);
-      } else {
-        expect(desktop.querySelectorAll('svg').length, `${app.id} app tile artwork`).toBe(1);
-      }
+      // Artwork presence only (v4 code-review: no rect/SVG counts — entry
+      // kind/variant is registry data, pinned in pocket-icons.test.tsx; the
+      // accessible name above is the behavior seam).
+      expect(desktop.querySelector('svg'), `${app.id} desktop artwork`).not.toBeNull();
     }
     // Menu-bar clock renders its time text (mono font feel is manual-only).
     expect(screen.getByTestId('menu-clock').textContent?.trim()).toMatch(/\d/);

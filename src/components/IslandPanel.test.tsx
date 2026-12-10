@@ -115,22 +115,28 @@ describe('IslandPanel weather', () => {
 });
 
 describe('IslandPanel activities', () => {
-  it('renders 3 latest feed posts (last 3 in content order reversed), first experience, first two projects', () => {
+  it('renders the FIRST 3 stored feed posts (newest-first) in order, first experience, and ALL projects', () => {
     stubFetchOk();
     render(<IslandPanel now={NOW} onOpenApp={vi.fn()} onClose={vi.fn()} />);
-    const expectedPosts = [...content.feedPosts].slice(-3).reverse();
+    // Content stores posts newest-first: latest = first stored entries.
+    const expectedPosts = content.feedPosts.slice(0, 3);
+    const feedRows = screen.getAllByRole('button', { name: /feed post:/i });
+    expect(feedRows).toHaveLength(3);
+    // First activity row is the newest post (first stored).
+    expect(feedRows[0].textContent).toContain(expectedPosts[0].caption.slice(0, 20));
     for (const post of expectedPosts) {
       expect(screen.getByRole('button', { name: new RegExp(post.caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).toBeInTheDocument();
     }
-    // Older posts beyond the last-3 window are not activity rows.
-    expect(screen.queryByRole('button', { name: new RegExp(content.feedPosts[0].caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).not.toBeInTheDocument();
+    // The 4th stored post is beyond the latest-3 window: not an activity row.
+    expect(screen.queryByRole('button', { name: new RegExp(content.feedPosts[3].caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).not.toBeInTheDocument();
     const exp = content.experience.experience[0];
     expect(screen.getByRole('button', { name: new RegExp(`${exp.role}`, 'i') })).toBeInTheDocument();
     expect(screen.getByText(new RegExp(exp.organization, 'i'))).toBeInTheDocument();
-    for (const p of content.projects.slice(0, 2)) {
+    // ALL projects are activities now (panel scrolls if needed).
+    for (const p of content.projects) {
       expect(screen.getByRole('button', { name: new RegExp(p.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).toBeInTheDocument();
     }
-    expect(screen.queryByRole('button', { name: new RegExp(content.projects[2].title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /project:/i })).toHaveLength(content.projects.length);
   });
 
   it('feed row click: closes island first, then opens Feeds (target seam exercised in island-v4 integration)', async () => {
@@ -138,7 +144,7 @@ describe('IslandPanel activities', () => {
     const onOpenApp = vi.fn();
     const onClose = vi.fn();
     render(<IslandPanel now={NOW} onOpenApp={onOpenApp} onClose={onClose} />);
-    const post = [...content.feedPosts].slice(-3).reverse()[0];
+    const post = content.feedPosts[0];
     fireEvent.click(screen.getByRole('button', { name: new RegExp(post.caption.slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }));
     expect(onClose).toHaveBeenCalled();
     expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onOpenApp.mock.invocationCallOrder[0]);

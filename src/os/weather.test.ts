@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { content } from '../content/content';
 import {
   BANGKOK_WEATHER_URL,
+  buildWeatherUrl,
   loadBangkokWeather,
   mapOpenMeteoResponse,
   resetWeatherCacheForTests,
@@ -67,8 +69,11 @@ describe('weather fetch + session cache', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(BANGKOK_WEATHER_URL);
-    expect(url).toContain('latitude=13.7563');
-    expect(url).toContain('longitude=100.5018');
+    // Built from the content-owned weather config (no code constant).
+    expect(url).toBe(buildWeatherUrl(content.weather));
+    expect(url.startsWith(content.weather.endpointBase)).toBe(true);
+    expect(url).toContain(`latitude=${content.weather.latitude}`);
+    expect(url).toContain(`longitude=${content.weather.longitude}`);
     expect(url).toContain('current=temperature_2m,weather_code');
     expect(url).toContain('daily=temperature_2m_max,temperature_2m_min');
     expect(url).toContain('timezone=Asia%2FBangkok');
