@@ -1,8 +1,48 @@
-# OS-Style Portfolio Website
+# Mershy — Portfolio OS
+
+**Junior DevOps / Cloud Engineer · Bangkok** — a portfolio that boots like a real operating system.
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Framer Motion](https://img.shields.io/badge/Framer%20Motion-12-0055FF?logo=framer&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-408%20passing-brightgreen)
 
 A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar; the menu bar also shows the focused app's name beside the logo (identity name when no window is focused/open). The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
 
 Status: release-ready v4 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, the v3 round v3-01–v3-08, and the v4 round v4-01–v4-06 including the verification & release gate). All six apps are fully wired to the content module, and identity content is now the owner's real data (Mershy — see "What's new in v4"). Remaining owner swaps are only outbound URLs, the résumé PDF binary, and the avatar photo (see the handoff checklist below).
+
+## Quick start
+
+```sh
+git clone https://github.com/Mershyxrvs/portfolio-webOS.git
+cd portfolio-webOS
+npm install
+npm run dev        # open the printed URL — boot log → lock screen → click to unlock
+```
+
+## At a glance
+
+- **Boot → lock → desktop** — Linux-style `[ OK ]` boot log, mac-style lock screen (live clock, click/Enter/Space to unlock), then a Liquid Glass desktop with About Me already open; shutdown/re-lock cycle included
+- **Real draggable windows** — jello wobble while dragging, genie minimize to the dock, fade-out close, maximize, Activities overview (button / Super key / hot corner)
+- **Island dropdown** — click the menu-bar clock: mini calendar (week → month), **live Bangkok weather** (keyless Open-Meteo), and clickable recent activities
+- **Terminal** — works like a mini-shell: `open projects`, `theme dark`, `neofetch` (ASCII **MERSHY** + live session uptime), Tab completion, history; prompt `mershy@bangkok:~$`
+- **Pocket-folder desktop** — frosted glass folders with documents peeking out (hover to peek), Instagram-style Feeds icon, person-glyph About icon, trophy certification chips
+- **Feeds** — Instagram-style infinite stream with persisted likes (double-tap the image ♥), share/copy-link, skeleton batches
+- **Projects & Experience** — clickable project documents (overview, architecture flow, highlights) with View Live/GitHub actions (unavailable links explain themselves); one merged Experience folder (flyqm.com internship timeline, Rangsit ICT, AWS in-progress + OCI certs, résumé PDF download)
+- **Mobile** — home-screen grid + full-screen sheets, identical lock screen, static touch dock, terminal usable in-sheet
+- **Spotlight** — `Ctrl/Cmd + K` searches apps; dock GitHub/LinkedIn icons ask before leaving via an anchored confirmation popover
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Enter` / `Space` / click | Unlock the lock screen |
+| `Ctrl/Cmd + K` | Spotlight search |
+| `Super` / `Meta` | Activities overview |
+| `Esc` | Close overview, island, popovers, Spotlight |
+| `↑` / `↓` + `Tab` | Terminal history / completion |
 
 ## What's new in v2
 
@@ -173,3 +213,20 @@ Multi-workspace management · window tiling/snapping · trackpad/gesture navigat
 ## Stack
 
 Vite + React + TypeScript + Tailwind CSS + Framer Motion. Fully static; no backend.
+
+## Project structure
+
+```
+src/
+  content/     the whole site as data — identity, copy, projects, feeds, weather config
+  apps/        the seven app windows (About, Projects, Experience, Feeds, Contact, Terminal)
+  components/  desktop shell pieces (dock, menu bar, island, lock screen, pocket folders…)
+  os/          window manager, power phases (boot/lock/shutdown), theme, motion, calendar, weather
+public/assets/ images served as-is (avatar, wallpaper, résumé PDF, project/feed covers)
+.scratch/      issue tracker: per-round specs + tickets (v1–v4)
+docs/          original spec + implementation plan
+```
+
+## License & contact
+
+Personal portfolio project — code is published for reference; please contact the owner before reusing it beyond browsing. **Mershy** · Bangkok · [iforgetmyemail001@gmail.com](mailto:iforgetmyemail001@gmail.com)
