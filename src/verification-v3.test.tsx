@@ -183,7 +183,7 @@ describe('ticket 08 gate: social popover keyboard cycle', () => {
 });
 
 describe('ticket 08 gate: project detail keyboard + dead-link popovers on shipped content', () => {
-  it('card activation focuses Back; Back returns focus to the card; both dead-link buttons (View Live on Desktop OS Portfolio, GitHub on Accessibility Audit Toolkit) pop the unavailable variant with focus-safe dismiss', async () => {
+  it('card activation focuses Back; Back returns focus to the card; both dead-link buttons on shipped projects (v4-01: no URLs shipped) pop the unavailable variant with focus-safe dismiss', async () => {
     await renderApp();
     fireEvent.click(dockButton('Projects'));
     const dialog = await screen.findByRole('dialog', { name: /projects/i });
@@ -199,8 +199,8 @@ describe('ticket 08 gate: project detail keyboard + dead-link popovers on shippe
       return { card, back };
     };
 
-    // Desktop OS Portfolio: githubUrl present, liveUrl missing.
-    const p1 = content.projects.find((p) => p.githubUrl && !p.liveUrl)!;
+    // v4-01: Serverless URL Shortener ships with neither URL.
+    const p1 = content.projects.find((p) => p.id === 'serverless-url-shortener')!;
     const first = await openCard(p1.title);
     expect(within(dialog).getByText(p1.overview!)).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
@@ -218,8 +218,8 @@ describe('ticket 08 gate: project detail keyboard + dead-link popovers on shippe
     fireEvent.click(first.back);
     await waitFor(() => expect(document.activeElement).toBe(first.card));
 
-    // Accessibility Audit Toolkit: liveUrl present, githubUrl missing.
-    const p4 = content.projects.find((p) => p.liveUrl && !p.githubUrl)!;
+    // Portfolio site: also ships with neither URL (GitHub button dead-link).
+    const p4 = content.projects.find((p) => p.id === 'portfolio-site')!;
     await openCard(p4.title);
     const githubBtn = within(dialog).getByRole('button', { name: new RegExp(`github.*${escapeRe(p4.title)}`, 'i') });
     fireEvent.click(githubBtn);
@@ -248,10 +248,12 @@ describe('ticket 08 gate: accessible names across all v3 surfaces at once', () =
 
     fireEvent.click(dockButton('Projects'));
     const projects = await screen.findByRole('dialog', { name: /projects/i });
-    const bothLinks = content.projects.find((p) => p.githubUrl && p.liveUrl)!;
-    fireEvent.click(within(projects).getByRole('button', { name: new RegExp(`view project: ${escapeRe(bothLinks.title)}`, 'i') }));
-    expect(within(projects).getByRole('link', { name: new RegExp(`view live.*${escapeRe(bothLinks.title)}`, 'i') })).toBeInTheDocument();
-    expect(within(projects).getByRole('link', { name: new RegExp(`github.*${escapeRe(bothLinks.title)}`, 'i') })).toBeInTheDocument();
+    // v4-01 supersedes the both-links gate: shipped projects have no URLs,
+    // so the footer actions are named buttons (unavailable popover path).
+    const shipped = content.projects[0];
+    fireEvent.click(within(projects).getByRole('button', { name: new RegExp(`view project: ${escapeRe(shipped.title)}`, 'i') }));
+    expect(within(projects).getByRole('button', { name: new RegExp(`view live.*${escapeRe(shipped.title)}`, 'i') })).toBeInTheDocument();
+    expect(within(projects).getByRole('button', { name: new RegExp(`github.*${escapeRe(shipped.title)}`, 'i') })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /github \(dock\)/i }));
     expect(await screen.findByText(/visit github/i)).toBeInTheDocument();

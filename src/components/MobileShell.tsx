@@ -8,6 +8,9 @@ import type { Theme } from '../os/theme';
 import { ChevronLeft } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { AppIcon } from './AppIcon';
+import { useClock, formatClockText } from '../os/useClock';
+import { useIsland } from '../os/useIsland';
+import { IslandPanel } from './IslandPanel';
 
 interface Props {
   theme: Theme;
@@ -18,6 +21,8 @@ interface Props {
   onCloseSheet: () => void;
   /** Same window-content rendering the desktop windows use. */
   renderAppContent: (app: AppEntry) => ReactNode;
+  /** Island power-phase gate (v4-04): only the desktop phase may open it. */
+  islandEnabled?: boolean;
 }
 
 /**
@@ -26,7 +31,9 @@ interface Props {
  * scrollable sheet. No dragging/resizing. The bottom dock is rendered by the
  * caller above this shell (higher z-index) so it stays reachable over sheets.
  */
-export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onCloseSheet, renderAppContent }: Props) {
+export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onCloseSheet, renderAppContent, islandEnabled = true }: Props) {
+  const now = useClock();
+  const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   // v2 ticket 06: spring slide/fade sheet entrance, gated identically to
   // desktop motion (reduced-motion OR low-power => instant end state).
   const motionDisabled = useMotionDisabled();
@@ -103,8 +110,23 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             <span className="min-w-0 truncate rounded-full bg-black/45 px-2.5 py-1 font-mono-os text-sm font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
               {content.identity.name}
             </span>
-            <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                ref={(el) => { pillRef.current = el; }}
+                type="button"
+                aria-label={fillTemplate(content.copy.island.pillLabel, { clock: formatClockText(now) })}
+                aria-expanded={islandOpen}
+                onClick={toggleIsland}
+                className="min-h-10 rounded-full bg-black/45 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
+              >
+                {formatClockText(now)}
+              </button>
+              <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
+            </div>
           </header>
+          {islandOpen && (
+            <IslandPanel now={now} onOpenApp={onOpenApp} onClose={closeIsland} pillRef={pillRef} panelRef={panelRef} />
+          )}
           <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-32 pt-6">
             <div
               data-testid="mobile-home-grid"

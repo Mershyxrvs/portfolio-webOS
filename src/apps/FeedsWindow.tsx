@@ -88,6 +88,38 @@ interface FeedsSessionState {
 }
 let feedsSessionState: FeedsSessionState | null = null;
 
+/**
+ * Island scroll-target seam (v4 ticket 04): an externally requested post
+ * to scroll into view + briefly highlight on mount or while already
+ * mounted. Module state + a tiny listener set so a launch to an
+ * already-open Feeds window still lands; a nonce makes repeat targets
+ * to the same post re-fire.
+ */
+export interface FeedsScrollTarget { postId: string; nonce: number }
+let feedsScrollTarget: FeedsScrollTarget | null = null;
+const feedsScrollTargetListeners = new Set<(t: FeedsScrollTarget) => void>();
+
+export function setFeedsScrollTarget(postId: string): void {
+  feedsScrollTarget = { postId, nonce: (feedsScrollTarget?.nonce ?? 0) + 1 };
+  for (const listener of [...feedsScrollTargetListeners]) listener(feedsScrollTarget);
+}
+
+/** Test seam: forget any pending target between renders. */
+export function clearFeedsScrollTargetForTests(): void {
+  feedsScrollTarget = null;
+}
+
+export function subscribeFeedsScrollTarget(
+  listener: (t: FeedsScrollTarget) => void,
+): () => void {
+  feedsScrollTargetListeners.add(listener);
+  return () => { feedsScrollTargetListeners.delete(listener); };
+}
+
+export function currentFeedsScrollTarget(): FeedsScrollTarget | null {
+  return feedsScrollTarget;
+}
+
 function sessionKeyFor(posts: FeedPost[]): string {
   return posts.map((p) => p.id).join('|');
 }
@@ -129,6 +161,9 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(() => readLikedPostIds());
   const [burstPostId, setBurstPostId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [scrollTarget, setScrollTarget] = useState<FeedsScrollTarget | null>(() => currentFeedsScrollTarget());
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -190,12 +225,35 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Island scroll-target (v4-04): follow targets set before mount or while
+  // already mounted (launch to an open Feeds), then scroll + highlight.
+  useEffect(() => subscribeFeedsScrollTarget(setScrollTarget), []);
+  const handledTargetNonceRef = useRef(0);
+  useEffect(() => {
+    if (!scrollTarget || handledTargetNonceRef.current === scrollTarget.nonce) return;
+    const idx = posts.findIndex((p) => p.id === scrollTarget.postId);
+    if (idx === -1) return;
+    if (idx >= visibleCount) {
+      setVisibleCount(idx + 1);
+      return; // re-runs once the batch renders the target
+    }
+    handledTargetNonceRef.current = scrollTarget.nonce;
+    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-feed-post-id="${scrollTarget.postId}"]`);
+    if (el) {
+      try { el.scrollIntoView?.({ block: 'center' }); } catch { /* jsdom/older engines */ }
+      setHighlightedPostId(scrollTarget.postId);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => setHighlightedPostId(null), 2200);
+    }
+  }, [scrollTarget, visibleCount, posts]);
+
   useEffect(
     () => () => {
       if (loadTimerRef.current) clearTimeout(loadTimerRef.current);
       if (skeletonTimerRef.current) clearTimeout(skeletonTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
     },
     [],
   );
@@ -320,8 +378,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                 const liked = likedIds.has(post.id);
                 const subject = ariaSubject(post);
                 return (
-                  <li key={post.id} className="min-w-0">
-                    <article className="overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20">
+                  <li key={post.id} className="min-w-0" data-feed-post-id={post.id}>
+                    <article className={`overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20 ${highlightedPostId === post.id ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}>
                       <div className="relative cursor-pointer select-none" onDoubleClick={() => handleImageDoubleActivate(post)} onTouchEnd={() => handleImageTouchEnd(post)}>
                         <PostImage post={post} />
                         {burstPostId === post.id && !motionDisabled && (

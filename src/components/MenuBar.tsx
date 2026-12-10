@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Theme } from '../os/theme';
 import { content } from '../content/content';
+import { fillTemplate } from '../os/copyTemplate';
+import { useClock, formatClockText } from '../os/useClock';
+import { useIsland } from '../os/useIsland';
+import type { AppId } from '../apps/registry';
 import { Apple } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
+import { IslandPanel } from './IslandPanel';
 
 interface Props {
   theme: Theme;
@@ -15,19 +20,15 @@ interface Props {
   /** Activities overview opener (v2 ticket 03); omitted = no button. */
   onActivities?: () => void;
   activitiesOpen?: boolean;
+  /** Island app launcher (v4-04): opens an app via the existing WM seam. */
+  onOpenApp?: (id: AppId) => void;
+  /** Island power-phase gate: only the desktop phase may open it. */
+  islandEnabled?: boolean;
 }
 
-function useClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
-
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen }: Props) {
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, islandEnabled = true }: Props) {
   const now = useClock();
+  const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const logoButtonRef = useRef<HTMLButtonElement>(null);
@@ -50,8 +51,7 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
-  const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const timeStr = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const clockText = formatClockText(now);
 
   const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/15';
 
@@ -111,10 +111,21 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
       </div>
       <div className="flex items-center gap-3">
         <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} variant="compact" />
-        <span data-testid="menu-clock" className="font-mono-os tabular-nums">
-          {dateStr} · {timeStr}
-        </span>
+        <button
+          ref={(el) => { pillRef.current = el; }}
+          type="button"
+          data-testid="menu-clock"
+          aria-label={fillTemplate(content.copy.island.pillLabel, { clock: clockText })}
+          aria-expanded={islandOpen}
+          onClick={toggleIsland}
+          className="rounded-full px-2.5 py-0.5 font-mono-os tabular-nums leading-none hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/15"
+        >
+          {clockText}
+        </button>
       </div>
+      {islandOpen && onOpenApp && (
+        <IslandPanel now={now} onOpenApp={onOpenApp} onClose={closeIsland} pillRef={pillRef} panelRef={panelRef} />
+      )}
     </header>
   );
 }

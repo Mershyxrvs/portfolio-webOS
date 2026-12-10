@@ -61,7 +61,7 @@ afterEach(() => cleanup());
 describe('project detail in the desktop shell', () => {
   it('minimize/restore and maximize preserve the open detail document; Back returns to the list', async () => {
     await renderDesktop();
-    const project = content.projects[1]; // has both links + detail fields
+    const project = content.projects[1]; // v4-01: detail fields, no URLs shipped
 
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     const dialog = await screen.findByRole('dialog', { name: /projects/i });
@@ -106,10 +106,15 @@ describe('project detail in the mobile sheet', () => {
     // Detail document + sticky footer actions are inside the sheet.
     expect(within(sheet).getByText(project.overview!)).toBeInTheDocument();
     expect(within(sheet).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
-    const live = within(sheet).getByRole('link', { name: new RegExp(`view live.*${project.title}`, 'i') });
-    expect(live).toHaveAttribute('href', project.liveUrl);
-    expect(live).toHaveAttribute('target', '_blank');
-    expect(within(sheet).getByRole('link', { name: new RegExp(`github.*${project.title}`, 'i') })).toHaveAttribute('href', project.githubUrl);
+    // v4-01 supersedes the both-links assertion: no shipped project has URLs,
+    // so both footer actions render as unavailable-popover buttons.
+    expect(project.githubUrl).toBeUndefined();
+    expect(project.liveUrl).toBeUndefined();
+    const liveBtn = within(sheet).getByRole('button', { name: new RegExp(`view live.*${project.title}`, 'i') });
+    fireEvent.click(liveBtn);
+    expect(await screen.findByText(content.copy.confirmPopover.unavailableTitle)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: content.copy.confirmPopover.unavailableDismiss }));
+    expect(within(sheet).getByRole('button', { name: new RegExp(`github.*${project.title}`, 'i') })).toBeInTheDocument();
 
     // Back to the list inside the sheet.
     fireEvent.click(within(sheet).getByRole('button', { name: /back to projects/i }));

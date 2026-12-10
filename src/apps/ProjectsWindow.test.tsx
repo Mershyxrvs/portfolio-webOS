@@ -123,10 +123,15 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(document.activeElement).toBe(openControlFor(project.title));
   });
 
+  // v4-01: no shipped project carries URLs, so link rendering is pinned
+  // with a fixture project instead of searching shipped content.
   it('footer View Live + GitHub open their URLs in a new tab (noopener noreferrer) with project-titled accessible names and glyphs', () => {
-    render(<ProjectsWindow />);
-    const bothLinks = content.projects.find((p) => p.githubUrl && p.liveUrl);
-    if (!bothLinks) throw new Error('fixture content needs a project with both links');
+    const bothLinks: Project = {
+      id: 'fixture-both-links', title: 'Both Links Fixture', description: 'Fixture with both URLs.',
+      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      githubUrl: 'https://github.com/example/both-links', liveUrl: 'https://example.com/both-links',
+    };
+    render(<ProjectsWindow projects={[bothLinks]} />);
     openDetail(bothLinks.title);
     const detail = detailSection(bothLinks.title);
 
@@ -146,9 +151,12 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
   });
 
   it('missing live URL: View Live button is always rendered and shows the unavailable popover (focus-safe, Esc returns focus)', async () => {
-    render(<ProjectsWindow />);
-    const githubOnly = content.projects.find((p) => p.githubUrl && !p.liveUrl);
-    if (!githubOnly) throw new Error('fixture content needs a github-only project');
+    const githubOnly: Project = {
+      id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
+      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      githubUrl: 'https://github.com/example/github-only',
+    };
+    render(<ProjectsWindow projects={[githubOnly]} />);
     openDetail(githubOnly.title);
     const detail = detailSection(githubOnly.title);
 
@@ -171,9 +179,12 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
   });
 
   it('missing github URL: GitHub button shows the unavailable popover, dismissed by its OK button', async () => {
-    render(<ProjectsWindow />);
-    const liveOnly = content.projects.find((p) => !p.githubUrl && p.liveUrl);
-    if (!liveOnly) throw new Error('fixture content needs a live-only project');
+    const liveOnly: Project = {
+      id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
+      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      liveUrl: 'https://example.com/live-only',
+    };
+    render(<ProjectsWindow projects={[liveOnly]} />);
     openDetail(liveOnly.title);
     const detail = detailSection(liveOnly.title);
 

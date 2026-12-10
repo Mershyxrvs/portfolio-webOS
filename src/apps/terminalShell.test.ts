@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { content } from '../content/content';
+import { content, flattenSkillGroups } from '../content/content';
 import {
   COMMAND_NAMES,
   completeInput,
@@ -82,10 +82,14 @@ describe('executeCommand', () => {
     for (const a of ['about-me', 'projects', 'experience', 'terminal']) expect(text).toContain(a);
   });
 
-  it('cat skills prints skills and tools from content', () => {
+  it('cat skills prints grouped skills (and tools, when shipped) from content', () => {
     const text = executeCommand('cat skills', makeSeams(), []).lines.join('\n');
-    for (const s of content.identity.skills) expect(text).toContain(s);
+    for (const g of content.identity.skills) {
+      expect(text).toContain(g.heading);
+      for (const s of g.skills) expect(text).toContain(s);
+    }
     for (const t of content.identity.tools) expect(text).toContain(t);
+    expect(flattenSkillGroups(content.identity.skills)).toContain('Terraform');
   });
 
   it('cat about prints identity bio; cat readme prints readme copy', () => {
@@ -249,7 +253,8 @@ describe('completeInput', () => {
 describe('copy wiring', () => {
   it('terminal copy has a prompt and no empty strings', () => {
     const t = content.copy.terminal;
-    expect(t.prompt).toBe('visitor@portfolio:~$');
+    // v4-01 supersedes the visitor prompt: identity-bearing prompt copy.
+    expect(t.prompt).toBe('mershy@bangkok:~$');
     for (const v of Object.values(t)) {
       if (typeof v === 'string') expect(v.trim().length).toBeGreaterThan(0);
       if (Array.isArray(v)) expect(v.length).toBeGreaterThan(0);

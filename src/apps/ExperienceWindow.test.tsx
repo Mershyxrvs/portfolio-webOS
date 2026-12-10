@@ -33,11 +33,22 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     for (const cert of exp.certifications) {
       const card = certCardFor(cert.title);
       expect(within(card).getByText(cert.issuer)).toBeInTheDocument();
-      expect(within(card).getByText(formatCertificationDate(cert.date))).toBeInTheDocument();
+      // v4-01: earned certs show their date; the in-progress cert shows the
+      // progress label instead (no date, no "Earned").
+      if (cert.inProgress) {
+        expect(within(card).getByText(content.copy.experience.inProgressLabel)).toBeInTheDocument();
+        expect(within(card).queryByText(/earned/i)).not.toBeInTheDocument();
+      } else {
+        expect(within(card).getByText(formatCertificationDate(cert.date ?? ''))).toBeInTheDocument();
+      }
     }
-    const skills = screen.getByRole('list', { name: /skills/i });
-    for (const s of content.identity.skills) {
-      expect(within(skills).getByText(s)).toBeInTheDocument();
+    // v4-01: skills render grouped (headings + chips) from the one source.
+    const skillsSection = screen.getByRole('region', { name: /skills/i });
+    for (const group of content.identity.skills) {
+      expect(within(skillsSection).getAllByText(group.heading).length).toBeGreaterThan(0);
+      for (const s of group.skills) {
+        expect(within(skillsSection).getAllByText(s).length).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -48,20 +59,40 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     expect(link).toHaveAttribute('download');
   });
 
-  it('verify links open in a new tab; a missing credentialUrl omits the link entirely', () => {
+  // v4-01 supersedes the shipped-content verify assertion: neither shipped
+  // cert carries a credentialUrl (AWS in-progress, OCI earned-no-URL), so
+  // on shipped content no card renders a verify link. The link behavior
+  // itself is pinned below with a fixture cert that has a credentialUrl.
+  it('shipped certs render no verify links (v4-01: no credentialUrls shipped)', () => {
     render(<ExperienceWindow />);
-    const withVerify = content.experience.certifications.find((c) => c.credentialUrl);
-    if (!withVerify) throw new Error('fixture content needs a cert with a credentialUrl');
-    const verify = within(certCardFor(withVerify.title)).getByRole('link', {
-      name: new RegExp(`verify.*${withVerify.title}`, 'i'),
+    for (const cert of content.experience.certifications) {
+      expect(cert.credentialUrl).toBeUndefined();
+      expect(within(certCardFor(cert.title)).queryByRole('link')).not.toBeInTheDocument();
+    }
+  });
+
+  it('a fixture cert with a credentialUrl renders a new-tab verify link', () => {
+    const fixture: Certification[] = [
+      { id: 'fixture-verify', title: 'Fixture Verify Cert', issuer: 'Fixture Issuer', date: '2025-01-20', credentialUrl: 'https://example.com/verify/fixture' },
+    ];
+    render(<ExperienceWindow experience={{ ...content.experience, certifications: fixture }} />);
+    const verify = within(certCardFor('Fixture Verify Cert')).getByRole('link', {
+      name: /verify.*Fixture Verify Cert/i,
     });
-    expect(verify).toHaveAttribute('href', withVerify.credentialUrl);
+    expect(verify).toHaveAttribute('href', 'https://example.com/verify/fixture');
     expect(verify).toHaveAttribute('target', '_blank');
     expect(verify).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    const withoutVerify = content.experience.certifications.find((c) => !c.credentialUrl);
-    if (withoutVerify) {
-      expect(within(certCardFor(withoutVerify.title)).queryByRole('link')).not.toBeInTheDocument();
-    }
+  });
+
+  it('an in-progress fixture cert shows the progress label and suppresses verify even with a URL', () => {
+    const fixture: Certification[] = [
+      { id: 'fixture-progress', title: 'Fixture Progress Cert', issuer: 'Fixture Issuer', inProgress: true, credentialUrl: 'https://example.com/verify/progress' },
+    ];
+    render(<ExperienceWindow experience={{ ...content.experience, certifications: fixture }} />);
+    const card = certCardFor('Fixture Progress Cert');
+    expect(within(card).getByText(content.copy.experience.inProgressLabel)).toBeInTheDocument();
+    expect(within(card).queryByText(/earned/i)).not.toBeInTheDocument();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('formats ISO dates for display and falls back to the raw string for non-ISO values', () => {
@@ -76,6 +107,46 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     expect(screen.getByRole('link', { name: /download pdf/i })).toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
     expect(screen.getByText(/no certifications/i)).toBeInTheDocument();
+  });
+
+  it('every certification card leads with a gold trophy chip (trophy glyph svg)', () => {
+    render(<ExperienceWindow />);
+    for (const cert of content.experience.certifications) {
+      const card = certCardFor(cert.title);
+      expect(card.querySelector('svg'), `${cert.title} trophy chip`).not.toBeNull();
+    }
+  });
+
+  it('in-progress fixture cert: "In progress" pill, trophy chip, and NO verify link even with a credentialUrl', () => {
+    const fixture: Certification[] = [
+      {
+        id: 'fixture-in-progress',
+        title: 'Fixture In Progress Cert',
+        issuer: 'Fixture Issuer',
+        date: '2026-01-01',
+        credentialUrl: 'https://example.com/credentials/fixture-in-progress',
+        inProgress: true,
+      },
+    ];
+    const exp: ExperienceContent = { ...content.experience, certifications: fixture };
+    render(<ExperienceWindow experience={exp} />);
+    const card = certCardFor('Fixture In Progress Cert');
+    expect(within(card).getByText('In progress')).toBeInTheDocument();
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(card).queryByText(/earned/i)).not.toBeInTheDocument();
+  });
+
+  it('earned fixture cert without credentialUrl: trophy chip, no pill, no verify link', () => {
+    const fixture: Certification[] = [
+      { id: 'fixture-earned', title: 'Fixture Earned Cert', issuer: 'Fixture Issuer', date: '2025-06-01' },
+    ];
+    const exp: ExperienceContent = { ...content.experience, certifications: fixture };
+    render(<ExperienceWindow experience={exp} />);
+    const card = certCardFor('Fixture Earned Cert');
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(within(card).queryByText('In progress')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('fixture certification with no verify link renders without one; a new entry needs no code change', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
-import { Camera } from 'lucide-react';
+import { Camera, UserRound } from 'lucide-react';
+import { InstagramGlyph } from './components/BrandIcons';
 import App from './App';
 import { APPS } from './apps/registry';
 import { AppIcon } from './components/AppIcon';
@@ -103,9 +104,13 @@ describe('registry icon map (v2-05)', () => {
     }
   });
 
-  it('Feeds glyph is the camera lucide glyph; Terminal keeps its near-black gradient', () => {
+  it('Feeds glyph is the inline Instagram camera (v4-03 supersedes the lucide Camera glyph); Terminal keeps its near-black gradient', () => {
     const feeds = APPS.find((a) => a.id === 'feeds')!;
-    expect(feeds.icon).toBe(Camera);
+    expect(feeds.icon).toBe(InstagramGlyph);
+    expect(feeds.icon).not.toBe(Camera);
+    // About Me person silhouette is covered in pocket-icons.test.tsx; assert
+    // the registry component identity here as the shared-data seam.
+    expect(APPS.find((a) => a.id === 'about-me')!.icon).toBe(UserRound);
     const terminal = APPS.find((a) => a.id === 'terminal')!;
     expect(terminal.gradient).toMatch(/black/);
     expect(terminal.glyphTone).toBe('green');
@@ -127,11 +132,12 @@ describe('registry icon map (v2-05)', () => {
     }
   });
 
-  it('folder variant renders folder + badge SVG glyphs per app', () => {
+  it('folder variant renders the pocket-folder SVG per app (v4-03 supersedes folder+badge)', () => {
     for (const app of APPS) {
       const { container } = render(<AppIcon app={app} variant="folder" />);
-      // Folder glyph plus the bottom-right squircle badge glyph.
-      expect(container.querySelectorAll('svg').length, `${app.id} folder+badge glyphs`).toBeGreaterThanOrEqual(2);
+      // One pocket-folder SVG (the trophy variant nests a second glyph svg).
+      expect(container.querySelectorAll('svg').length, `${app.id} pocket folder`).toBeGreaterThanOrEqual(1);
+      expect(container.querySelectorAll('rect').length, `${app.id} pocket panels`).toBeGreaterThanOrEqual(6);
       cleanup();
     }
   });
@@ -145,11 +151,13 @@ describe('icon surfaces preserve names and hit targets', () => {
       expect(dock.querySelector('svg'), `${app.id} dock glyph`).not.toBeNull();
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
-      // v3-05 entry kinds by structure: folder entries carry folder+badge
-      // glyphs (>=2 SVGs); app entries render the squircle tile directly
-      // (exactly 1 SVG glyph). Presence/count only — no class assertions.
+      // Entry kinds by structure: folder entries render the pocket folder
+      // (panel/document rects; trophy variant carries a nested glyph svg);
+      // app entries render the squircle tile directly (exactly 1 SVG glyph).
+      // Presence/count only — no class assertions. v4-03 supersedes the
+      // v3-05 folder+badge >=2-SVG expectation (code folder is 1 SVG).
       if (app.desktopKind === 'folder') {
-        expect(desktop.querySelectorAll('svg').length, `${app.id} folder artwork`).toBeGreaterThanOrEqual(2);
+        expect(desktop.querySelectorAll('rect').length, `${app.id} pocket artwork`).toBeGreaterThanOrEqual(6);
       } else {
         expect(desktop.querySelectorAll('svg').length, `${app.id} app tile artwork`).toBe(1);
       }
