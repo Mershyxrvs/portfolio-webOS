@@ -1,4 +1,4 @@
-import { content, flattenSkillGroups } from '../content/content';
+import { content } from '../content/content';
 import type { Theme } from '../os/theme';
 import type { Point } from '../os/motion';
 import type { AppId } from './registry';
@@ -35,6 +35,13 @@ export interface TerminalSeams {
   /** `originPoint` is the launch origin (terminal window center) when measured. */
   openApp(id: AppId, originPoint?: Point | null): void;
   closeApp(id: AppId, originPoint?: Point | null): void;
+  /**
+   * Session clock (v4-05): when this terminal session started, and how to
+   * read the current time. Optional so standalone/fallback seams keep working
+   * (uptime then reads `0s`); the provider always supplies both.
+   */
+  sessionStartedAt?: number;
+  now?: () => number;
 }
 
 export interface ShellResult {
@@ -56,6 +63,60 @@ export function pushHistory(history: readonly string[], line: string): string[] 
   const trimmed = line.trim();
   if (!trimmed || history[history.length - 1] === trimmed) return [...history];
   return [...history, trimmed];
+}
+
+/**
+ * Deterministic elapsed-time format (v4-05): `42s`, `3m 12s`, `1h 5m`,
+ * `1d 2h`. Seconds are dropped once hours/days are shown; negative or
+ * sub-second values clamp to `0s`. No ticking — recomputed at print time.
+ */
+export function formatUptime(elapsedMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  const minutes = Math.floor(totalSeconds / 60);
+  if (minutes < 60) return `${minutes}m ${totalSeconds % 60}s`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${minutes % 60}m`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+
+function sessionUptime(seams?: Pick<TerminalSeams, 'sessionStartedAt' | 'now'>): string {
+  if (seams?.sessionStartedAt === undefined) return formatUptime(0);
+  const now = seams.now ? seams.now() : Date.now();
+  return formatUptime(now - seams.sessionStartedAt);
+}
+
+/**
+ * Banner + neofetch identity block (v4-05). Every printed string comes from
+ * content copy; identity-driven slots (`{userHost}`, `{location}`, `{role}`,
+ * `{uptime}`) are filled from the content module / session clock here, with
+ * no personal strings hard-coded in shell code.
+ */
+export function neofetchLinesFor(
+  seams?: Pick<TerminalSeams, 'sessionStartedAt' | 'now'>,
+): string[] {
+  const t = content.copy.terminal;
+  const { identity } = content;
+  const vars: Record<string, string | number> = {
+    name: identity.name,
+    user: identity.name.toLowerCase(),
+    host: identity.location.toLowerCase(),
+    userHost: `${identity.name.toLowerCase()}@${identity.location.toLowerCase()}`,
+    location: identity.location,
+    role: identity.role,
+    uptime: sessionUptime(seams),
+  };
+  return [
+    ...t.asciiArt,
+    ...t.neofetchLines.map((l) => fill(l, vars)),
+  ];
+}
+
+/** Lines printed when a fresh terminal session starts (v4-05): banner + info. */
+export function sessionStartLines(
+  seams?: Pick<TerminalSeams, 'sessionStartedAt' | 'now'>,
+): string[] {
+  return neofetchLinesFor(seams);
 }
 
 function fill(template: string, vars: Record<string, string | number>): string {
@@ -212,18 +273,7 @@ export function executeCommand(
       return { lines: [fill(t.themeUsageLine, { theme: seams.getTheme() })] };
     }
     case 'neofetch':
-      return {
-        lines: t.neofetchLines.map((l) =>
-          fill(l, {
-            name: content.identity.name,
-            role: content.identity.role,
-            version: content.version,
-            theme: seams.getTheme(),
-            projects: content.projects.length,
-            skills: flattenSkillGroups(content.identity.skills).length,
-            email: content.identity.email,
-          })),
-      };
+      return { lines: neofetchLinesFor(seams) };
     case 'echo':
       return { lines: [args.join(' ')] };
     case 'history':

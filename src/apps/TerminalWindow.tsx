@@ -3,7 +3,7 @@ import { content } from '../content/content';
 import {
   completeInput, executeCommand, pushHistory, type TerminalSeams,
 } from './terminalShell';
-import { terminalWelcomeLines, useStableNoop, useTerminalContext } from './terminalContext';
+import { terminalSessionLines, useStableNoop, useTerminalContext } from './terminalContext';
 import { dockIconSelector, measureElementCenter } from '../os/motion';
 
 const FALLBACK_SEAMS: TerminalSeams = {
@@ -13,6 +13,34 @@ const FALLBACK_SEAMS: TerminalSeams = {
   openApp: () => {},
   closeApp: () => {},
 };
+
+type OutputSegment =
+  | { kind: 'banner'; lines: string[] }
+  | { kind: 'line'; text: string };
+
+/**
+ * Group contiguous runs equal to the copy ASCII banner (fresh-session print
+ * and every `neofetch` reprint) so they render as one scalable <pre>; all
+ * other lines render as before. Matching is by content-copy equality, so
+ * the grouping needs no extra state in the line list.
+ */
+function segmentOutput(lines: string[], asciiArt: string[]): OutputSegment[] {
+  const segments: OutputSegment[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const isBannerStart =
+      asciiArt.length > 0 &&
+      lines.slice(i, i + asciiArt.length).every((l, j) => l === asciiArt[j]);
+    if (isBannerStart) {
+      segments.push({ kind: 'banner', lines: lines.slice(i, i + asciiArt.length) });
+      i += asciiArt.length;
+    } else {
+      segments.push({ kind: 'line', text: lines[i] ?? '' });
+      i += 1;
+    }
+  }
+  return segments;
+}
 
 /**
  * Simulated terminal window. Input is a real <input> after the prompt for
@@ -25,13 +53,20 @@ export function TerminalWindow() {
   const ctx = useTerminalContext();
   const noopCloseSelf = useStableNoop();
 
-  const [localLines, setLocalLines] = useState<string[]>(terminalWelcomeLines);
+  const fallbackStartedAt = useRef(Date.now()).current;
+  const [localLines, setLocalLines] = useState<string[]>(() =>
+    terminalSessionLines(fallbackStartedAt),
+  );
   const [localHistory, setLocalHistory] = useState<string[]>([]);
   const lines = ctx?.lines ?? localLines;
   const setLines = ctx?.setLines ?? setLocalLines;
   const history = ctx?.history ?? localHistory;
   const setHistory = ctx?.setHistory ?? setLocalHistory;
-  const seams = ctx?.seams ?? FALLBACK_SEAMS;
+  const seams = ctx?.seams ?? {
+    ...FALLBACK_SEAMS,
+    sessionStartedAt: fallbackStartedAt,
+    now: () => Date.now(),
+  };
   const closeSelf = ctx?.closeSelf ?? noopCloseSelf;
 
   const [input, setInput] = useState('');
@@ -110,11 +145,25 @@ export function TerminalWindow() {
       className="flex h-full min-h-0 flex-col bg-neutral-950 font-mono text-[13px] leading-relaxed text-neutral-200"
       onPointerDown={() => inputRef.current?.focus()}
     >
-      <div ref={scrollRef} data-testid="terminal-scroll" className="min-h-0 flex-1 overflow-y-auto p-3">
+      {/* container-type makes the banner's cqw sizing track this terminal's
+          width (desktop window or mobile sheet), not the viewport. */}
+      <div ref={scrollRef} data-testid="terminal-scroll" className="min-h-0 flex-1 overflow-y-auto p-3 [container-type:inline-size]">
         <div data-testid="terminal-output" role="log" aria-live="polite" aria-atomic="false" aria-label={copy.outputLabel}>
-          {lines.map((line, i) => (
-            <div key={i} className="whitespace-pre-wrap break-words">{line || ' '}</div>
-          ))}
+          {segmentOutput(lines, copy.asciiArt).map((segment, i) =>
+            segment.kind === 'banner' ? (
+              <pre
+                key={i}
+                data-testid="terminal-banner"
+                aria-hidden="true"
+                className="max-w-full overflow-x-auto whitespace-pre font-mono leading-tight text-green-300"
+                style={{ fontSize: 'clamp(5px, 2.4cqw, 13px)' }}
+              >
+                {segment.lines.join('\n')}
+              </pre>
+            ) : (
+              <div key={i} className="whitespace-pre-wrap break-words">{segment.text || ' '}</div>
+            ),
+          )}
         </div>
       </div>
       {/* Prompt+input row is pinned below the scrolling output (not inside

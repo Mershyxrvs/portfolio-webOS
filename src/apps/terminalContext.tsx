@@ -2,12 +2,10 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react';
-import { content } from '../content/content';
-import { fillTemplate } from '../os/copyTemplate';
 import type { Theme } from '../os/theme';
 import type { Point } from '../os/motion';
 import type { AppId } from './registry';
-import type { ShellAppRef, TerminalSeams } from './terminalShell';
+import { sessionStartLines, type ShellAppRef, type TerminalSeams } from './terminalShell';
 
 export type TerminalSessionStatus = 'open' | 'minimized' | 'closed';
 
@@ -18,13 +16,19 @@ export interface TerminalContextValue {
   setLines: (update: string[] | ((prev: string[]) => string[])) => void;
   history: string[];
   setHistory: (update: string[] | ((prev: string[]) => string[])) => void;
+  /** When the current session started (epoch ms); uptime derives from it. */
+  sessionStartedAt: number;
 }
 
 const TerminalContext = createContext<TerminalContextValue | null>(null);
 
-/** Welcome line for a fresh session — copy from the content module. */
-export function terminalWelcomeLines(): string[] {
-  return [fillTemplate(content.copy.terminal.welcomeLine, { name: content.identity.name })];
+/**
+ * Lines printed at fresh-session start (v4-05): ASCII banner + neofetch
+ * identity block from content copy, with uptime read at `startedAt` (so a
+ * fresh print always reads `0s`). Replaces the old single welcome line.
+ */
+export function terminalSessionLines(startedAt: number): string[] {
+  return sessionStartLines({ sessionStartedAt: startedAt, now: () => startedAt });
 }
 
 interface ProviderProps {
@@ -47,7 +51,8 @@ interface ProviderProps {
 export function TerminalProvider({
   theme, setTheme, openApp, closeApp, closeSelf, apps, sessionStatus, children,
 }: ProviderProps) {
-  const [lines, setLines] = useState<string[]>(terminalWelcomeLines);
+  const [sessionStartedAt, setSessionStartedAt] = useState<number>(() => Date.now());
+  const [lines, setLines] = useState<string[]>(() => terminalSessionLines(sessionStartedAt));
   const [history, setHistory] = useState<string[]>([]);
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -55,7 +60,11 @@ export function TerminalProvider({
 
   useEffect(() => {
     if (sessionStatus === 'closed' && prevStatus.current !== 'closed') {
-      setLines(terminalWelcomeLines());
+      // Fresh session: new clock + banner reprinted (uptime back to 0s).
+      // Minimize never reaches here, so restore never reprints.
+      const startedAt = Date.now();
+      setSessionStartedAt(startedAt);
+      setLines(terminalSessionLines(startedAt));
       setHistory([]);
     }
     prevStatus.current = sessionStatus;
@@ -68,13 +77,15 @@ export function TerminalProvider({
       setTheme,
       openApp,
       closeApp,
+      sessionStartedAt,
+      now: () => Date.now(),
     }),
-    [apps, setTheme, openApp, closeApp],
+    [apps, setTheme, openApp, closeApp, sessionStartedAt],
   );
 
   const value = useMemo<TerminalContextValue>(
-    () => ({ seams, closeSelf, lines, setLines, history, setHistory }),
-    [seams, closeSelf, lines, history],
+    () => ({ seams, closeSelf, lines, setLines, history, setHistory, sessionStartedAt }),
+    [seams, closeSelf, lines, history, sessionStartedAt],
   );
 
   return <TerminalContext.Provider value={value}>{children}</TerminalContext.Provider>;
