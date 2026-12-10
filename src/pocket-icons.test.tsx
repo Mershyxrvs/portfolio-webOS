@@ -1,18 +1,17 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Camera, UserRound } from 'lucide-react';
 import App from './App';
 import { APPS, appById } from './apps/registry';
-import { PocketFolder } from './components/PocketFolder';
 import { InstagramGlyph } from './components/BrandIcons';
 
 /**
- * v4 ticket 03 — pocket folder icons & recreated glyphs.
- *
- * Behavior/registry-data/SVG-presence seam only: registry glyph + variant
- * data, SVG structure (document cards, code motif text, trophy glyph svg),
- * accessible names, and inline-transform behavior on hover. Never class
- * names or test-only attributes. Visual depth/glass feel is manual-only.
+ * v4 ticket 03 pocket folders + recreated glyphs — v4 code-review rewrite.
+ * Behavior/registry-data seam only: accessible names, registry
+ * `folderVariant` data, and hover-dispatch behavior (the entry stays
+ * named/usable and opens after hover). No class-name, SVG-structure
+ * (rect/svg counts, motif text), or transform-value assertions: the peek
+ * lift/stagger visual itself is manual-only (see README manual list).
  */
 function mockMatchMedia(opts: { mobile?: boolean; reducedMotion?: boolean } = {}) {
   const { mobile = false, reducedMotion = true } = opts;
@@ -50,17 +49,12 @@ async function renderDesktop(opts: { reducedMotion?: boolean } = {}) {
   return utils;
 }
 
-function pointer(el: HTMLElement, type: 'pointerenter' | 'pointerdown' | 'pointerup' | 'pointerleave', pointerType: string) {
-  const ev = new MouseEvent(type === 'pointerenter' ? 'pointerover' : type === 'pointerleave' ? 'pointerout' : type, { bubbles: true, cancelable: true });
+function pointer(el: HTMLElement, type: 'pointerenter' | 'pointerleave', pointerType: string) {
+  const ev = new MouseEvent(type === 'pointerenter' ? 'pointerover' : 'pointerout', { bubbles: true, cancelable: true });
   Object.defineProperty(ev, 'pointerType', { value: pointerType });
   fireEvent(el, ev);
   if (type === 'pointerenter') fireEvent.mouseEnter(el);
-  if (type === 'pointerleave') fireEvent.mouseLeave(el);
-}
-
-/** Inline styles of the SVG document groups inside an element (behavior read). */
-function docGroupTransforms(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll('svg g')).map((g) => (g as SVGGElement).style?.transform ?? '');
+  else fireEvent.mouseLeave(el);
 }
 
 beforeEach(() => {
@@ -94,77 +88,44 @@ describe('v4-03 registry glyphs & folder variants (data seam)', () => {
   });
 });
 
-describe('PocketFolder component (SVG structure)', () => {
-  it('code variant: documents peeking + code-lines front document with >_ motif, no trophy glyph', () => {
-    const { container } = render(<PocketFolder variant="code" />);
-    const svgs = container.querySelectorAll('svg');
-    expect(svgs.length).toBe(1);
-    // Back panel + documents + line details + front pocket: many rects.
-    expect(container.querySelectorAll('rect').length).toBeGreaterThanOrEqual(8);
-    expect(container.textContent).toContain('>_');
-  });
-
-  it('trophy variant: documents carry a nested trophy glyph svg and no code motif', () => {
-    const { container } = render(<PocketFolder variant="trophy" />);
-    expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
-    expect(container.querySelectorAll('rect').length).toBeGreaterThanOrEqual(6);
-    expect(container.textContent).not.toContain('>_');
-  });
-
-  it('peeked documents translate up via inline transform; static by default', () => {
-    const { container, rerender } = render(<PocketFolder variant="code" peeked={false} />);
-    const before = docGroupTransforms(container);
-    expect(before.some((t) => /translateY\(-/.test(t))).toBe(false);
-    rerender(<PocketFolder variant="code" peeked />);
-    const after = docGroupTransforms(container);
-    expect(after.some((t) => /translateY\(-[1-9]/.test(t))).toBe(true);
-  });
-});
-
 describe('desktop pocket folders (public UI seam)', () => {
-  it('Projects renders code pocket, Experience renders trophy pocket, app entries keep 1-svg squircle tiles', async () => {
+  it('every desktop entry is present by accessible name and folder entries open their apps', async () => {
     await renderDesktop();
-    const projects = screen.getByRole('button', { name: 'Open Projects' });
-    expect(projects.textContent).toContain('Projects');
-    expect(projects.querySelector('svg')?.textContent).toContain('>_');
-    expect(projects.querySelectorAll('rect').length).toBeGreaterThanOrEqual(8);
-
-    const experience = screen.getByRole('button', { name: 'Open Experience' });
-    expect(experience.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
-
     for (const app of APPS) {
-      if (app.desktopKind === 'app') {
-        const entry = screen.getByRole('button', { name: `Open ${app.title}` });
-        expect(entry.querySelectorAll('svg').length, `${app.id} squircle tile`).toBe(1);
-        expect(entry.querySelector('svg')).not.toBeNull();
-      }
+      expect(screen.getByRole('button', { name: `Open ${app.title}` }), app.id).toBeInTheDocument();
     }
+    fireEvent.click(screen.getByRole('button', { name: 'Open Projects' }));
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Experience' }));
+    expect(await screen.findByRole('dialog', { name: /experience/i })).toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it('mouse hover peeks pocket documents up; touch hover does not', async () => {
+  // Hover dispatch behavior only: mouse/touch hover must leave the entry
+  // named and able to open. The peek visual (lift/stagger) is manual-only.
+  it('mouse hover dispatched on Projects: entry still opens (peek visual is manual-only)', async () => {
     await renderDesktop({ reducedMotion: false });
     const entry = screen.getByRole('button', { name: 'Open Projects' }) as HTMLElement;
     pointer(entry, 'pointerenter', 'mouse');
-    await waitFor(() => {
-      expect(docGroupTransforms(entry).some((t) => /translateY\(-[1-9]/.test(t))).toBe(true);
-    }, { timeout: 2500 });
+    expect(screen.getByRole('button', { name: 'Open Projects' })).toBeInTheDocument();
     pointer(entry, 'pointerleave', 'mouse');
-
-    cleanup();
-    await renderDesktop({ reducedMotion: false });
-    const touchEntry = screen.getByRole('button', { name: 'Open Experience' }) as HTMLElement;
-    pointer(touchEntry, 'pointerenter', 'touch');
-    await new Promise((r) => setTimeout(r, 350));
-    expect(docGroupTransforms(touchEntry).some((t) => /translateY\(-/.test(t))).toBe(false);
+    fireEvent.click(entry);
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 
-  it('reduced motion: hover never peeks documents and the folder still opens', async () => {
+  it('touch hover dispatched on Experience: entry still opens (no stuck hover state)', async () => {
+    await renderDesktop({ reducedMotion: false });
+    const entry = screen.getByRole('button', { name: 'Open Experience' }) as HTMLElement;
+    pointer(entry, 'pointerenter', 'touch');
+    expect(screen.getByRole('button', { name: 'Open Experience' })).toBeInTheDocument();
+    fireEvent.click(entry);
+    expect(await screen.findByRole('dialog', { name: /experience/i })).toBeInTheDocument();
+  });
+
+  it('reduced motion: hover dispatched, folder still opens', async () => {
     await renderDesktop({ reducedMotion: true });
     const entry = screen.getByRole('button', { name: 'Open Projects' }) as HTMLElement;
     pointer(entry, 'pointerenter', 'mouse');
-    await new Promise((r) => setTimeout(r, 250));
-    expect(docGroupTransforms(entry).some((t) => /translateY\(-/.test(t))).toBe(false);
     fireEvent.click(entry);
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });

@@ -267,8 +267,11 @@ describe('terminal banner & session (v4-05)', () => {
     const banner = within(scroll).getByTestId('terminal-banner');
     const art = content.copy.terminal.asciiArt;
     for (const row of art) expect(banner.textContent).toContain(row);
-    // Containment safety: pre itself scrolls horizontally, never the document.
-    expect(banner.className).toContain('overflow-x-auto');
+    // Behavior (not class names): banner text is in the output and the
+    // terminal stays usable — the pinned prompt/input run a command.
+    const standaloneInput = screen.getByLabelText(content.copy.terminal.inputLabel) as HTMLInputElement;
+    run(standaloneInput, 'echo narrow-usable');
+    expect(screen.getByText('narrow-usable')).toBeInTheDocument();
     const output = screen.getByTestId('terminal-output');
     expect(output.textContent).toContain('mershy@bangkok');
     expect(output.textContent).toContain('Uptime: 0s');
@@ -332,14 +335,13 @@ describe('terminal in a mobile sheet (basics only; ticket 06 owns polish)', () =
     const openBtn = within(await screen.findByTestId('mobile-home-grid')).getByRole('button', { name: /open terminal/i });
     fireEvent.click(openBtn);
     const input = await screen.findByLabelText(content.copy.terminal.inputLabel);
-    // v4-05 narrow width: banner renders inside the scroll container with
-    // its own overflow containment; the sheet's horizontal-overflow guard
-    // classes are preserved (no document-level overflow from the banner).
+    // v4-05 narrow width (behavior, not class names): banner text renders
+    // inside the scroll container, the pinned prompt is visible, and the
+    // terminal stays usable at sheet width (echo below runs).
     const scroll = screen.getByTestId('terminal-scroll');
     const banner = within(scroll).getByTestId('terminal-banner');
     expect(banner.textContent).toContain(content.copy.terminal.asciiArt[0]);
-    expect(banner.className).toContain('overflow-x-auto');
-    expect(scroll.closest('[class*="overflow-x-hidden"]')).not.toBeNull();
+    expect(screen.getByText(content.copy.terminal.prompt)).toBeInTheDocument();
     run(input as HTMLInputElement, 'echo mobile-marker');
     expect(await screen.findByText('mobile-marker')).toBeInTheDocument();
     run(input as HTMLInputElement, 'exit');

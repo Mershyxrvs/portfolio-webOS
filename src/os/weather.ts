@@ -6,8 +6,18 @@
  * so the next island open retries. Failures resolve to null, never reject.
  */
 
-export const BANGKOK_WEATHER_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=13.7563&longitude=100.5018&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FBangkok';
+import { content } from '../content/content';
+
+/** Build the Open-Meteo URL from the content-owned weather config (v4 code-review). */
+export function buildWeatherUrl(config: typeof content.weather = content.weather): string {
+  return (
+    `${config.endpointBase}?latitude=${config.latitude}&longitude=${config.longitude}` +
+    `&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min` +
+    `&timezone=${encodeURIComponent(config.timezone)}`
+  );
+}
+
+export const BANGKOK_WEATHER_URL = buildWeatherUrl();
 
 export const WEATHER_TIMEOUT_MS = 4000;
 
@@ -82,7 +92,7 @@ export function loadBangkokWeather(): Promise<BangkokWeather | null> {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? window.setTimeout(() => controller.abort(), WEATHER_TIMEOUT_MS) : null;
     try {
-      const res = await fetch(BANGKOK_WEATHER_URL, controller ? { signal: controller.signal } : undefined);
+      const res = await fetch(buildWeatherUrl(), controller ? { signal: controller.signal } : undefined);
       if (!res.ok) return null;
       const payload: unknown = await res.json();
       const mapped = mapOpenMeteoResponse(payload);

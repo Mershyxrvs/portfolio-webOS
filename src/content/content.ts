@@ -126,6 +126,8 @@ export interface ExperienceCopy {
   experienceHeading: string;
   educationHeading: string;
   skillsHeading: string;
+  /** Skills-group aria-label template; `{skillsHeading}`/`{heading}` filled at render. */
+  skillsGroupLabel: string;
   certificationsHeading: string;
   certificationsEmptyState: string;
   earnedLabel: string;
@@ -141,7 +143,14 @@ export interface ExperienceCopy {
  * `{placeholder}` tokens are substituted at render time.
  */
 export interface UiCopy {
-  aboutMe: { skillsHeading: string; toolsHeading: string; languagesHeading: string; avatarAlt: string };
+  aboutMe: {
+    skillsHeading: string;
+    /** Skills-group aria-label template; `{skillsHeading}`/`{heading}` filled at render. */
+    skillsGroupLabel: string;
+    toolsHeading: string;
+    languagesHeading: string;
+    avatarAlt: string;
+  };
   projects: {
     emptyState: string;
     githubLink: string;
@@ -242,6 +251,8 @@ export interface UiCopy {
     neofetchLines: string[];
   };
   island: {
+    /** BCP-47 locale for island Intl date formatting (content-owned, not code). */
+    dateLocale: string;
     pillLabel: string;
     panelLabel: string;
     calendarHeading: string;
@@ -341,7 +352,17 @@ export interface UiCopy {
   };
 }
 
+/** Island weather endpoint config (v4 code-review: content-owned, builds URL in weather.ts). */
+export interface WeatherConfig {
+  endpointBase: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+}
+
 export interface PortfolioContent {
+  /** Island weather config: coordinates + endpoint base (no code constants). */
+  weather: WeatherConfig;
   /** Portfolio version shown in the About dialog (additive, ticket 06). */
   version: string;
   identity: Identity;
@@ -427,6 +448,7 @@ const experienceCopy: ExperienceCopy = {
   experienceHeading: resumeCopy.experienceHeading,
   educationHeading: resumeCopy.educationHeading,
   skillsHeading: resumeCopy.skillsHeading,
+  skillsGroupLabel: '{skillsHeading}: {heading}',
   certificationsHeading: 'Certifications',
   certificationsEmptyState: certificationsCopy.emptyState,
   earnedLabel: certificationsCopy.earnedLabel,
@@ -441,6 +463,12 @@ const experienceCopy: ExperienceCopy = {
  */
 export const content: PortfolioContent = {
   version: '1.0.0',
+  weather: {
+    endpointBase: 'https://api.open-meteo.com/v1/forecast',
+    latitude: 13.7563,
+    longitude: 100.5018,
+    timezone: 'Asia/Bangkok',
+  },
   identity: {
     name: 'Mershy',
     role: 'Junior DevOps / Cloud Engineer',
@@ -649,6 +677,7 @@ export const content: PortfolioContent = {
   copy: {
     aboutMe: {
       skillsHeading: 'Skills',
+      skillsGroupLabel: '{skillsHeading}: {heading}',
       toolsHeading: 'Tools',
       languagesHeading: 'Languages',
       avatarAlt: '{name} avatar',
@@ -785,6 +814,7 @@ export const content: PortfolioContent = {
       ],
     },
     island: {
+      dateLocale: 'en',
       pillLabel: '{clock} — Island',
       panelLabel: 'Island',
       calendarHeading: 'Calendar',
@@ -910,6 +940,39 @@ export function flattenSkillGroups(groups: SkillGroup[]): string[] {
     }
   }
   return out;
+}
+
+/**
+ * Latest feed posts (v4 code-review): content stores posts newest-first,
+ * so the latest N are the FIRST N stored entries, in stored order.
+ */
+export function getLatestFeedPosts(c: PortfolioContent, n: number): FeedPost[] {
+  return c.feedPosts.slice(0, Math.max(0, n));
+}
+
+/** One island activity row derivation (typed; panel renders, never derives). */
+export type IslandActivity =
+  | { kind: 'feed'; appId: 'feeds'; post: FeedPost }
+  | { kind: 'experience'; appId: 'experience'; entry: ResumeExperience }
+  | { kind: 'project'; appId: 'projects'; project: Project };
+
+/**
+ * Island activities in display order: latest 3 feed posts (newest-first),
+ * the first experience entry (when present), then ALL projects. The panel
+ * consumes this output only — no content deep-indexing in the component.
+ */
+export function getIslandActivities(c: PortfolioContent): IslandActivity[] {
+  const activities: IslandActivity[] = getLatestFeedPosts(c, 3).map((post) => ({
+    kind: 'feed' as const,
+    appId: 'feeds' as const,
+    post,
+  }));
+  const entry = c.experience.experience[0];
+  if (entry) activities.push({ kind: 'experience', appId: 'experience', entry });
+  for (const project of c.projects) {
+    activities.push({ kind: 'project', appId: 'projects', project });
+  }
+  return activities;
 }
 
 /** Every asset path referenced by the content, for contract checks. */

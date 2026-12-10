@@ -1,6 +1,7 @@
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
+import { SkillsGroups } from '../components/SkillsGroups';
 
 export function AboutMeWindow() {
   const { identity } = content;
@@ -33,18 +34,11 @@ export function AboutMeWindow() {
           </p>
         ))}
         <h4 className="mt-5 text-xs font-semibold uppercase tracking-wide opacity-70">{copy.skillsHeading}</h4>
-        {identity.skills.map((group) => (
-          <div key={group.heading} className="mt-3">
-            <h5 className="text-xs font-semibold opacity-80">{group.heading}</h5>
-            <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${copy.skillsHeading}: ${group.heading}`}>
-              {group.skills.map((s) => (
-                <li key={s} className="rounded-full bg-indigo-500/15 px-2.5 py-1 text-xs font-medium ring-1 ring-indigo-500/25">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <SkillsGroups
+          groups={identity.skills}
+          skillsHeading={copy.skillsHeading}
+          groupLabelTemplate={copy.skillsGroupLabel}
+        />
         {identity.languages.length > 0 && (
           <>
             <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide opacity-70">{copy.languagesHeading}</h4>

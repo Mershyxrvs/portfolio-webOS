@@ -331,6 +331,65 @@ describe('reduced motion / mobile', () => {
   });
 });
 
+describe('re-lock focus landing (v4 code-review)', () => {
+  // Rule: first unlock after boot/power-on lands on About close (consume-once);
+  // a re-lock unlock returns focus to the pre-lock focused window's close
+  // button if still open, else About close if open, else the dock button of
+  // the first open app (registry order), else no landing.
+  it('lock from focused Terminal -> unlock focuses Terminal close, NOT About', async () => {
+    mockMatchMedia({ reducedMotion: true });
+    render(<App />);
+    unlockByClickLock();
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
+    expect(await screen.findByRole('dialog', { name: /terminal/i })).toBeInTheDocument();
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
+    expect(lockEl()).toBeInTheDocument();
+    unlockByClickLock();
+    const terminal = await screen.findByRole('dialog', { name: /terminal/i });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(terminal).getByRole('button', { name: /close terminal window/i })),
+    );
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: /close about me window/i }));
+  });
+
+  it('About closed before re-lock: unlock still returns to the pre-lock focused Terminal', async () => {
+    mockMatchMedia({ reducedMotion: true });
+    render(<App />);
+    unlockByClickLock();
+    const about = await screen.findByRole('dialog', { name: /about me/i });
+    fireEvent.click(within(about).getByRole('button', { name: /close about me window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
+    const terminal = await screen.findByRole('dialog', { name: /terminal/i });
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
+    unlockByClickLock();
+    expect(await screen.findByRole('dialog', { name: /terminal/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(terminal).getByRole('button', { name: /close terminal window/i })),
+    );
+  });
+
+  it('no window focused/open at re-lock (About closed, nothing open): unlock lands nowhere harmful', async () => {
+    mockMatchMedia({ reducedMotion: true });
+    render(<App />);
+    unlockByClickLock();
+    const about = await screen.findByRole('dialog', { name: /about me/i });
+    fireEvent.click(within(about).getByRole('button', { name: /close about me window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument());
+    openLogoMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
+    expect(lockEl()).toBeInTheDocument();
+    unlockByClickLock();
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
+    // Fallback chain exhausted (no focused open window, About closed, no open
+    // app for a dock button): focus is not stranded on a nonexistent close.
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe('desktop helper seam sanity', () => {
   it('skip-boot-then-unlock helper reaches a usable desktop', async () => {
     mockMatchMedia();

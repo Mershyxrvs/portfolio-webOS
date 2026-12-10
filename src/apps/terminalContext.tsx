@@ -5,7 +5,7 @@ import {
 import type { Theme } from '../os/theme';
 import type { Point } from '../os/motion';
 import type { AppId } from './registry';
-import { sessionStartLines, type ShellAppRef, type TerminalSeams } from './terminalShell';
+import { neofetchLinesFor, type ShellAppRef, type TerminalSeams } from './terminalShell';
 
 export type TerminalSessionStatus = 'open' | 'minimized' | 'closed';
 
@@ -21,15 +21,6 @@ export interface TerminalContextValue {
 }
 
 const TerminalContext = createContext<TerminalContextValue | null>(null);
-
-/**
- * Lines printed at fresh-session start (v4-05): ASCII banner + neofetch
- * identity block from content copy, with uptime read at `startedAt` (so a
- * fresh print always reads `0s`). Replaces the old single welcome line.
- */
-export function terminalSessionLines(startedAt: number): string[] {
-  return sessionStartLines({ sessionStartedAt: startedAt, now: () => startedAt });
-}
 
 interface ProviderProps {
   theme: Theme;
@@ -52,7 +43,11 @@ export function TerminalProvider({
   theme, setTheme, openApp, closeApp, closeSelf, apps, sessionStatus, children,
 }: ProviderProps) {
   const [sessionStartedAt, setSessionStartedAt] = useState<number>(() => Date.now());
-  const [lines, setLines] = useState<string[]>(() => terminalSessionLines(sessionStartedAt));
+  // Fresh session (v4-05): banner + neofetch block via the one direct
+  // function, uptime pinned at session start so it reads `0s`.
+  const [lines, setLines] = useState<string[]>(() =>
+    neofetchLinesFor({ sessionStartedAt, now: () => sessionStartedAt }),
+  );
   const [history, setHistory] = useState<string[]>([]);
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -64,7 +59,7 @@ export function TerminalProvider({
       // Minimize never reaches here, so restore never reprints.
       const startedAt = Date.now();
       setSessionStartedAt(startedAt);
-      setLines(terminalSessionLines(startedAt));
+      setLines(neofetchLinesFor({ sessionStartedAt: startedAt, now: () => startedAt }));
       setHistory([]);
     }
     prevStatus.current = sessionStatus;

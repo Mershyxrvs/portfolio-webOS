@@ -1,6 +1,7 @@
 import { Clock, Trophy } from 'lucide-react';
 import { content, type ExperienceContent, type SkillGroup } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
+import { SkillsGroups } from '../components/SkillsGroups';
 
 /** Content stores ISO YYYY-MM-DD; display as e.g. "March 2024". Non-ISO values pass through. */
 export function formatCertificationDate(date: string): string {
@@ -178,23 +179,11 @@ export function ExperienceWindow({ experience = content.experience, skills = con
         {skills.some((g) => g.skills.length > 0) && (
           <section aria-label={copy.skillsHeading} className="mt-6">
             <h4 className="text-sm font-semibold uppercase tracking-wide opacity-70">{copy.skillsHeading}</h4>
-            {skills
-              .filter((g) => g.skills.length > 0)
-              .map((group) => (
-                <div key={group.heading} className="mt-3">
-                  <h5 className="text-xs font-semibold opacity-80">{group.heading}</h5>
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${copy.skillsHeading}: ${group.heading}`}>
-                    {group.skills.map((s) => (
-                      <li
-                        key={s}
-                        className="rounded-full bg-indigo-500/15 px-2.5 py-1 text-xs font-medium ring-1 ring-indigo-500/25"
-                      >
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+            <SkillsGroups
+              groups={skills}
+              skillsHeading={copy.skillsHeading}
+              groupLabelTemplate={copy.skillsGroupLabel}
+            />
           </section>
         )}
       </div>

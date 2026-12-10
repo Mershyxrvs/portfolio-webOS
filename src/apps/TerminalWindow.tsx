@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { content } from '../content/content';
 import {
-  completeInput, executeCommand, pushHistory, type TerminalSeams,
+  completeInput, executeCommand, neofetchLinesFor, pushHistory, type TerminalSeams,
 } from './terminalShell';
-import { terminalSessionLines, useStableNoop, useTerminalContext } from './terminalContext';
+import { useStableNoop, useTerminalContext } from './terminalContext';
 import { dockIconSelector, measureElementCenter } from '../os/motion';
 
 const FALLBACK_SEAMS: TerminalSeams = {
@@ -55,7 +55,7 @@ export function TerminalWindow() {
 
   const fallbackStartedAt = useRef(Date.now()).current;
   const [localLines, setLocalLines] = useState<string[]>(() =>
-    terminalSessionLines(fallbackStartedAt),
+    neofetchLinesFor({ sessionStartedAt: fallbackStartedAt, now: () => fallbackStartedAt }),
   );
   const [localHistory, setLocalHistory] = useState<string[]>([]);
   const lines = ctx?.lines ?? localLines;
