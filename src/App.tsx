@@ -302,6 +302,7 @@ export default function App() {
               onOpenApp={openMobileApp}
               onCloseSheet={closeMobileSheet}
               renderAppContent={renderAppContent}
+              islandEnabled={powerPhase === 'desktop'}
             />
           ) : (
             <MenuBar
@@ -312,6 +313,8 @@ export default function App() {
               onShutdown={handleShutdown}
               onActivities={toggleOverview}
               activitiesOpen={overviewOpen}
+              onOpenApp={terminalOpenApp}
+              islandEnabled={powerPhase === 'desktop'}
             />
           )}
         </motion.div>

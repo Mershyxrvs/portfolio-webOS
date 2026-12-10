@@ -215,6 +215,39 @@ export interface UiCopy {
     themeUsageLine: string;
     neofetchLines: string[];
   };
+  island: {
+    pillLabel: string;
+    panelLabel: string;
+    calendarHeading: string;
+    expandCalendarLabel: string;
+    collapseCalendarLabel: string;
+    previousMonthLabel: string;
+    nextMonthLabel: string;
+    weatherHeading: string;
+    weatherLoading: string;
+    weatherPlaceholderTemp: string;
+    weatherPlaceholderCondition: string;
+    weatherPlaceholderHigh: string;
+    weatherPlaceholderLow: string;
+    weatherHigh: string;
+    weatherLow: string;
+    weatherCodes: {
+      clear: string;
+      partlyCloudy: string;
+      overcast: string;
+      fog: string;
+      drizzle: string;
+      rain: string;
+      rainShowers: string;
+      snow: string;
+      thunderstorm: string;
+      unknown: string;
+    };
+    activitiesHeading: string;
+    activityFeedLabel: string;
+    activityProjectLabel: string;
+    activityExperienceLabel: string;
+  };
   confirmPopover: {
     /** Confirm-visit title template; `{label}` = social/project label. */
     titleVisit: string;
@@ -692,6 +725,39 @@ export const content: PortfolioContent = {
         'Skills: {skills}',
         'Email: {email}',
       ],
+    },
+    island: {
+      pillLabel: '{clock} — Island',
+      panelLabel: 'Island',
+      calendarHeading: 'Calendar',
+      expandCalendarLabel: 'Show month view',
+      collapseCalendarLabel: 'Show week view',
+      previousMonthLabel: 'Previous month',
+      nextMonthLabel: 'Next month',
+      weatherHeading: 'Bangkok weather',
+      weatherLoading: 'Loading Bangkok weather…',
+      weatherPlaceholderTemp: '32°',
+      weatherPlaceholderCondition: 'Partly cloudy',
+      weatherPlaceholderHigh: '34°',
+      weatherPlaceholderLow: '26°',
+      weatherHigh: 'H {temp}',
+      weatherLow: 'L {temp}',
+      weatherCodes: {
+        clear: 'Clear sky',
+        partlyCloudy: 'Partly cloudy',
+        overcast: 'Overcast',
+        fog: 'Foggy',
+        drizzle: 'Drizzle',
+        rain: 'Rainy',
+        rainShowers: 'Rain showers',
+        snow: 'Snowy',
+        thunderstorm: 'Thunderstorms',
+        unknown: 'Unknown conditions',
+      },
+      activitiesHeading: 'Activities',
+      activityFeedLabel: 'Feed post: {title}',
+      activityProjectLabel: 'Project: {title}',
+      activityExperienceLabel: 'Experience: {title}',
     },
     confirmPopover: {
       titleVisit: 'Visit {label}?',
