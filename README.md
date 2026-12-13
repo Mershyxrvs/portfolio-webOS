@@ -7,7 +7,7 @@
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Framer Motion](https://img.shields.io/badge/Framer%20Motion-12-0055FF?logo=framer&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-408%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-414%20passing-brightgreen)
 
 A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar; the menu bar also shows the focused app's name beside the logo (identity name when no window is focused/open). The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
 
@@ -112,9 +112,20 @@ npm run preview  # serve the production build locally to smoke-check it
 
 Requires Node.js (a current LTS) and npm. No environment variables are needed.
 
-## Deploy (static hosting)
+## Deploy
 
-### Vercel (primary)
+### Docker + VPS (primary)
+
+Multi-stage build (Node builder → slim Nginx runtime, ~75MB image), served on a small VPS behind Nginx with Let's Encrypt TLS. Terraform manages DNS only (Cloudflare); the server itself is bootstrapped with cloud-init.
+
+```sh
+docker build -t pf-web:test .                 # local smoke test
+docker run --rm -p 8080:8080 pf-web:test      # http://localhost:8080/healthz -> ok
+```
+
+Production flow: push to `main` → GitHub Actions runs tests/build, audits production dependencies, validates Terraform, scans and pushes `ghcr.io/mershyxrvs/pf-web:sha-<commit>` to GHCR, then SSH-deploys to the VPS (pull → health check → auto-rollback on failure). Full ordered runbook (Contabo VPS, cloud-init, DNS apply, first boot, TLS): [infra/README.md](infra/README.md).
+
+### Vercel (alternative)
 
 1. Push this repository to GitHub (or GitLab/Bitbucket).
 2. In [Vercel](https://vercel.com), **Add New → Project**, import the repo.
@@ -126,6 +137,10 @@ CLI alternative: run `npm run build`, then `npx vercel --prod` from the repo roo
 ### Any other static host
 
 Build with `npm run build` and serve the `dist/` folder as static files (e.g. Netlify: build command `npm run build`, publish directory `dist`). This works unchanged on any host that serves the build at a domain root. Note: asset URLs are root-absolute (`/assets/…`), so hosting under a sub-path (such as a GitHub Pages project path) would need a Vite `base` adjustment first — root-domain static hosting needs nothing.
+
+### Production hardening (pre-launch review fixes)
+
+Render-time URL allowlist (`safeHref`: http/https/mailto + root-relative only) at every outbound link, a Content-Security-Policy in the Nginx config (allowlisting only Open-Meteo and Formspree), a root `ErrorBoundary`, escaped data-id selectors, shared focus traps on all modal dialogs, and a 10s abort timeout on the contact-form submit. Regression tests: `src/hardening.test.tsx`.
 
 ## Swapping in real content
 
@@ -194,7 +209,7 @@ Identity content (Mershy: name, role, Bangkok, email, bio, grouped skills, langu
 - [ ] Favicon (optional) and custom wallpaper image (optional, later)
 - [ ] Weather location, if you ever leave Bangkok — edit the coordinates/endpoint in the `weather` config in `src/content/content.ts`
 - [ ] Free Formspree signup + endpoint in the content module (optional, enables direct form delivery)
-- [ ] Optional: custom domain attached in Vercel project settings (Settings → Domains)
+- [ ] Optional: custom domain on your host of choice (VPS flow: point DNS at the server and enable TLS per [infra/README.md](infra/README.md))
 
 The site can launch before any of this — placeholders are flagged above — and each item can be swapped in independently.
 
@@ -209,6 +224,7 @@ Multi-workspace management · window tiling/snapping · trackpad/gesture navigat
 - [v3 spec delta](.scratch/os-portfolio-v3/spec.md) — cursor dock physics, social confirmation popovers, close fade + light default, glass icon types, the merged Experience folder, the Feeds stream, project detail documents, and the bounded judgement cleanup.
 - [v4 spec delta](.scratch/os-portfolio-v4/spec.md) — real Mershy identity migration, lock screen power phase, island dropdown (calendar/Bangkok weather/activities), pocket folder icons + recreated glyphs, and the terminal ASCII/neofetch identity.
 - [Implementation plan](docs/plan.md) — phased build sequence, test seams, gates, risks.
+- [Deployment runbook](infra/README.md) — VPS (Contabo) + Docker/Nginx/TLS, Terraform DNS, GHCR CI/CD, rollback.
 
 ## Stack
 
@@ -223,6 +239,11 @@ src/
   components/  desktop shell pieces (dock, menu bar, island, lock screen, pocket folders…)
   os/          window manager, power phases (boot/lock/shutdown), theme, motion, calendar, weather
 public/assets/ images served as-is (avatar, wallpaper, résumé PDF, project/feed covers)
+Dockerfile     multi-stage build: Node builder -> slim Nginx runtime image
+docker-compose.yml (+ .tls.yml)  VPS stack: web (Nginx) + certbot profile
+nginx/         server blocks (HTTP / redirect / TLS) + security headers
+infra/         deployment runbook, cloud-init bootstrap, deploy script, Terraform (DNS)
+.github/workflows/  CI: test/build/audit -> GHCR image -> Trivy scan -> VPS deploy
 .scratch/      issue tracker: per-round specs + tickets (v1–v4)
 docs/          original spec + implementation plan
 ```

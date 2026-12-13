@@ -123,6 +123,9 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
     measuredRef.current = true;
   }
 
+  // Clear the launch-bounce timer on unmount (no setState after unmount).
+  useEffect(() => () => window.clearTimeout(bounceTimer.current), []);
+
   // Re-measure on resize (layout changed), feeding motion values only.
   useEffect(() => {
     if (effectsDisabled) return;

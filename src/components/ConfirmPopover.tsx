@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { useMotionDisabled } from '../os/motion';
+import { useFocusTrap } from '../os/useFocusTrap';
+import { safeHref } from '../content/content';
 
 /**
  * Shared anchored confirmation popover (v3 ticket 01). Two variants:
@@ -99,26 +101,13 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
     if (position) primaryRef.current?.focus();
   }, [position]);
 
+  // Tab cycles within the popover via the shared trap (v3-08 gate).
+  useFocusTrap(popoverRef, true);
+
   // Esc + outside dismissal (both return focus to the trigger).
-  // Tab cycles within the popover (v3-08 gate): without containment, Tab
-  // from the last control escapes behind the still-open dialog.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') { dismiss(true); return; }
-      if (e.key === 'Tab') {
-        const root = popoverRef.current;
-        if (!root) return;
-        const focusables = Array.from(
-          root.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
-        );
-        if (focusables.length === 0) return;
-        e.preventDefault();
-        const index = focusables.indexOf(document.activeElement as HTMLElement);
-        const next = e.shiftKey
-          ? focusables[index <= 0 ? focusables.length - 1 : index - 1]
-          : focusables[index < 0 || index === focusables.length - 1 ? 0 : index + 1];
-        next?.focus();
-      }
     }
     function onPointerDown(e: Event) {
       const target = e.target as Node | null;
@@ -174,15 +163,25 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
           >
             {props.cancelLabel}
           </button>
-          <a
-            href={props.visitUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => dismiss(false)}
-            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
-          >
-            {props.visitLabel}
-          </a>
+          {safeHref(props.visitUrl) ? (
+            <a
+              href={safeHref(props.visitUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => dismiss(false)}
+              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
+            >
+              {props.visitLabel}
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white opacity-50"
+            >
+              {props.visitLabel}
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-3 flex justify-end">

@@ -1,0 +1,12 @@
+# TLS override — use together with docker-compose.yml once certbot has
+# issued certs into the `site-certs` volume:
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d web
+#   docker compose --profile tls up -d certbot   (renewal loop)
+services:
+  web:
+    ports:
+      - "${HTTPS_PORT:-443}:8443"
+    volumes:
+      - ./nginx/server-http-redirect.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/server-tls.conf:/etc/nginx/conf.d/tls.conf:ro
+      - site-certs:/etc/ssl/pf-web:ro

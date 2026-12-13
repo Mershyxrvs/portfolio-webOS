@@ -927,6 +927,22 @@ export function isWellFormedUrl(value: string): boolean {
   }
 }
 
+/**
+ * Render-time href guard (P1 hardening): returns the trimmed URL only when
+ * it is an absolute http/https/mailto URL or a root-relative path (never
+ * protocol-relative `//…`, never `javascript:`/`data:`). Undefined means
+ * "do not render this as a link" — callers fall back to a button/disabled
+ * state. Content stays the source of truth; this is defence in depth if a
+ * future CMS/hostile edit supplies a dangerous scheme.
+ */
+export function safeHref(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  return isWellFormedUrl(trimmed) ? trimmed : undefined;
+}
+
 /** Flattened, de-duplicated skill names across all groups (terminal/count consumers). */
 export function flattenSkillGroups(groups: SkillGroup[]): string[] {
   const seen = new Set<string>();

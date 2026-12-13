@@ -46,6 +46,28 @@ export function createScrollTargetSeam(): ScrollTargetSeam {
   };
 }
 
+/**
+ * Find a descendant by a data attribute without selector injection (P1):
+ * ids come from content, so an id containing `"`/`]` must be escaped via
+ * CSS.escape (with a conservative fallback for engines lacking it) instead
+ * of being interpolated raw into a selector — raw interpolation threw a
+ * DOMException and, pre-ErrorBoundary, white-screened the app.
+ */
+export function queryByDataId(
+  root: Element | null | undefined,
+  attr: string,
+  id: string,
+): HTMLElement | null {
+  if (!root) return null;
+  const css = (globalThis as { CSS?: { escape?: (value: string) => string } }).CSS;
+  const escaped = css?.escape ? css.escape(id) : id.replace(/[^a-zA-Z0-9_-]/g, (ch) => `\\${ch}`);
+  try {
+    return root.querySelector<HTMLElement>(`[${attr}="${escaped}"]`);
+  } catch {
+    return null;
+  }
+}
+
 /** Scroll an element into view (jsdom/older engines: best-effort). */
 export function scrollElementIntoViewCenter(el: Element | null | undefined): boolean {
   if (!el) return false;

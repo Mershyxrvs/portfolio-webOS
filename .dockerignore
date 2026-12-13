@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+.scratch
+infra/terraform
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+certs

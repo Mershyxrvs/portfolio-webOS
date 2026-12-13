@@ -1,0 +1,71 @@
+# Production compose for the VPS (Contabo). CI pulls the prebuilt GHCR image
+# (IMAGE_TAG=sha-xxxx); locally `docker compose build` builds it instead.
+# TLS:  docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+services:
+  web:
+    image: ghcr.io/mershyxrvs/pf-web:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pf-web
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+    volumes:
+      - acme-webroot:/var/www/certbot:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Let's Encrypt issuance/renewal. Enable with: docker compose --profile tls up -d certbot
+  # Certs land in `le-certs`; the renewal loop copies them to the fixed paths
+  # in `site-certs` that nginx/server-tls.conf expects.
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["tls"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in /opt/pf-web/.env, e.g. example.com}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?set CERTBOT_EMAIL in /opt/pf-web/.env}
+    volumes:
+      - le-certs:/etc/letsencrypt
+      - acme-webroot:/var/www/certbot
+      - site-certs:/site-certs
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        sync_certs() {
+          mkdir -p /site-certs
+          cp /etc/letsencrypt/live/pf-web/fullchain.pem /site-certs/fullchain.pem
+          cp /etc/letsencrypt/live/pf-web/privkey.pem /site-certs/privkey.pem
+        }
+        if [ ! -f /etc/letsencrypt/live/pf-web/fullchain.pem ]; then
+          certbot certonly --webroot -w /var/www/certbot -d "$$DOMAIN" \
+            --cert-name pf-web --email "$$CERTBOT_EMAIL" --agree-tos --non-interactive
+        fi
+        sync_certs
+        while true; do
+          sleep 12h
+          certbot renew --quiet && sync_certs || true
+        done
+
+volumes:
+  acme-webroot:
+  le-certs:
+  site-certs:

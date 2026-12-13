@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
+import { useFocusTrap } from '../os/useFocusTrap';
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
 
   useEffect(() => {
     // Focus the OK button on open; restore focus to whoever opened the
@@ -31,6 +34,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={content.copy.shell.aboutDialogHeading}

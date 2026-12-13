@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
@@ -31,6 +31,16 @@ export function ContactWindow(props: ContactWindowProps) {
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [status, setStatus] = useState<SubmitStatus>(null);
   const [pending, setPending] = useState(false);
+  // P2: abort an in-flight submit on unmount and never setState after it.
+  const mountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const hasEmailShortcut = identity.socials.some(
     (s) => s.url.toLowerCase().startsWith('mailto:') || s.id === 'email',
@@ -55,6 +65,11 @@ export function ContactWindow(props: ContactWindowProps) {
     const doFetch = props.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
     setPending(true);
     setStatus(null);
+    // 10s timeout (weather uses 4s): a hanging endpoint must not strand the
+    // user on "Sending…" forever. Abort on unmount via abortRef cleanup.
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
     try {
       const res = await doFetch(endpoint, {
         method: 'POST',
@@ -64,14 +79,18 @@ export function ContactWindow(props: ContactWindowProps) {
           email: values.email.trim(),
           message: values.message.trim(),
         }),
+        signal: controller.signal,
       });
       if (!res.ok) throw new Error(`Form endpoint responded ${res.status}`);
+      if (!mountedRef.current) return;
       setStatus({ kind: 'success' });
       setValues({ name: '', email: '', message: '' });
     } catch {
-      setStatus({ kind: 'failure' });
+      if (mountedRef.current) setStatus({ kind: 'failure' });
     } finally {
-      setPending(false);
+      window.clearTimeout(timeout);
+      if (abortRef.current === controller) abortRef.current = null;
+      if (mountedRef.current) setPending(false);
     }
   }
 
@@ -113,6 +132,7 @@ export function ContactWindow(props: ContactWindowProps) {
             name="name"
             type="text"
             autoComplete="name"
+            maxLength={100}
             value={values.name}
             onChange={setField('name')}
             aria-invalid={Boolean(errors.name)}
@@ -135,6 +155,7 @@ export function ContactWindow(props: ContactWindowProps) {
             name="email"
             type="email"
             autoComplete="email"
+            maxLength={254}
             value={values.email}
             onChange={setField('email')}
             aria-invalid={Boolean(errors.email)}
@@ -156,6 +177,7 @@ export function ContactWindow(props: ContactWindowProps) {
             id="contact-message"
             name="message"
             rows={5}
+            maxLength={5000}
             value={values.message}
             onChange={setField('message')}
             aria-invalid={Boolean(errors.message)}

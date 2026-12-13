@@ -6,6 +6,7 @@ import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 import {
   createScrollTargetSeam,
+  queryByDataId,
   SCROLL_TARGET_HIGHLIGHT_MS,
   scrollElementIntoViewCenter,
 } from '../os/scrollTargetSeam';
@@ -241,7 +242,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       return; // re-runs once the batch renders the target
     }
     handledTargetNonceRef.current = scrollTarget.nonce;
-    const el = scrollRef.current?.querySelector<HTMLElement>(`[data-feed-post-id="${scrollTarget.postId}"]`);
+    const el = queryByDataId(scrollRef.current, 'data-feed-post-id', scrollTarget.postId);
     if (scrollElementIntoViewCenter(el)) {
       setHighlightedPostId(scrollTarget.postId);
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);

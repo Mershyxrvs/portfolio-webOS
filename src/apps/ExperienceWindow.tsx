@@ -1,5 +1,5 @@
 import { Clock, Trophy } from 'lucide-react';
-import { content, type ExperienceContent, type SkillGroup } from '../content/content';
+import { content, safeHref, type ExperienceContent, type SkillGroup } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { SkillsGroups } from '../components/SkillsGroups';
 
@@ -39,7 +39,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
           <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{identity.email}</p>
         </div>
         <a
-          href={identity.resumePath}
+          href={safeHref(identity.resumePath)}
           download
           className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-indigo-400"
         >
@@ -156,10 +156,10 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                       )}
                     </p>
                   )}
-                  {!inProgress && cert.credentialUrl && (
+                  {!inProgress && safeHref(cert.credentialUrl) && (
                     <div className="mt-auto pt-2">
                       <a
-                        href={cert.credentialUrl}
+                        href={safeHref(cert.credentialUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={fillTemplate(copy.verifyAriaLabel, { title: cert.title })}

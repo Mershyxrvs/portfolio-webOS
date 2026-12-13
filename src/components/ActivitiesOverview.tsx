@@ -6,6 +6,7 @@ import { useMotionDisabled } from '../os/motion';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { AppIcon } from './AppIcon';
+import { useFocusTrap } from '../os/useFocusTrap';
 
 export interface OverviewPreview {
   app: AppEntry;
@@ -30,6 +31,7 @@ interface Props {
 export function ActivitiesOverview({ previews, onSelect, onClose }: Props) {
   const motionDisabled = useMotionDisabled();
   const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef, true);
   const firstPreviewRef = useRef<HTMLButtonElement>(null);
   const selectedIdRef = useRef<AppId | null>(null);
 

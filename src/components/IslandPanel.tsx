@@ -14,6 +14,7 @@ import { loadBangkokWeather, type BangkokWeather, type WeatherConditionKey } fro
 import { setFeedsScrollTarget, formatFeedDate } from '../apps/FeedsWindow';
 import { setProjectsCardTarget } from '../apps/ProjectsWindow';
 import type { AppId } from '../apps/registry';
+import { useFocusTrap } from '../os/useFocusTrap';
 
 const copy = content.copy.island;
 
@@ -110,6 +111,7 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
     return islandPanelGeometry(pill, { width: window.innerWidth || 1280, height: window.innerHeight || 800 });
   });
   const localPanelRef = useRef<HTMLElement | null>(null);
+  useFocusTrap(localPanelRef, true);
   const [adjustedTop, setAdjustedTop] = useState<number | null>(null);
 
   // Re-measure once mounted (pill rect + own height) and clamp vertically.

@@ -1,0 +1,34 @@
+#cloud-config
+# Bootstrap for a freshly ordered Contabo VPS (Ubuntu 24.04). Paste into the
+# Contabo panel's cloud-init/user-data field (or attach via TF later).
+# BEFORE first boot: replace __DEPLOY_SSH_PUBLIC_KEY__ with the deploy
+# user's public key (ssh-keygen -t ed25519). Never paste private keys here.
+package_update: true
+package_upgrade: true
+packages:
+  - fail2ban
+  - ufw
+  - curl
+  - git
+
+users:
+  - name: deploy
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - __DEPLOY_SSH_PUBLIC_KEY__
+
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - systemctl enable --now docker fail2ban
+  - ufw allow OpenSSH
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  - mkdir -p /opt/pf-web
+  - chown deploy:deploy /opt/pf-web
+  # Next (manual, see infra/README.md): as deploy user, clone the repo into
+  # /opt/pf-web, write .env (IMAGE_TAG, DOMAIN, CERTBOT_EMAIL, HTTP(S)_PORT),
+  # docker login ghcr.io, then run infra/deploy.sh <tag>.
+
+final_message: "pf-web VPS bootstrap complete: log in as deploy and follow infra/README.md"

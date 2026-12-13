@@ -9,6 +9,11 @@ import { ExperienceWindow } from './ExperienceWindow';
 import { ContactWindow } from './ContactWindow';
 import { TerminalWindow } from './TerminalWindow';
 
+// NOTE (P2 attempt, reverted): React.lazy per-window code-splitting was
+// tried and rolled back — 21 integration tests assert window content
+// synchronously after the frame mounts, before a lazy chunk resolves.
+// Revisit with test-seam updates (findBy* on content) as a follow-up.
+
 /** Closed set of the portfolio apps; adding an app extends this union. */
 export type AppId = 'about-me' | 'projects' | 'feeds' | 'experience' | 'contact' | 'terminal';
 

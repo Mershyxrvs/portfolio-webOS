@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { content, type Project } from '../content/content';
+import { content, safeHref, type Project } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { GithubGlyph } from '../components/BrandIcons';
 import { ConfirmPopover } from '../components/ConfirmPopover';
 import {
   createScrollTargetSeam,
+  queryByDataId,
   SCROLL_TARGET_HIGHLIGHT_MS,
   scrollElementIntoViewCenter,
 } from '../os/scrollTargetSeam';
@@ -33,11 +34,12 @@ function FooterAction({
   setAnchor: (el: HTMLElement | null) => void;
   onUnavailable: () => void;
 }) {
-  if (href) {
+  const safe = safeHref(href);
+  if (safe) {
     return (
       <a
         ref={(el) => setAnchor(el)}
-        href={href}
+        href={safe}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={ariaLabel}
@@ -222,7 +224,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
       return; // re-runs when the list is visible again
     }
     handledCardTargetNonceRef.current = cardTarget.nonce;
-    const el = listScrollRef.current?.querySelector<HTMLElement>(`[data-project-card-id="${cardTarget.projectId}"]`);
+    const el = queryByDataId(listScrollRef.current, 'data-project-card-id', cardTarget.projectId);
     if (scrollElementIntoViewCenter(el)) {
       setHighlightedCardId(cardTarget.projectId);
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);

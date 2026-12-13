@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars (gitignored) and fill in. Never commit real tokens.
+environment          = "production"
+domain_name          = "example.com"
+dns_name             = "@"
+vps_ip               = "203.0.113.10" # replace with the Contabo VPS IPv4
+cloudflare_zone_id   = "REPLACE_WITH_ZONE_ID"
+cloudflare_api_token = "REPLACE_WITH_TOKEN_SCOPED_TO_ZONE_DNS_EDIT_ONLY"
+www_enabled          = true
+admin_ssh_cidr       = "203.0.113.4/32" # replace with YOUR public IP /32
+ssh_public_key       = "ssh-ed25519 AAAA... deploy@workstation"

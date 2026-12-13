@@ -2,3 +2,33 @@ node_modules/
 dist/
 *.tsbuildinfo
 .DS_Store
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Terraform state & vars (never commit state or tokens)
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+**/.terraform/
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# TLS material pulled down for debugging (never commit)
+certs/
+site-certs/
+
+# AI agent / editor tooling dirs and skills — local only, never commit.
+# (Vendor dirs like .claude/, .cursor/, .continue/ are created by installed
+# tools with skill symlinks; only the whitelist below is tracked.)
+/.*/
+!/.scratch/
+!/.github/
+!/AGENTS.md
+/skills/
+/skills-lock.json
+*.local.md

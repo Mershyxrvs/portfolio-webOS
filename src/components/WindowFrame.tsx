@@ -266,6 +266,9 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   // mid-travel, or mid-fade (state-driven unmount: restart/power).
   useEffect(() => () => {
     stopDecayPolling();
+    jelloControls.current.forEach((c) => c.stop());
+    jelloControls.current = [];
+    dragRef.current = null;
     window.clearTimeout(travelTimer.current);
     window.clearTimeout(fadeTimer.current);
   }, []);

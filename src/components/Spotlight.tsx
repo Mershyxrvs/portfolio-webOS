@@ -3,6 +3,7 @@ import type { AppEntry, AppId } from '../apps/registry';
 import { content } from '../content/content';
 import { elementCenter, type Point } from '../os/motion';
 import { AppIcon } from './AppIcon';
+import { useFocusTrap } from '../os/useFocusTrap';
 
 interface Props {
   apps: AppEntry[];
@@ -23,6 +24,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
 
   const results = useMemo(() => filterApps(apps, query), [apps, query]);
   const active = results.length > 0 ? Math.min(activeIndex, results.length - 1) : 0;
