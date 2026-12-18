@@ -267,6 +267,8 @@ export interface UiCopy {
     themeChangedLine: string;
     themeUsageLine: string;
     neofetchLines: string[];
+    /** `demoexam` opened the flagship project detail; `{project}` = title. */
+    demoexamOpenedLine: string;
   };
   island: {
     /** BCP-47 locale for island Intl date formatting (content-owned, not code). */
@@ -302,6 +304,13 @@ export interface UiCopy {
     activityFeedLabel: string;
     activityProjectLabel: string;
     activityExperienceLabel: string;
+    /** "Now" rows (v5-11): currently learning + latest project. */
+    nowHeading: string;
+    currentlyLearningHeading: string;
+    latestProjectHeading: string;
+    currentlyLearningAria: string;
+    latestProjectAria: string;
+    inProgressLabel: string;
   };
   confirmPopover: {
     /** Confirm-visit title template; `{label}` = social/project label. */
@@ -821,6 +830,7 @@ export const content: PortfolioContent = {
         '  ls                   list fake files and apps',
         '  cat about|skills|readme   print a file',
         '  projects             list projects',
+        '  demoexam             open the demoexam project detail',
         '  socials              list social links',
         '  theme [dark|light]   report or set the theme',
         '  neofetch             portfolio readout',
@@ -867,6 +877,7 @@ export const content: PortfolioContent = {
         'Stack: Terraform · AWS · Docker · CI/CD',
         'Role: {role}',
       ],
+      demoexamOpenedLine: 'Opened {project} project detail.',
     },
     island: {
       dateLocale: 'en',
@@ -901,6 +912,12 @@ export const content: PortfolioContent = {
       activityFeedLabel: 'Feed post: {title}',
       activityProjectLabel: 'Project: {title}',
       activityExperienceLabel: 'Experience: {title}',
+      nowHeading: 'Now',
+      currentlyLearningHeading: 'Currently learning',
+      latestProjectHeading: 'Latest project',
+      currentlyLearningAria: 'Currently learning {title}',
+      latestProjectAria: 'Latest project {title}',
+      inProgressLabel: 'In progress',
     },
     confirmPopover: {
       titleVisit: 'Visit {label}?',
@@ -1026,6 +1043,24 @@ export type IslandActivity =
   | { kind: 'feed'; appId: 'feeds'; post: FeedPost }
   | { kind: 'experience'; appId: 'experience'; entry: ResumeExperience }
   | { kind: 'project'; appId: 'projects'; project: Project };
+
+/**
+ * What Mershy is currently learning (v5-11): the first certification still in
+ * progress, derived from content so the Island and recruiter widget never
+ * invent a learning topic. Null when no certification is in progress.
+ */
+export function getCurrentlyLearning(c: PortfolioContent): Certification | null {
+  return c.experience.certifications.find((cert) => cert.inProgress) ?? null;
+}
+
+/**
+ * The latest/flagship project (v5-11): content stores projects in showcase
+ * order (the flagship first), so the latest is the first entry. Null when no
+ * projects exist.
+ */
+export function getLatestProject(c: PortfolioContent): Project | null {
+  return c.projects[0] ?? null;
+}
 
 /**
  * Island activities in display order: latest 3 feed posts (newest-first),

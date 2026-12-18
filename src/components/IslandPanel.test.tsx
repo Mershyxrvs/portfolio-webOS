@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { IslandPanel } from './IslandPanel';
 import { content } from '../content/content';
 import { resetWeatherCacheForTests } from '../os/weather';
-import { resetProjectDetailViewStateForTests } from '../apps/ProjectsWindow';
+import { resetProjectDetailViewStateForTests, currentProjectsCardTarget } from '../apps/ProjectsWindow';
 import { clearFeedsScrollTargetForTests } from '../apps/FeedsWindow';
 
 const copy = content.copy.island;
@@ -134,7 +134,7 @@ describe('IslandPanel activities', () => {
     expect(screen.getByText(new RegExp(exp.organization, 'i'))).toBeInTheDocument();
     // ALL projects are activities now (panel scrolls if needed).
     for (const p of content.projects) {
-      expect(screen.getByRole('button', { name: new RegExp(p.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: new RegExp(`project: ${p.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('button', { name: /project:/i })).toHaveLength(content.projects.length);
   });
@@ -169,5 +169,40 @@ describe('IslandPanel activities', () => {
     fireEvent.click(screen.getByRole('button', { name: new RegExp(content.experience.experience[0].role, 'i') }));
     expect(onClose).toHaveBeenCalled();
     expect(onOpenApp).toHaveBeenCalledWith('experience');
+  });
+});
+
+describe('IslandPanel now rows', () => {
+  it('shows currently learning (first in-progress certification) and the latest project from content', () => {
+    stubFetchOk();
+    render(<IslandPanel now={NOW} onOpenApp={vi.fn()} onClose={vi.fn()} />);
+    const cert = content.experience.certifications.find((c) => c.inProgress);
+    expect(cert).toBeDefined();
+    expect(screen.getByText(copy.currentlyLearningHeading)).toBeInTheDocument();
+    expect(screen.getByText(cert?.title as string)).toBeInTheDocument();
+    expect(screen.getByText(copy.latestProjectHeading)).toBeInTheDocument();
+    expect(screen.getAllByText(content.projects[0].title).length).toBeGreaterThan(0);
+  });
+
+  it('currently-learning row closes the island then opens Experience', () => {
+    stubFetchOk();
+    const onOpenApp = vi.fn();
+    const onClose = vi.fn();
+    render(<IslandPanel now={NOW} onOpenApp={onOpenApp} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(copy.currentlyLearningHeading, 'i') }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onOpenApp.mock.invocationCallOrder[0]);
+    expect(onOpenApp).toHaveBeenCalledWith('experience');
+  });
+
+  it('latest-project row closes the island, targets that project card, then opens Projects', () => {
+    stubFetchOk();
+    const onOpenApp = vi.fn();
+    const onClose = vi.fn();
+    render(<IslandPanel now={NOW} onOpenApp={onOpenApp} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(copy.latestProjectHeading, 'i') }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onOpenApp).toHaveBeenCalledWith('projects');
+    expect(currentProjectsCardTarget()?.projectId).toBe(content.projects[0].id);
   });
 });

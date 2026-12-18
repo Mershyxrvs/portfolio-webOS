@@ -96,9 +96,21 @@ describe('terminal app (real App / window manager seam)', () => {
     run(input, 'neofetch');
     expect(within(dialog).getAllByText(/OS: PortfolioOS web/).length).toBeGreaterThanOrEqual(2);
     run(input, 'projects');
-    expect(within(dialog).getByText(new RegExp(content.projects[0]?.title as string))).toBeInTheDocument();
+    expect(within(dialog).getAllByText(new RegExp(content.projects[0]?.title as string)).length).toBeGreaterThan(0);
     run(input, 'socials');
     expect(within(dialog).getAllByText(new RegExp(content.identity.socials[0]?.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') as string)).length).toBeGreaterThan(0);
+  });
+
+  it('demoexam opens the flagship project detail', async () => {
+    await renderDesktopApp();
+    openTerminalViaDock();
+    await screen.findByRole('dialog', { name: /terminal/i });
+    run(terminalInput(), 'demoexam');
+    const flagship = content.projects.find((p) => p.id === 'demoexam');
+    expect(flagship).toBeDefined();
+    expect(
+      await screen.findByRole('region', { name: `${flagship?.title} project detail` }),
+    ).toBeInTheDocument();
   });
 
   it('open/close dispatch real windows; invalid app names error', async () => {
