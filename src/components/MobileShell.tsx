@@ -8,6 +8,7 @@ import type { Theme } from '../os/theme';
 import { ChevronLeft } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { AppIcon } from './AppIcon';
+import { RecruiterWidget } from './RecruiterWidget';
 import { useClock, formatClockText } from '../os/useClock';
 import { useIsland } from '../os/useIsland';
 import { IslandPanel } from './IslandPanel';
@@ -97,6 +98,15 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             data-testid="mobile-sheet-scroll"
             className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-32"
           >
+            {/* Recruiter quick view (v5-05) stacks above About on mobile:
+                same card as desktop, all three actions kept. */}
+            {activeApp.id === 'about-me' && (
+              <RecruiterWidget
+                onViewProjects={() => onOpenApp('projects')}
+                onContact={() => onOpenApp('contact')}
+                className="mx-3 mt-1"
+              />
+            )}
             {/* h-full gives sheet apps (terminal/feeds) a bounded height so
                 their internal scroll areas work and the terminal prompt row
                 stays visible above the soft keyboard; longer natural-height
@@ -128,6 +138,11 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             <IslandPanel now={now} onOpenApp={onOpenApp} onClose={closeIsland} pillRef={pillRef} panelRef={panelRef} />
           )}
           <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-32 pt-6">
+            <RecruiterWidget
+              onViewProjects={() => onOpenApp('projects')}
+              onContact={() => onOpenApp('contact')}
+              className="mx-auto mb-5 w-full max-w-md"
+            />
             <div
               data-testid="mobile-home-grid"
               className="mx-auto grid w-full max-w-md grid-cols-4 gap-x-2 gap-y-5"

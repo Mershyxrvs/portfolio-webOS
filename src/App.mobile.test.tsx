@@ -72,7 +72,9 @@ describe('mobile home-screen shell (public UI seam)', () => {
     unlockLockIfPresent();
     // Identity immediately visible: About Me sheet is open on first load.
     const sheet = await screen.findByRole('dialog', { name: /about me/i });
-    expect(within(sheet).getByText(content.identity.name)).toBeInTheDocument();
+    // v5-05: identity also appears in the stacked recruiter widget, so the
+    // sheet can contain more than one instance.
+    expect(within(sheet).getAllByText(content.identity.name).length).toBeGreaterThan(0);
     // Desktop presentation replaced: no menu-bar clock.
     expect(screen.queryByTestId('menu-clock')).not.toBeInTheDocument();
     // Closable to the grid like any sheet.
@@ -123,8 +125,9 @@ describe('mobile home-screen shell (public UI seam)', () => {
     render(<App />);
     unlockLockIfPresent();
     const sheet = await screen.findByRole('dialog', { name: /about me/i });
-    expect(within(sheet).getByText(content.identity.name)).toBeInTheDocument();
-    expect(within(sheet).getByText(content.identity.tagline)).toBeInTheDocument();
+    // v5-05: the recruiter widget stacks above About with the same identity.
+    expect(within(sheet).getAllByText(content.identity.name).length).toBeGreaterThan(0);
+    expect(within(sheet).getAllByText(content.identity.tagline).length).toBeGreaterThan(0);
   });
 
   it('bottom dock stays reachable with a sheet open: switching apps and going home from the dock', async () => {
