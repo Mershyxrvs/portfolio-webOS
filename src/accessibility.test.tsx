@@ -134,7 +134,7 @@ describe('keyboard-only smoke pass (desktop)', () => {
 
   it('About dialog: OK is focused on open, and closing returns focus to the logo menu button', async () => {
     await renderDesktop();
-    const logo = screen.getByRole('button', { name: /apple menu/i });
+    const logo = screen.getByRole('button', { name: /mershy os menu/i });
     logo.focus();
     fireEvent.click(logo);
     fireEvent.click(screen.getByRole('menuitem', { name: /about this portfolio/i }));
@@ -171,7 +171,7 @@ describe('accessible names and visible focus on interactive chrome', () => {
   it('interactive chrome is focusable and focus lands on it (visual focus ring is manual-only in jsdom)', async () => {
     await renderDesktop();
     const chrome: HTMLElement[] = [
-      screen.getByRole('button', { name: /apple menu/i }),
+      screen.getByRole('button', { name: /mershy os menu/i }),
       screen.getByRole('button', { name: /toggle theme/i }),
       screen.getByRole('button', { name: /close about me window/i }),
       screen.getByRole('button', { name: /minimize about me window/i }),
@@ -180,7 +180,7 @@ describe('accessible names and visible focus on interactive chrome', () => {
       screen.getByRole('button', { name: /open projects/i }),
     ];
     // Logo-menu items once the menu is open.
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     chrome.push(screen.getByRole('menuitem', { name: /restart/i }));
 
     for (const el of chrome) {
@@ -260,7 +260,7 @@ describe('prefers-reduced-motion', () => {
 
   it('Restart under reduced motion goes straight to a fresh locked screen, no splash', async () => {
     await renderDesktop(true);
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /restart/i }));
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('lock-screen'));

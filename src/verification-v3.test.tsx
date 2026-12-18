@@ -5,6 +5,7 @@ import { APPS } from './apps/registry';
 import { content, type FeedPost } from './content/content';
 import { FeedsWindow } from './apps/FeedsWindow';
 import { resetProjectDetailViewStateForTests } from './apps/ProjectsWindow';
+const githubConfirmTitle = () => content.copy.confirmPopover.titleVisit.replace('{label}', 'GitHub');
 
 /**
  * v3 ticket 08 — verification & release gate additions (public UI seam).
@@ -164,9 +165,9 @@ describe('ticket 08 gate: social popover keyboard cycle', () => {
     await renderApp();
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
     const cancel = screen.getByRole('button', { name: 'Cancel' });
-    const visit = screen.getByRole('link', { name: 'Visit' });
+    const visit = screen.getByRole('link', { name: content.copy.confirmPopover.visit });
     expect(document.activeElement).toBe(cancel);
 
     fireEvent.keyDown(cancel, { key: 'Tab' });
@@ -177,7 +178,7 @@ describe('ticket 08 gate: social popover keyboard cycle', () => {
     expect(document.activeElement).toBe(visit);
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(githubConfirmTitle())).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 });
@@ -246,7 +247,7 @@ describe('ticket 08 gate: accessible names across all v3 surfaces at once', () =
     expect(within(projects).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /github \(dock\)/i }));
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
 
     const unnamed: string[] = [];
     for (const el of Array.from(document.querySelectorAll('button, a[href], input, textarea'))) {
@@ -282,10 +283,10 @@ describe('ticket 08 gate: low-power disables desktop hover and keeps popover end
 
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(githubConfirmTitle())).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 });
@@ -400,8 +401,8 @@ describe('ticket 08 gate: compact mobile pass', () => {
 
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
-    const popover = screen.getByRole('dialog', { name: /visit github/i }) as HTMLElement;
+    expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
+    const popover = screen.getByRole('dialog', { name: githubConfirmTitle() }) as HTMLElement;
     const left = parseFloat(popover.style.left || '0');
     expect(left).toBeGreaterThanOrEqual(8);
     expect(left).toBeLessThanOrEqual(375 - 8);

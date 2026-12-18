@@ -61,7 +61,7 @@ export function GlassSquircle({ gradient, className = '', children }: GlassSquir
   return (
     <span
       aria-hidden="true"
-      className={`relative flex items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br shadow-[0_10px_24px_rgba(15,23,42,0.28),inset_0_1px_0_rgba(255,255,255,0.6),inset_0_-2px_4px_rgba(0,0,0,0.22)] ring-1 ring-white/50 ${gradient} ${className}`}
+      className={`os-icon-depth relative flex items-center justify-center overflow-hidden rounded-[28%] bg-gradient-to-br ring-1 ring-white/50 ${gradient} ${className}`}
     >
       <SquircleSheen />
       {children}

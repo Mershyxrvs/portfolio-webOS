@@ -376,6 +376,8 @@ export interface UiCopy {
     unavailableDismiss: string;
     /** Dock social accessible-name template; `{label}` = social label. */
     socialAriaLabel: string;
+    /** Desktop social accessible-name template; `{label}` = social label. */
+    desktopSocialAriaLabel: string;
   };
   shell: {
     bootSkipHint: string;
@@ -406,13 +408,19 @@ export interface UiCopy {
     activitiesPreviewLabel: string;
     mobileHomeButton: string;
     mobileBackToHomeTitle: string;
-    appleMenuLabel: string;
-    appleMenuItemsLabel: string;
+    /** Product brand shown at the left of the menu bar. */
+    osBrand: string;
+    osMenuLabel: string;
+    osMenuItemsLabel: string;
+    /** Accessible name of the typographic app-shortcut navigation. */
+    menuNavLabel: string;
     dockLabel: string;
     dockHomeLabel: string;
     /** Dock app accessible-name template; `{title}` = app title. */
     dockAppLabel: string;
     desktopIconsLabel: string;
+    /** Accessible name of the right-hand desktop GitHub/LinkedIn column. */
+    desktopSocialsLabel: string;
     /** Open-app accessible-name template (desktop icons / mobile grid); `{title}` = app title. */
     openAppLabel: string;
     /** Window control accessible-name templates; `{title}` = app title. */
@@ -421,6 +429,8 @@ export interface UiCopy {
     windowMaximizeLabel: string;
     windowRestoreLabel: string;
     spotlightSearchLabel: string;
+    /** Menu-bar Spotlight opener (distinct from the search dialog's name). */
+    spotlightOpenLabel: string;
     spotlightSearchAppsLabel: string;
     spotlightAppsLabel: string;
     mobileHomeScreenLabel: string;
@@ -1017,14 +1027,15 @@ export const content: PortfolioContent = {
       inProgressLabel: 'In progress',
     },
     confirmPopover: {
-      titleVisit: 'Visit {label}?',
+      titleVisit: 'Open {label}?',
       bodyVisit: 'This opens {destination} in a new tab.',
       cancel: 'Cancel',
-      visit: 'Visit',
+      visit: 'Open link',
       unavailableTitle: "Sorry, this link isn't available yet",
       unavailableBody: "This link isn't available yet — please check back later.",
       unavailableDismiss: 'OK',
       socialAriaLabel: '{label} (dock)',
+      desktopSocialAriaLabel: '{label} (desktop)',
     },
     shell: {
       bootSkipHint: 'Click or press any key to skip',
@@ -1065,18 +1076,22 @@ export const content: PortfolioContent = {
       activitiesPreviewLabel: 'Show {title} window',
       mobileHomeButton: 'Home',
       mobileBackToHomeTitle: 'Back to home screen',
-      appleMenuLabel: 'Apple menu',
-      appleMenuItemsLabel: 'Apple menu items',
+      osBrand: 'Mershy OS',
+      osMenuLabel: 'Mershy OS menu',
+      osMenuItemsLabel: 'Mershy OS menu items',
+      menuNavLabel: 'Main menu',
       dockLabel: 'Dock',
       dockHomeLabel: 'Home screen (dock)',
       dockAppLabel: '{title} (dock)',
       desktopIconsLabel: 'Desktop icons',
+      desktopSocialsLabel: 'Desktop social links',
       openAppLabel: 'Open {title}',
       windowCloseLabel: 'Close {title} window',
       windowMinimizeLabel: 'Minimize {title} window',
       windowMaximizeLabel: 'Maximize {title} window',
       windowRestoreLabel: 'Restore {title} window',
       spotlightSearchLabel: 'Spotlight search',
+      spotlightOpenLabel: 'Open Spotlight',
       spotlightSearchAppsLabel: 'Search apps',
       spotlightAppsLabel: 'Apps',
       mobileHomeScreenLabel: 'Home screen apps',

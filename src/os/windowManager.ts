@@ -42,15 +42,37 @@ export const MENU_BAR_HEIGHT = 36;
 export const TITLEBAR_HEIGHT = 44;
 /** At least this many px of window width always stay reachable on left/right. */
 export const MIN_VISIBLE_WIDTH = 120;
+/**
+ * Vertical space reserved for the bottom dock (v5-03): dock content plus its
+ * bottom margin and a breathing gap. Windows never extend into it, so the
+ * dock can never cover window content (Contact's Send button, a maximized
+ * Projects window).
+ */
+export const DOCK_CLEARANCE = 88;
+
+/** Usable desktop rectangle: below the menu bar, above the dock. */
+export function workArea(viewport: { width: number; height: number }): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  return {
+    x: 0,
+    y: MENU_BAR_HEIGHT,
+    width: viewport.width,
+    height: Math.max(160, viewport.height - MENU_BAR_HEIGHT - DOCK_CLEARANCE),
+  };
+}
 
 /**
- * Clamp a drag position so the window can never be lost off-screen: the
- * title bar stays fully reachable vertically (below the menu bar, above the
- * viewport bottom) and at least MIN_VISIBLE_WIDTH px stays on-screen
- * horizontally on both edges.
+ * Clamp a drag position so the window can never be lost off-screen or slide
+ * under the dock: the whole window stays inside the work area when it fits,
+ * otherwise its title bar stays reachable, and at least MIN_VISIBLE_WIDTH px
+ * stays on-screen horizontally on both edges.
  */
 export function clampWindowPosition(
-  geometry: { width: number },
+  geometry: { width: number; height: number },
   x: number,
   y: number,
   viewport: { width: number; height: number },
@@ -58,35 +80,41 @@ export function clampWindowPosition(
   const visibleWidth = Math.min(MIN_VISIBLE_WIDTH, Math.max(1, geometry.width));
   const minX = visibleWidth - geometry.width;
   const maxX = Math.max(minX, viewport.width - visibleWidth);
-  const minY = MENU_BAR_HEIGHT;
-  const maxY = Math.max(MENU_BAR_HEIGHT, viewport.height - TITLEBAR_HEIGHT);
+  const area = workArea(viewport);
+  const maxY =
+    geometry.height <= area.height
+      ? area.y + area.height - geometry.height
+      : Math.max(area.y, area.y + area.height - TITLEBAR_HEIGHT);
   return {
     x: Math.min(maxX, Math.max(minX, x)),
-    y: Math.min(maxY, Math.max(minY, y)),
+    y: Math.min(maxY, Math.max(area.y, y)),
   };
 }
 
-/** Shrink oversized geometry to fit the viewport, then clamp its position on-screen. */
+/** Shrink oversized geometry to fit the work area, then clamp its position. */
 export function clampGeometryToViewport(
   geometry: WindowGeometry,
   viewport: { width: number; height: number },
 ): WindowGeometry {
+  const area = workArea(viewport);
   const width = Math.min(geometry.width, Math.max(MIN_VISIBLE_WIDTH, viewport.width));
-  const height = Math.min(geometry.height, Math.max(160, viewport.height - MENU_BAR_HEIGHT));
-  const { x, y } = clampWindowPosition({ width }, geometry.x, geometry.y, viewport);
+  const height = Math.min(geometry.height, area.height);
+  const { x, y } = clampWindowPosition({ width, height }, geometry.x, geometry.y, viewport);
   return { x, y, width, height };
 }
 const CASCADE_STEP = 36;
 
+/** Center a window inside the work area (never under the menu bar or dock). */
 export function centeredGeometry(
   viewport: { width: number; height: number },
   size: { width: number; height: number },
 ): WindowGeometry {
+  const area = workArea(viewport);
   const width = Math.min(size.width, Math.max(280, viewport.width - 24));
-  const height = Math.min(size.height, Math.max(280, viewport.height - 120));
+  const height = Math.min(size.height, area.height);
   return {
     x: Math.max(0, Math.round((viewport.width - width) / 2)),
-    y: Math.max(0, Math.round((viewport.height - height) / 2)),
+    y: area.y + Math.max(0, Math.round((area.height - height) / 2)),
     width,
     height,
   };
@@ -99,8 +127,12 @@ function defaultGeometry(
 ): WindowGeometry {
   if (centered) return centeredGeometry(viewport, DEFAULT_WINDOW_SIZE);
   const base = centeredGeometry(viewport, DEFAULT_WINDOW_SIZE);
+  const area = workArea(viewport);
   const x = Math.min(base.x + index * CASCADE_STEP, Math.max(0, viewport.width - DEFAULT_WINDOW_SIZE.width));
-  const y = Math.min(base.y + index * CASCADE_STEP, Math.max(0, viewport.height - DEFAULT_WINDOW_SIZE.height));
+  const y = Math.min(
+    base.y + index * CASCADE_STEP,
+    Math.max(area.y, area.y + area.height - DEFAULT_WINDOW_SIZE.height),
+  );
   return { ...base, x, y };
 }
 

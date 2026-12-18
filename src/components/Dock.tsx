@@ -11,7 +11,7 @@ import {
 import { content, type SocialLink } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { AppIcon, GlassSquircle } from './AppIcon';
-import { GithubGlyph, LinkedinGlyph } from './BrandIcons';
+import { BRAND_SOCIAL_ICONS, isBrandSocialId, type BrandSocialId } from './BrandIcons';
 import { ConfirmPopover } from './ConfirmPopover';
 
 interface Props {
@@ -66,17 +66,9 @@ function MagnifyingButton({ mouseX, centersRef, index, enabled, children, ...res
   );
 }
 
-/** Dock social ids: the exhaustive set of content socials with dock brand icons. */
-type SocialId = 'github' | 'linkedin';
-
-const SOCIAL_ICONS: Record<SocialId, { gradient: string; Glyph: typeof GithubGlyph }> = {
-  github: { gradient: 'from-neutral-700 to-neutral-900 dark:from-neutral-600 dark:to-neutral-800', Glyph: GithubGlyph },
-  linkedin: { gradient: 'from-sky-400 to-blue-700', Glyph: LinkedinGlyph },
-};
-
-function isSocialId(id: string): id is SocialId {
-  return Object.prototype.hasOwnProperty.call(SOCIAL_ICONS, id);
-}
+type SocialId = BrandSocialId;
+const SOCIAL_ICONS = BRAND_SOCIAL_ICONS;
+const isSocialId = isBrandSocialId;
 
 type DockSocial = Omit<SocialLink, 'id'> & { id: SocialId };
 
@@ -199,7 +191,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
   return (
     <nav
       aria-label={content.copy.shell.dockLabel}
-      className="glass fixed bottom-3 left-1/2 z-[90] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-end gap-2 rounded-[26px] px-3 pb-2 pt-2"
+      className="glass fixed bottom-3 left-1/2 z-[90] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-end gap-2 rounded-[var(--os-radius-xl)] px-3 pb-2 pt-2"
       onMouseEnter={onNavMouseEnter}
       onMouseMove={onNavMouseMove}
       onMouseLeave={onNavMouseLeave}

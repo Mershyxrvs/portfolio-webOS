@@ -226,7 +226,7 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
         width: geometry.width,
         transformOrigin: `${geometry.originX}px top`,
       }}
-      className="glass-window fixed z-[96] max-h-[calc(100dvh-56px)] overflow-y-auto rounded-3xl p-4 text-neutral-800 shadow-2xl dark:text-neutral-100"
+      className="glass-window fixed z-[96] max-h-[calc(100dvh-56px)] overflow-y-auto rounded-[var(--os-radius-lg)] p-4 text-neutral-800 dark:text-neutral-100"
     >
       {/* Calendar */}
       <div className="flex flex-col gap-2">
