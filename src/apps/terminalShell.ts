@@ -10,7 +10,7 @@ import type { AppId } from './registry';
  */
 
 export const COMMAND_NAMES = [
-  'help', 'about', 'open', 'close', 'ls', 'cat', 'projects', 'socials',
+  'help', 'about', 'open', 'close', 'ls', 'cat', 'projects', 'demoexam', 'socials',
   'theme', 'neofetch', 'echo', 'history', 'clear', 'exit', 'sudo',
 ] as const;
 
@@ -35,6 +35,11 @@ export interface TerminalSeams {
   /** `originPoint` is the launch origin (terminal window center) when measured. */
   openApp(id: AppId, originPoint?: Point | null): void;
   closeApp(id: AppId, originPoint?: Point | null): void;
+  /**
+   * Open a project's detail document (v5-11). Optional: without it the
+   * `demoexam` command falls back to opening the Projects app.
+   */
+  openProject?(projectId: string, originPoint?: Point | null): void;
   /**
    * Session clock (v4-05): when this terminal session started, and how to
    * read the current time. Optional so standalone/fallback seams keep working
@@ -253,6 +258,16 @@ export function executeCommand(
         if (p.liveUrl) lines.push(p.liveUrl);
       });
       return { lines };
+    }
+    case 'demoexam': {
+      const project = content.projects.find((p) => p.id === 'demoexam');
+      if (project && seams.openProject) {
+        seams.openProject(project.id, originPoint);
+        return { lines: [fill(t.demoexamOpenedLine, { project: project.title })] };
+      }
+      // No project seam (standalone shell) or content changed: open the app.
+      seams.openApp('projects', originPoint);
+      return { lines: [fill(t.openedLine, { app: 'projects' })] };
     }
     case 'socials':
       return { lines: content.identity.socials.map((s) => `${s.label}: ${s.url}`) };

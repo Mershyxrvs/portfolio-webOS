@@ -65,13 +65,24 @@ export interface Language {
 /** Feed filter type (v5-01): All / Activities / Guides / Projects. */
 export type FeedPostType = 'activities' | 'guides' | 'projects';
 
+/** Composed topic/architecture cover used when no real image is supplied (v5-08). */
+export interface FeedCover {
+  title: string;
+  subtitle?: string;
+}
+
 export interface FeedPost {
   id: string;
-  imagePath: string;
+  /** Supplied cover image; absent means the window composes a cover from `cover`. */
+  imagePath?: string;
+  /** Honest topic card (never a generic "Feed" placeholder) for posts without an image. */
+  cover?: FeedCover;
   caption: string;
   date: string;
   /** Declared post type (v5-01); drives the Feeds filter chips and tag. */
   type: FeedPostType;
+  /** Real technology/topic tags shown under the cover. */
+  tags?: string[];
   // No global like count: likes are per-visitor and localStorage-only.
 }
 
@@ -84,6 +95,8 @@ export interface Identity {
   bio: string[];
   avatarInitials: string;
   avatarPath: string;
+  /** v5-08: the supplied 3D avatar used by Feeds (the flat avatar stays for other apps). */
+  avatar3dPath: string;
   faviconPath: string;
   /** v5: final static alpine wallpaper; the resolved theme picks day or night. */
   wallpaperDayPath: string;
@@ -223,6 +236,19 @@ export interface UiCopy {
     heartBurstLabel: string;
     loadingPosts: string;
     endOfFeed: string;
+    /** v5-08 filter chips + post controls. */
+    filterGroupLabel: string;
+    filters: { all: string; activities: string; guides: string; projects: string };
+    typeLabels: { activities: string; guides: string; projects: string };
+    emptyFilterState: string;
+    tagsLabel: string;
+    bookmarkLabel: string;
+    bookmarkedLabel: string;
+    bookmarkButton: string;
+    bookmarkedButton: string;
+    nextPostLabel: string;
+    loadMore: string;
+    likesNote: string;
   };
   contact: {
     heading: string;
@@ -267,6 +293,8 @@ export interface UiCopy {
     themeChangedLine: string;
     themeUsageLine: string;
     neofetchLines: string[];
+    /** `demoexam` opened the flagship project detail; `{project}` = title. */
+    demoexamOpenedLine: string;
   };
   island: {
     /** BCP-47 locale for island Intl date formatting (content-owned, not code). */
@@ -302,6 +330,13 @@ export interface UiCopy {
     activityFeedLabel: string;
     activityProjectLabel: string;
     activityExperienceLabel: string;
+    /** "Now" rows (v5-11): currently learning + latest project. */
+    nowHeading: string;
+    currentlyLearningHeading: string;
+    latestProjectHeading: string;
+    currentlyLearningAria: string;
+    latestProjectAria: string;
+    inProgressLabel: string;
   };
   confirmPopover: {
     /** Confirm-visit title template; `{label}` = social/project label. */
@@ -505,6 +540,7 @@ export const content: PortfolioContent = {
     bio: [ownerBio],
     avatarInitials: 'M',
     avatarPath: '/assets/avatar.svg',
+    avatar3dPath: '/assets/mershy-3d.jpg',
     faviconPath: '/assets/favicon.svg',
     wallpaperDayPath: '/assets/wallpaper-day.webp',
     wallpaperNightPath: '/assets/wallpaper-night.webp',
@@ -671,67 +707,86 @@ export const content: PortfolioContent = {
   certifications: certificationsData,
   feedPosts: [
     {
+      id: 'demoexam-launch',
+      imagePath: '/assets/project-demoexam.svg',
+      cover: { title: 'demoexam', subtitle: 'AWS mock exam platform' },
+      caption:
+        'Launched demoexam: timed AWS mock exams with shuffled questions, autosave/resume, category breakdowns, and an admin question-bank UI.',
+      date: '2026-12-18',
+      type: 'projects',
+      tags: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
+    },
+    {
       id: 'feed-workspace-refresh',
-      imagePath: '/assets/feed-1.svg',
+      cover: { title: 'Terraform on floci', subtitle: 'serverless stack, one apply' },
       caption: 'Terraform lab day — the full serverless stack came up on floci with one apply.',
       date: '2026-11-02',
       type: 'projects',
+      tags: ['Terraform', 'floci', 'AWS'],
     },
     {
       id: 'feed-shipped-v2',
-      imagePath: '/assets/feed-2.svg',
+      cover: { title: 'Docker Compose', subtitle: 'dependencies + networking fix' },
       caption: 'Docker Compose debugging: service dependencies finally behaving after a networking fix.',
       date: '2026-09-18',
       type: 'activities',
+      tags: ['Docker Compose', 'Networking'],
     },
     {
       id: 'feed-conference',
-      imagePath: '/assets/feed-3.svg',
+      cover: { title: 'Grafana + Prometheus', subtitle: 'booking-flow latency' },
       caption: 'Grafana dashboard wired to Prometheus — booking-flow latency visible at a glance.',
       date: '2026-07-27',
       type: 'activities',
+      tags: ['Grafana', 'Prometheus'],
     },
     {
       id: 'feed-weekend-trail',
-      imagePath: '/assets/feed-4.svg',
+      cover: { title: 'GitHub Actions', subtitle: 'portfolio CI/CD end to end' },
       caption: 'CI/CD pipeline green: GitHub Actions shipped the portfolio site end to end.',
       date: '2026-06-21',
       type: 'projects',
+      tags: ['GitHub Actions', 'CI/CD'],
     },
     {
       id: 'feed-studio-session',
-      imagePath: '/assets/feed-5.svg',
+      cover: { title: 'FastAPI in Docker', subtitle: 'local Compose runs' },
       caption: 'Containerized the FastAPI backend with Docker Compose for local runs.',
       date: '2026-05-17',
       type: 'activities',
+      tags: ['FastAPI', 'Docker Compose'],
     },
     {
       id: 'feed-city-lights',
-      imagePath: '/assets/feed-6.svg',
+      cover: { title: 'AWS lab notes', subtitle: 'Lambda · API Gateway · DynamoDB' },
       caption: 'AWS lab notes: Lambda + API Gateway + DynamoDB Streams, locked down with least-privilege IAM.',
       date: '2026-04-09',
       type: 'guides',
+      tags: ['AWS Lambda', 'API Gateway', 'DynamoDB', 'IAM'],
     },
     {
       id: 'feed-workshop-day',
-      imagePath: '/assets/feed-7.svg',
+      cover: { title: 'Calm rollback', subtitle: 'pipeline, logs, done' },
       caption: 'Internship week: rolled back a release the calm way — pipeline, logs, done.',
       date: '2026-03-02',
       type: 'activities',
+      tags: ['Release rollback', 'CI/CD'],
     },
     {
       id: 'feed-morning-routine',
-      imagePath: '/assets/feed-8.svg',
+      cover: { title: 'CloudWatch alarms', subtitle: 'page only when it matters' },
       caption: 'CloudWatch alarms tuned — the dashboard only pings when it actually matters.',
       date: '2026-02-08',
       type: 'guides',
+      tags: ['CloudWatch', 'Monitoring'],
     },
     {
       id: 'feed-year-kickoff',
-      imagePath: '/assets/feed-9.svg',
+      cover: { title: '2026 goals', subtitle: 'more IaC, green pipelines' },
       caption: '2026 goals: ship more infrastructure as code, and keep every pipeline green.',
       date: '2026-01-12',
       type: 'activities',
+      tags: ['IaC', 'CI/CD'],
     },
   ],
   resume: resumeData,
@@ -787,6 +842,18 @@ export const content: PortfolioContent = {
       heartBurstLabel: 'Liked',
       loadingPosts: 'Loading more posts…',
       endOfFeed: "You're all caught up",
+      filterGroupLabel: 'Filter posts',
+      filters: { all: 'All', activities: 'Activities', guides: 'Guides', projects: 'Projects' },
+      typeLabels: { activities: 'Activity', guides: 'Guide', projects: 'Project' },
+      emptyFilterState: 'No posts in this filter yet.',
+      tagsLabel: 'Tags',
+      bookmarkLabel: 'Bookmark post: {caption}',
+      bookmarkedLabel: 'Remove bookmark: {caption}',
+      bookmarkButton: 'Bookmark',
+      bookmarkedButton: 'Bookmarked',
+      nextPostLabel: 'Up next: {caption}',
+      loadMore: 'Load more posts',
+      likesNote: 'Likes stay on this device.',
     },
     contact: {
       heading: 'Get in touch',
@@ -831,6 +898,7 @@ export const content: PortfolioContent = {
         '  ls                   list fake files and apps',
         '  cat about|skills|readme   print a file',
         '  projects             list projects',
+        '  demoexam             open the demoexam project detail',
         '  socials              list social links',
         '  theme [dark|light]   report or set the theme',
         '  neofetch             portfolio readout',
@@ -877,6 +945,7 @@ export const content: PortfolioContent = {
         'Stack: Terraform · AWS · Docker · CI/CD',
         'Role: {role}',
       ],
+      demoexamOpenedLine: 'Opened {project} project detail.',
     },
     island: {
       dateLocale: 'en',
@@ -911,6 +980,12 @@ export const content: PortfolioContent = {
       activityFeedLabel: 'Feed post: {title}',
       activityProjectLabel: 'Project: {title}',
       activityExperienceLabel: 'Experience: {title}',
+      nowHeading: 'Now',
+      currentlyLearningHeading: 'Currently learning',
+      latestProjectHeading: 'Latest project',
+      currentlyLearningAria: 'Currently learning {title}',
+      latestProjectAria: 'Latest project {title}',
+      inProgressLabel: 'In progress',
     },
     confirmPopover: {
       titleVisit: 'Open {label}?',
@@ -1043,6 +1118,24 @@ export type IslandActivity =
   | { kind: 'project'; appId: 'projects'; project: Project };
 
 /**
+ * What Mershy is currently learning (v5-11): the first certification still in
+ * progress, derived from content so the Island and recruiter widget never
+ * invent a learning topic. Null when no certification is in progress.
+ */
+export function getCurrentlyLearning(c: PortfolioContent): Certification | null {
+  return c.experience.certifications.find((cert) => cert.inProgress) ?? null;
+}
+
+/**
+ * The latest/flagship project (v5-11): content stores projects in showcase
+ * order (the flagship first), so the latest is the first entry. Null when no
+ * projects exist.
+ */
+export function getLatestProject(c: PortfolioContent): Project | null {
+  return c.projects[0] ?? null;
+}
+
+/**
  * Island activities in display order: latest 3 feed posts (newest-first),
  * the first experience entry (when present), then ALL projects. The panel
  * consumes this output only — no content deep-indexing in the component.
@@ -1065,11 +1158,12 @@ export function getIslandActivities(c: PortfolioContent): IslandActivity[] {
 export function assetPaths(c: PortfolioContent = content): string[] {
   return [
     c.identity.avatarPath,
+    c.identity.avatar3dPath,
     c.identity.faviconPath,
     c.identity.wallpaperDayPath,
     c.identity.wallpaperNightPath,
     c.identity.resumePath,
     ...c.projects.map((p) => p.thumbnailPath),
-    ...c.feedPosts.map((f) => f.imagePath),
+    ...c.feedPosts.flatMap((f) => (f.imagePath ? [f.imagePath] : [])),
   ];
 }

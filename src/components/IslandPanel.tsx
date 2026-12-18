@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, Cloud, CloudDrizzle,
   CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, type LucideIcon,
 } from 'lucide-react';
-import { content, getIslandActivities, type IslandActivity } from '../content/content';
+import { content, getCurrentlyLearning, getIslandActivities, getLatestProject, type IslandActivity } from '../content/content';
 import { appById } from '../apps/registry';
 import { AppIcon } from './AppIcon';
 import { fillTemplate } from '../os/copyTemplate';
@@ -99,6 +99,40 @@ function ActivityRow({ activity, onLaunch }: { activity: IslandActivity; onLaunc
   );
 }
 
+/**
+ * One "Now" row (v5-11): currently learning or latest project. Like an
+ * activity row it shows the target app's registry icon and launches through
+ * the parent's handler; heading/title/subtitle all come from content.
+ */
+function NowRow({
+  appId, heading, title, subtitle, ariaLabel, onLaunch,
+}: {
+  appId: AppId;
+  heading: string;
+  title: string;
+  subtitle: string;
+  ariaLabel: string;
+  onLaunch: () => void;
+}) {
+  const app = appById(appId);
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onClick={onLaunch}
+      className="flex min-h-10 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-white/10"
+    >
+      {app && <AppIcon app={app} className="h-6 w-6 shrink-0" iconClassName="h-4 w-4" />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[11px] font-semibold uppercase tracking-wide opacity-70">{heading}</span>
+        <span className="block truncate text-sm font-medium">{title}</span>
+        <span className="block truncate text-xs opacity-70">{subtitle}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 opacity-60" />
+    </button>
+  );
+}
+
 export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, panelRef }: Props) {
   const motionDisabled = useMotionDisabled();
   const today = startOfDay(now);
@@ -172,6 +206,8 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
   );
 
   const activities = getIslandActivities(content);
+  const currentlyLearning = getCurrentlyLearning(content);
+  const latestProject = getLatestProject(content);
   const Glyph = weatherState.kind === 'ready' ? WEATHER_GLYPHS[weatherState.weather.conditionKey] : CloudSun;
 
   return (
@@ -284,6 +320,42 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
           </div>
         )}
       </div>
+
+      {/* Now: currently learning + latest project (v5-11), from content selectors */}
+      {(currentlyLearning || latestProject) && (
+        <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">
+          <h3 className="text-sm font-semibold">{copy.nowHeading}</h3>
+          <div className="mt-2 flex flex-col gap-1">
+            {currentlyLearning && (
+              <NowRow
+                appId="experience"
+                heading={copy.currentlyLearningHeading}
+                title={currentlyLearning.title}
+                subtitle={`${currentlyLearning.issuer} · ${copy.inProgressLabel}`}
+                ariaLabel={fillTemplate(copy.currentlyLearningAria, { title: currentlyLearning.title })}
+                onLaunch={() => {
+                  onClose();
+                  onOpenApp('experience');
+                }}
+              />
+            )}
+            {latestProject && (
+              <NowRow
+                appId="projects"
+                heading={copy.latestProjectHeading}
+                title={latestProject.title}
+                subtitle={latestProject.technologies.join(', ')}
+                ariaLabel={fillTemplate(copy.latestProjectAria, { title: latestProject.title })}
+                onLaunch={() => {
+                  onClose();
+                  setProjectsCardTarget(latestProject.id);
+                  onOpenApp('projects');
+                }}
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Activities (selector output only; panel scrolls if needed) */}
       <div className="mt-4 border-t border-black/10 pt-3 dark:border-white/15">

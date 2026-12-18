@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Share2 } from 'lucide-react';
-import { content, type FeedPost, type Identity } from '../content/content';
+import { Bookmark, Heart, Share2 } from 'lucide-react';
+import { content, type FeedPost, type FeedPostType, type Identity } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
+import { serializeDeepLink } from '../os/deepLink';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -45,6 +46,26 @@ const DOUBLE_ACTIVATE_DEDUPE_MS = 350;
 
 /** Versioned localStorage key for the visitor's liked post ids. */
 export const FEED_LIKES_STORAGE_KEY = 'pf-feeds-likes-v1';
+
+/** v5-08 filter selection: All or one declared post type. */
+export type FeedFilter = 'all' | FeedPostType;
+
+/** Pure filter used by the window and its tests. */
+export function filterFeedPosts(posts: readonly FeedPost[], filter: FeedFilter): FeedPost[] {
+  return filter === 'all' ? [...posts] : posts.filter((p) => p.type === filter);
+}
+
+/** Type-pill and composed-cover tones (literal classes so Tailwind keeps them). */
+const TYPE_TONE: Record<FeedPostType, string> = {
+  activities: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  guides: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  projects: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+};
+const COVER_TONE: Record<FeedPostType, string> = {
+  activities: 'from-sky-600 via-cyan-500 to-teal-400',
+  guides: 'from-violet-600 via-fuchsia-500 to-rose-400',
+  projects: 'from-amber-600 via-orange-500 to-rose-500',
+};
 
 function storageOrNull(): Pick<Storage, 'getItem' | 'setItem'> | null {
   try {
@@ -133,22 +154,47 @@ export interface FeedsWindowProps {
   identity?: Identity;
 }
 
-function PostImage({ post }: { post: FeedPost }) {
+/**
+ * Cover for a post: a supplied real image when present, otherwise a composed
+ * topic/architecture card built from content. Never a generic "Feed" tile.
+ */
+function PostCover({ post }: { post: FeedPost }) {
   const copy = content.copy.feeds;
-  const alt = post.caption.trim() ? post.caption : copy.imageAltFallback;
-  if (!post.imagePath) {
-    // Self-generated gradient/pattern fallback — no external stock imagery.
+  const typeLabel = copy.typeLabels[post.type];
+  const title = post.cover?.title ?? typeLabel;
+  const subtitle = post.cover?.subtitle;
+  const alt = post.caption.trim() || `${title}${subtitle ? `, ${subtitle}` : ''}`;
+  if (post.imagePath) {
     return (
-      <div
-        role="img"
-        aria-label={alt}
-        className="flex aspect-[4/3] w-full items-center justify-center bg-gradient-to-br from-indigo-400 via-fuchsia-400 to-rose-400 text-2xl font-bold text-white"
-      >
-        {copy.imageFallbackText}
-      </div>
+      <img
+        src={post.imagePath}
+        alt={alt}
+        draggable={false}
+        className="aspect-[16/10] w-full object-cover"
+      />
     );
   }
-  return <img src={post.imagePath} alt={alt} draggable={false} className="aspect-[4/3] w-full object-cover" />;
+  return (
+    <div
+      role="img"
+      aria-label={alt}
+      className={`relative flex aspect-[16/10] w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${COVER_TONE[post.type]}`}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full border border-white/30"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-14 -left-8 h-36 w-36 rounded-full bg-white/15 blur-xl"
+      />
+      <span className="w-fit rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+        {typeLabel}
+      </span>
+      <span className="text-xl font-black leading-tight drop-shadow-sm">{title}</span>
+      {subtitle && <span className="text-xs font-medium text-white/85">{subtitle}</span>}
+    </div>
+  );
 }
 
 export function FeedsWindow({ posts = content.feedPosts, identity = content.identity }: FeedsWindowProps) {
@@ -156,6 +202,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const motionDisabled = useMotionDisabled();
   const sessionKey = sessionKeyFor(posts);
 
+  const [filter, setFilter] = useState<FeedFilter>('all');
   const [visibleCount, setVisibleCount] = useState<number>(() => {
     const saved = feedsSessionState?.key === sessionKey ? feedsSessionState.visibleCount : FEED_PAGE_SIZE;
     return Math.min(Math.max(saved, 0), posts.length);
@@ -163,6 +210,9 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const [loading, setLoading] = useState(false);
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [likedIds, setLikedIds] = useState<ReadonlySet<string>>(() => readLikedPostIds());
+  // Bookmarks are a session-only control: the spec persists likes (and theme)
+  // only, so this deliberately does not touch storage.
+  const [bookmarkedIds, setBookmarkedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [burstPostId, setBurstPostId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [scrollTarget, setScrollTarget] = useState<FeedsScrollTarget | null>(() => currentFeedsScrollTarget());
@@ -179,12 +229,20 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const lastImageTapRef = useRef<{ postId: string; at: number } | null>(null);
   const lastDoubleActivateRef = useRef<{ postId: string; at: number } | null>(null);
 
-  const hasMore = visibleCount < posts.length;
-  const visiblePosts = posts.slice(0, visibleCount);
-  const exhausted = posts.length > 0 && visibleCount >= posts.length && !loading;
+  const filteredPosts = filterFeedPosts(posts, filter);
+  const hasMore = visibleCount < filteredPosts.length;
+  const visiblePosts = filteredPosts.slice(0, visibleCount);
+  const exhausted = filteredPosts.length > 0 && visibleCount >= filteredPosts.length && !loading;
+  const nextPost = hasMore ? filteredPosts[visibleCount] : undefined;
+
+  const selectFilter = (next: FeedFilter) => {
+    if (next === filter) return;
+    setFilter(next);
+    setVisibleCount(FEED_PAGE_SIZE);
+  };
 
   const loadMore = useCallback(() => {
-    if (loadingRef.current || visibleCount >= posts.length) return;
+    if (loadingRef.current || visibleCount >= filteredPosts.length) return;
     loadingRef.current = true;
     setLoading(true);
     // The skeleton is threshold-gated: reveal it only if this load is still
@@ -197,11 +255,11 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       if (skeletonTimerRef.current) clearTimeout(skeletonTimerRef.current);
       skeletonTimerRef.current = null;
       setShowSkeleton(false);
-      setVisibleCount((count) => Math.min(posts.length, count + FEED_PAGE_SIZE));
+      setVisibleCount((count) => Math.min(filteredPosts.length, count + FEED_PAGE_SIZE));
       loadingRef.current = false;
       setLoading(false);
     }, 0);
-  }, [visibleCount, posts.length]);
+  }, [visibleCount, filteredPosts.length]);
 
   // Sentinel-driven pagination; scroll-event fallback is handled in onScroll
   // for environments without IntersectionObserver.
@@ -235,6 +293,11 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const handledTargetNonceRef = useRef(0);
   useEffect(() => {
     if (!scrollTarget || handledTargetNonceRef.current === scrollTarget.nonce) return;
+    // A targeted post must be reachable even when a filter is active.
+    if (filter !== 'all') {
+      setFilter('all');
+      return; // re-runs with the filter cleared
+    }
     const idx = posts.findIndex((p) => p.id === scrollTarget.postId);
     if (idx === -1) return;
     if (idx >= visibleCount) {
@@ -248,7 +311,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
       highlightTimerRef.current = setTimeout(() => setHighlightedPostId(null), SCROLL_TARGET_HIGHLIGHT_MS);
     }
-  }, [scrollTarget, visibleCount, posts]);
+  }, [scrollTarget, visibleCount, posts, filter]);
 
   useEffect(
     () => () => {
@@ -264,7 +327,9 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    feedsSessionState = { key: sessionKey, scrollTop: el.scrollTop, visibleCount };
+    if (filter === 'all') {
+      feedsSessionState = { key: sessionKey, scrollTop: el.scrollTop, visibleCount };
+    }
     if (typeof IntersectionObserver !== 'undefined') return;
     // Fallback seam: near the bottom of the scroll region loads the next batch.
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - SCROLL_FALLBACK_THRESHOLD_PX) {
@@ -279,6 +344,15 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       if (liked) next.add(postId);
       else next.delete(postId);
       persistLikedPostIds(next);
+      return next;
+    });
+  };
+
+  const toggleBookmark = (postId: string) => {
+    setBookmarkedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(postId)) next.delete(postId);
+      else next.add(postId);
       return next;
     });
   };
@@ -319,7 +393,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   };
 
   const handleShare = async (post: FeedPost) => {
-    const url = `${window.location.origin}/#feeds/${post.id}`;
+    const url = `${window.location.origin}${window.location.pathname}?${serializeDeepLink({ app: 'feeds', post: post.id })}`;
     const shareData = {
       title: fillTemplate(copy.shareTitle, { name: identity.name }),
       text: post.caption.trim() || fillTemplate(copy.shareTextFallback, { date: formatFeedDate(post.date) }),
@@ -345,7 +419,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   };
 
   const ariaSubject = (post: FeedPost) => post.caption.trim() || formatFeedDate(post.date);
-  const skeletonCount = loading ? Math.min(FEED_PAGE_SIZE, posts.length - visibleCount) : 0;
+  const skeletonCount = loading ? Math.min(FEED_PAGE_SIZE, filteredPosts.length - visibleCount) : 0;
+  const filters: FeedFilter[] = ['all', 'activities', 'guides', 'projects'];
 
   return (
     <div className="relative flex h-full flex-col text-neutral-800 dark:text-neutral-100">
@@ -359,7 +434,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       >
         <header className="flex items-center gap-4">
           <img
-            src={identity.avatarPath}
+            src={identity.avatar3dPath}
             alt={fillTemplate(copy.avatarAlt, { name: identity.name })}
             className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white/60 dark:ring-white/20"
           />
@@ -367,24 +442,71 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
             <h3 className="truncate text-lg font-bold leading-tight">{identity.name}</h3>
             <p className="text-sm font-medium text-indigo-600 dark:text-indigo-300">{identity.role}</p>
             <p className="mt-0.5 text-xs opacity-70">
-              <strong className="font-semibold">{fillTemplate(copy.postsCount, { count: String(posts.length) })}</strong>
+              <strong className="font-semibold">{fillTemplate(copy.postsCount, { count: String(filteredPosts.length) })}</strong>
             </p>
+            <p className="text-[11px] opacity-60">{copy.likesNote}</p>
           </div>
         </header>
 
+        <div role="group" aria-label={copy.filterGroupLabel} className="flex flex-wrap gap-2">
+          {filters.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={filter === f}
+              onClick={() => selectFilter(f)}
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                filter === f
+                  ? 'bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-900 dark:ring-white'
+                  : 'bg-white/40 text-neutral-700 ring-black/10 hover:bg-white/60 dark:bg-white/10 dark:text-neutral-200 dark:ring-white/20'
+              }`}
+            >
+              {copy.filters[f]}
+            </button>
+          ))}
+        </div>
+
         {posts.length === 0 ? (
           <p className="py-8 text-center text-sm opacity-70">{copy.emptyState}</p>
+        ) : filteredPosts.length === 0 ? (
+          <p className="py-8 text-center text-sm opacity-70">{copy.emptyFilterState}</p>
         ) : (
           <>
             <ul className="flex flex-col gap-5" aria-label={copy.feedPostsLabel}>
               {visiblePosts.map((post) => {
                 const liked = likedIds.has(post.id);
+                const bookmarked = bookmarkedIds.has(post.id);
                 const subject = ariaSubject(post);
                 return (
                   <li key={post.id} className="min-w-0" data-feed-post-id={post.id}>
                     <article className={`overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20 ${highlightedPostId === post.id ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}>
-                      <div className="relative cursor-pointer select-none" onDoubleClick={() => handleImageDoubleActivate(post)} onTouchEnd={() => handleImageTouchEnd(post)}>
-                        <PostImage post={post} />
+                      <div className="flex items-center gap-2 px-3 pt-3">
+                        <img
+                          src={identity.avatar3dPath}
+                          alt=""
+                          className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/20"
+                        />
+                        <span className="text-sm font-semibold">{identity.name}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${TYPE_TONE[post.type]}`}>
+                          {copy.typeLabels[post.type]}
+                        </span>
+                        <time dateTime={post.date} className="ml-auto text-[11px] text-neutral-600 dark:text-neutral-400">
+                          {formatFeedDate(post.date)}
+                        </time>
+                      </div>
+
+                      {post.caption.trim() && (
+                        <p className="whitespace-pre-wrap break-words px-3 pb-2 pt-2 text-sm leading-relaxed [overflow-wrap:anywhere]">
+                          {post.caption}
+                        </p>
+                      )}
+
+                      <div
+                        className="relative cursor-pointer select-none"
+                        onDoubleClick={() => handleImageDoubleActivate(post)}
+                        onTouchEnd={() => handleImageTouchEnd(post)}
+                      >
+                        <PostCover post={post} />
                         {burstPostId === post.id && !motionDisabled && (
                           <motion.div
                             role="img"
@@ -398,7 +520,21 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           </motion.div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 px-3 pt-2.5">
+
+                      {post.tags && post.tags.length > 0 && (
+                        <div role="group" aria-label={copy.tagsLabel} className="flex flex-wrap gap-1.5 px-3 pt-2">
+                          {post.tags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-black/5 px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:bg-white/10 dark:text-neutral-200"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 px-3 py-2">
                         <button
                           type="button"
                           aria-pressed={liked}
@@ -422,15 +558,19 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           <Share2 className="h-5 w-5" aria-hidden="true" />
                           <span>{copy.shareButton}</span>
                         </button>
-                        <time dateTime={post.date} className="ml-auto text-[11px] text-neutral-600 dark:text-neutral-400">
-                          {formatFeedDate(post.date)}
-                        </time>
+                        <button
+                          type="button"
+                          aria-pressed={bookmarked}
+                          aria-label={fillTemplate(bookmarked ? copy.bookmarkedLabel : copy.bookmarkLabel, { caption: subject })}
+                          title={bookmarked ? copy.bookmarkedButton : copy.bookmarkButton}
+                          onClick={() => toggleBookmark(post.id)}
+                          className={`ml-auto rounded-full p-1.5 ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20 ${
+                            bookmarked ? 'text-indigo-600 dark:text-indigo-300' : 'text-neutral-600 dark:text-neutral-300'
+                          }`}
+                        >
+                          <Bookmark className="h-5 w-5" fill={bookmarked ? 'currentColor' : 'none'} aria-hidden="true" />
+                        </button>
                       </div>
-                      {post.caption.trim() && (
-                        <p className="whitespace-pre-wrap break-words px-3 pb-3 pt-1 text-sm leading-relaxed [overflow-wrap:anywhere]">
-                          {post.caption}
-                        </p>
-                      )}
                     </article>
                   </li>
                 );
@@ -446,7 +586,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                     aria-hidden="true"
                     className={`overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20 ${motionDisabled ? '' : 'animate-pulse'}`}
                   >
-                    <div className="aspect-[4/3] w-full bg-neutral-300/50 dark:bg-neutral-600/40" />
+                    <div className="aspect-[16/10] w-full bg-neutral-300/50 dark:bg-neutral-600/40" />
                     <div className="space-y-2 p-3">
                       <div className="h-3 w-2/5 rounded bg-neutral-300/60 dark:bg-neutral-600/50" />
                       <div className="h-3 w-3/4 rounded bg-neutral-300/60 dark:bg-neutral-600/50" />
@@ -454,6 +594,29 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                   </div>
                 ))}
               </div>
+            )}
+
+            {nextPost && !loading && (
+              <button
+                type="button"
+                onClick={loadMore}
+                aria-label={copy.loadMore}
+                className="group relative block w-full overflow-hidden rounded-2xl border border-dashed border-black/15 bg-white/20 text-left transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10"
+              >
+                <span aria-hidden="true" className="block max-h-24 overflow-hidden px-3 pt-3 opacity-60">
+                  <span className="flex items-center gap-2 text-xs font-semibold">
+                    <img src={identity.avatar3dPath} alt="" className="h-5 w-5 rounded-full object-cover" />
+                    {identity.name}
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${TYPE_TONE[nextPost.type]}`}>
+                      {copy.typeLabels[nextPost.type]}
+                    </span>
+                  </span>
+                  <span className="mt-1 block truncate text-sm">{nextPost.caption}</span>
+                </span>
+                <span className="flex items-center justify-center pb-2 pt-1 text-xs font-semibold text-indigo-600 dark:text-indigo-300">
+                  {copy.loadMore}
+                </span>
+              </button>
             )}
 
             {exhausted && (

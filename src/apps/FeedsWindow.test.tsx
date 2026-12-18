@@ -2,7 +2,7 @@ import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
 import { FeedsWindow, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
 import App from '../App';
-import { content, type FeedPost } from '../content/content';
+import { content, type FeedPost, type FeedPostType } from '../content/content';
 
 // v3-06 supersedes the v1 grid + post-detail UI: the stream renders batches
 // of 4 with a sentinel, like/share actions and persisted likes. Seams used
@@ -98,8 +98,8 @@ describe('Feeds stream (v3-06: header + first batch)', () => {
   it('shows profile header with post count derived from total content posts', () => {
     render(<FeedsWindow posts={makePosts(9)} />);
     const avatar = screen.getByRole('img', { name: new RegExp(content.identity.name) });
-    expect(avatar).toHaveAttribute('src', content.identity.avatarPath);
-    expect(screen.getByText(content.identity.name)).toBeInTheDocument();
+    expect(avatar).toHaveAttribute('src', content.identity.avatar3dPath);
+    expect(screen.getAllByText(content.identity.name).length).toBeGreaterThan(0);
     expect(screen.getByText(content.identity.role)).toBeInTheDocument();
     expect(screen.getByText(/9\s+posts/i)).toBeInTheDocument();
   });
@@ -109,7 +109,8 @@ describe('Feeds stream (v3-06: header + first batch)', () => {
     expect(postList()).toBe(4);
     expect(screen.getByText('p fixture post 1')).toBeInTheDocument();
     expect(screen.getByText('p fixture post 4')).toBeInTheDocument();
-    expect(screen.queryByText('p fixture post 5')).not.toBeInTheDocument();
+    const list = screen.getByRole('list', { name: /feed posts/i });
+    expect(within(list).queryByText('p fixture post 5')).not.toBeInTheDocument();
     expect(screen.getByText('Dec 15, 2025')).toBeInTheDocument();
     expect(document.querySelector('time[dateTime="2025-12-15"]')).not.toBeNull();
     expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
@@ -118,7 +119,7 @@ describe('Feeds stream (v3-06: header + first batch)', () => {
     render(<FeedsWindow />);
     expect(postList()).toBe(4);
     expect(screen.getByText(content.feedPosts[0].caption)).toBeInTheDocument();
-    expect(screen.queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: /feed posts/i })).queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
     expect(screen.getByText(new RegExp(`${content.feedPosts.length}\\s+posts`, 'i'))).toBeInTheDocument();
   });
 });
@@ -305,7 +306,7 @@ describe('Feeds stream (v3-06: share)', () => {
     expect(share).toHaveBeenCalledWith({
       title: `Post by ${content.identity.name}`,
       text: 'share fixture post 1',
-      url: `${window.location.origin}/#feeds/share-1`,
+      url: `${window.location.origin}${window.location.pathname}?app=feeds&post=share-1`,
     });
     expect(writeText).not.toHaveBeenCalled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
@@ -328,7 +329,7 @@ describe('Feeds stream (v3-06: share)', () => {
     fireEvent.click(screen.getByRole('button', { name: /share post: copy fixture post 1/i }));
     const toast = await screen.findByRole('status');
     expect(toast).toHaveTextContent('Link copied');
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#feeds/copy-1`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}?app=feeds&post=copy-1`);
   });
 
   it('copy toast auto-dismisses after ~2s', async () => {
@@ -348,12 +349,123 @@ describe('Feeds stream (v3-06: share)', () => {
   });
 });
 
+function makeTypedPosts(): FeedPost[] {
+  const specs: Array<[FeedPostType, string]> = [
+    ['activities', 'a1'],
+    ['guides', 'g1'],
+    ['projects', 'pr1'],
+    ['activities', 'a2'],
+    ['guides', 'g2'],
+    ['projects', 'pr2'],
+  ];
+  return specs.map(([type, id], i) => ({
+    id: `${type}-${id}`,
+    caption: `${type} post ${id}`,
+    date: `2026-01-0${i + 1}`,
+    type,
+  }));
+}
+
+const filterGroup = () => screen.getByRole('group', { name: /filter posts/i });
+const feedList = () => screen.getByRole('list', { name: /feed posts/i });
+
+describe('Feeds filters (v5-08)', () => {
+  it('renders All / Activities / Guides / Projects with All selected, then filters to matching posts', () => {
+    render(<FeedsWindow posts={makeTypedPosts()} />);
+    expect(within(filterGroup()).getByRole('button', { name: /^all$/i })).toHaveAttribute('aria-pressed', 'true');
+    for (const label of [/^activities$/i, /^guides$/i, /^projects$/i]) {
+      expect(within(filterGroup()).getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false');
+    }
+
+    fireEvent.click(within(filterGroup()).getByRole('button', { name: /^guides$/i }));
+    expect(within(filterGroup()).getByRole('button', { name: /^guides$/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(filterGroup()).getByRole('button', { name: /^all$/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(feedList()).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(feedList()).getByText('guides post g1')).toBeInTheDocument();
+    expect(within(feedList()).queryByText('activities post a1')).not.toBeInTheDocument();
+    expect(screen.getByText('2 posts')).toBeInTheDocument();
+  });
+
+  it('an empty filter shows the empty-filter state, never the end-of-feed state', () => {
+    render(<FeedsWindow posts={makePosts(3, 'onlyact')} />);
+    fireEvent.click(within(filterGroup()).getByRole('button', { name: /^guides$/i }));
+    expect(screen.getByText(/no posts in this filter yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument();
+    expect(postList()).toBe(0);
+    // Returning to All restores the stream.
+    fireEvent.click(within(filterGroup()).getByRole('button', { name: /^all$/i }));
+    expect(postList()).toBe(3);
+  });
+});
+
+describe('Feeds bookmark + next-post peek (v5-08)', () => {
+  it('bookmark toggles per post with an honest pressed state', () => {
+    render(<FeedsWindow posts={makePosts(2, 'bm')} />);
+    const bookmark = screen.getByRole('button', { name: /bookmark post: bm fixture post 1/i });
+    expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(bookmark);
+    const saved = screen.getByRole('button', { name: /remove bookmark: bm fixture post 1/i });
+    expect(saved).toHaveAttribute('aria-pressed', 'true');
+    // Isolation: the second post is untouched.
+    expect(screen.getByRole('button', { name: /bookmark post: bm fixture post 2/i })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(saved);
+    expect(screen.getByRole('button', { name: /bookmark post: bm fixture post 1/i })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('peeks the next post and lets keyboard users load the next batch', () => {
+    vi.useFakeTimers();
+    render(<FeedsWindow posts={makePosts(6, 'peek')} />);
+    expect(postList()).toBe(4);
+    expect(screen.getByText('peek fixture post 5')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /load more posts/i }));
+    act(() => vi.advanceTimersByTime(0));
+    expect(postList()).toBe(6);
+    expect(screen.queryByRole('button', { name: /load more posts/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/all caught up/i)).toBeInTheDocument();
+  });
+});
+
+describe('Feeds content truth (v5-08)', () => {
+  it('uses the supplied 3D avatar in the header', () => {
+    render(<FeedsWindow posts={makePosts(1, 'av')} />);
+    expect(screen.getByRole('img', { name: new RegExp(content.identity.name) })).toHaveAttribute(
+      'src',
+      content.identity.avatar3dPath,
+    );
+    expect(
+      feedList().querySelectorAll(`img[src="${content.identity.avatar3dPath}"]`).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('composes a real topic cover instead of a generic Feed placeholder', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'cover-truth',
+        caption: 'Terraform state locking',
+        date: '2026-02-02',
+        type: 'guides',
+        cover: { title: 'Terraform state locking', subtitle: 'remote backend' },
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    expect(screen.getByRole('img', { name: /Terraform state locking/ })).toBeInTheDocument();
+    expect(screen.getByText('remote backend')).toBeInTheDocument();
+    expect(screen.queryByText('Feed')).not.toBeInTheDocument();
+  });
+
+  it('renders the demoexam launch post first', () => {
+    render(<FeedsWindow />);
+    expect(content.feedPosts[0].id).toBe('demoexam-launch');
+    expect(within(feedList()).getAllByRole('listitem')[0]).toHaveTextContent(/demoexam/i);
+  });
+});
+
 describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
-  it('empty caption and missing image render the gradient fallback, date, and named like/share actions', () => {
-    const posts: FeedPost[] = [{ id: 'edge-empty', imagePath: '', caption: '', date: '2025-01-05', type: 'activities' }];
+  it('empty caption and missing image render a composed topic cover, date, and named like/share actions', () => {
+    const posts: FeedPost[] = [{ id: 'edge-empty', caption: '', date: '2025-01-05', type: 'activities' }];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText('Jan 5, 2025')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /feed post image/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /activity/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /like post: Jan 5, 2025/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /share post: Jan 5, 2025/i })).toBeInTheDocument();
     expect(screen.queryByText(/no caption/i)).not.toBeInTheDocument();
@@ -399,12 +511,13 @@ describe('Feeds window (slice 5: app wiring)', () => {
     unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open feeds/i }));
     const dialog = await screen.findByRole('dialog', { name: /feeds/i });
-    expect(within(dialog).getByText(content.identity.name)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(content.identity.name).length).toBeGreaterThan(0);
     expect(within(dialog).getByText(`${content.feedPosts.length} posts`)).toBeInTheDocument();
+    const list = within(dialog).getByRole('list', { name: /feed posts/i });
     for (const post of content.feedPosts.slice(0, 4)) {
-      expect(within(dialog).getByText(post.caption)).toBeInTheDocument();
+      expect(within(list).getByText(post.caption)).toBeInTheDocument();
     }
-    expect(within(dialog).queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
+    expect(within(list).queryByText(content.feedPosts[4].caption)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/placeholder in the desktop shell/i)).not.toBeInTheDocument();
   });
 

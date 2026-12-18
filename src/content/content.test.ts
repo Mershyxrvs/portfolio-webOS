@@ -133,7 +133,10 @@ describe('content contract', () => {
     expect(oci.inProgress).toBeUndefined();
     expect(oci.credentialUrl).toBeUndefined();
     for (const f of content.feedPosts) {
-      expect(f.imagePath).toMatch(/^\//);
+      // v5-08: a post ships either a supplied image or an honest composed cover.
+      if (f.imagePath !== undefined) expect(f.imagePath).toMatch(/^\//);
+      else expect(f.cover?.title.trim()).toBeTruthy();
+      expect(f.cover?.title.trim()).toBeTruthy();
       expect(f.caption.trim()).toBeTruthy();
       expect(f.date.trim()).toBeTruthy();
       // v5-01: posts declare their type; likes are per-visitor only, so no
@@ -255,7 +258,7 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 like-count assertion: posts keep their DevOps
   // captions and 2026 dates, but no fabricated global like count ships.
   it('feed posts keep 2026 DevOps captions without global like counts (v5-01)', () => {
-    expect(content.feedPosts).toHaveLength(9);
+    expect(content.feedPosts).toHaveLength(10);
     for (const f of content.feedPosts) {
       expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
     }
@@ -281,7 +284,7 @@ describe('content contract', () => {
     expect(head).toBe('%PDF-');
   });
 
-  it('feed posts have valid ISO YYYY-MM-DD dates and existing image assets', () => {
+  it('feed posts have valid ISO YYYY-MM-DD dates and real covers (v5-08)', () => {
     for (const f of content.feedPosts) {
       expect(f.date, `feed ${f.id} date is ISO`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       const [y, mo, d] = f.date.split('-').map(Number);
@@ -289,8 +292,24 @@ describe('content contract', () => {
       expect(parsed.getUTCFullYear(), `feed ${f.id} year valid`).toBe(y);
       expect(parsed.getUTCMonth(), `feed ${f.id} month valid`).toBe(mo - 1);
       expect(parsed.getUTCDate(), `feed ${f.id} day valid`).toBe(d);
-      const rel = f.imagePath.replace(/^\//, '');
-      expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.imagePath}`).toBe(true);
+      if (f.imagePath) {
+        const rel = f.imagePath.replace(/^\//, '');
+        expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.imagePath}`).toBe(true);
+      }
+      // Never the old generic "Feed" placeholder: every post has a real topic cover.
+      expect(f.cover?.title.trim(), `feed ${f.id} cover`).toBeTruthy();
+      expect(f.cover?.title, `feed ${f.id} not a Feed placeholder`).not.toBe('Feed');
+    }
+    // The generic feed-*.svg placeholders are no longer shipped as post covers.
+    expect(content.feedPosts.filter((f) => /\/feed-\d+\.svg$/.test(f.imagePath ?? ''))).toHaveLength(0);
+  });
+
+  it('demoexam leads the feed and the 3D avatar is a real shipped asset (v5-08)', () => {
+    expect(content.feedPosts[0].id).toBe('demoexam-launch');
+    expect(content.feedPosts[0].caption).toMatch(/demoexam/i);
+    expect(existsSync(join(process.cwd(), 'public', content.identity.avatar3dPath.replace(/^\//, '')))).toBe(true);
+    for (const path of assetPaths()) {
+      expect(existsSync(join(process.cwd(), 'public', path.replace(/^\//, ''))), `asset exists: ${path}`).toBe(true);
     }
   });
 

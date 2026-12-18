@@ -84,6 +84,7 @@ let rememberedView: RememberedView = { selectedId: null, listScrollTop: 0, detai
 export function resetProjectDetailViewStateForTests(): void {
   rememberedView = { selectedId: null, listScrollTop: 0, detailScrollTop: 0 };
   projectsCardTargetSeam.clear();
+  projectsDetailTargetSeam.clear();
 }
 
 /**
@@ -106,6 +107,30 @@ export function subscribeProjectsCardTarget(
 
 export function currentProjectsCardTarget(): ProjectsCardTarget | null {
   const t = projectsCardTargetSeam.current();
+  return t ? { projectId: t.id, nonce: t.nonce } : null;
+}
+
+/**
+ * Deep-link detail seam (v5 ticket 06): open a specific project's detail
+ * document from outside the window (e.g. `?app=projects&project=demoexam`).
+ * Mirrors the card-target seam: a target set before mount is honored on
+ * mount, and a nonce lets repeat targets to the same project re-fire.
+ */
+export interface ProjectsDetailTarget { projectId: string; nonce: number }
+const projectsDetailTargetSeam = createScrollTargetSeam();
+
+export function setProjectsDetailTarget(projectId: string): void {
+  projectsDetailTargetSeam.set(projectId);
+}
+
+export function subscribeProjectsDetailTarget(
+  listener: (t: ProjectsDetailTarget) => void,
+): () => void {
+  return projectsDetailTargetSeam.subscribe((t) => listener({ projectId: t.id, nonce: t.nonce }));
+}
+
+export function currentProjectsDetailTarget(): ProjectsDetailTarget | null {
+  const t = projectsDetailTargetSeam.current();
   return t ? { projectId: t.id, nonce: t.nonce } : null;
 }
 
@@ -157,6 +182,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
   );
   const [unavailableFor, setUnavailableFor] = useState<'live' | 'github' | null>(null);
   const [cardTarget, setCardTarget] = useState<ProjectsCardTarget | null>(() => currentProjectsCardTarget());
+  const [detailTarget, setDetailTarget] = useState<ProjectsDetailTarget | null>(() => currentProjectsDetailTarget());
   const [highlightedCardId, setHighlightedCardId] = useState<string | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -231,6 +257,23 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
       highlightTimerRef.current = setTimeout(() => setHighlightedCardId(null), SCROLL_TARGET_HIGHLIGHT_MS);
     }
   }, [cardTarget, selectedProject, projects]);
+
+  // Deep-link detail target (v5-06): open the requested project's detail.
+  // Consumed once (the seam is cleared) so a later remount does not replay it.
+  useEffect(() => subscribeProjectsDetailTarget(setDetailTarget), []);
+  const handledDetailTargetNonceRef = useRef(0);
+  useEffect(() => {
+    if (!detailTarget || handledDetailTargetNonceRef.current === detailTarget.nonce) return;
+    handledDetailTargetNonceRef.current = detailTarget.nonce;
+    projectsDetailTargetSeam.clear();
+    const project = projects.find((p) => p.id === detailTarget.projectId);
+    if (!project) return; // stale id: resolution already fell back to the list
+    rememberedView.listScrollTop = listScrollRef.current?.scrollTop ?? rememberedView.listScrollTop;
+    rememberedView.detailScrollTop = 0;
+    rememberedView.selectedId = project.id;
+    setUnavailableFor(null);
+    setSelectedId(project.id);
+  }, [detailTarget, projects]);
 
   useEffect(() => () => {
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);

@@ -20,6 +20,14 @@ import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
 import { useTerminalSeams } from './os/useTerminalSeams';
 import { useActivitiesOverview } from './os/useActivitiesOverview';
 import {
+  parseDeepLink,
+  resolveDeepLink,
+  serializeDeepLink,
+  type DeepLinkResolution,
+} from './os/deepLink';
+import { setProjectsDetailTarget } from './apps/ProjectsWindow';
+import { setFeedsScrollTarget } from './apps/FeedsWindow';
+import {
   dockIconSelector,
   measureElementCenter,
   useMotionDisabled,
@@ -155,6 +163,16 @@ export default function App() {
     closeMobileSheet,
   });
 
+  // Terminal `demoexam` (v5-11): focus the flagship project's detail, then
+  // open Projects through the normal shell path (desktop window or mobile sheet).
+  const terminalOpenProject = useCallback(
+    (projectId: string, originPoint?: Parameters<typeof terminalOpenApp>[1]) => {
+      setProjectsDetailTarget(projectId);
+      terminalOpenApp('projects', originPoint);
+    },
+    [terminalOpenApp],
+  );
+
   // App-opening handlers gated to the desktop phase (v4-02): while locked
   // the desktop subtree is inert/aria-hidden behind the overlay, and these
   // guards make even programmatic activations (dock, desktop icons, mobile
@@ -171,6 +189,72 @@ export default function App() {
     },
     [openMobileApp, powerPhase],
   );
+
+  // v5-06 deep links: ?app=<id>[&project=<id>|&post=<id>]. Resolved once
+  // against the live app/content ids; a valid app is a recruiter fast path
+  // that skips boot + lock, an unknown app is the normal lock-screen entry,
+  // and stale project/post ids fall back to the app's default view.
+  const initialDeepLinkRef = useRef<DeepLinkResolution>(
+    resolveDeepLink(
+      parseDeepLink(typeof window === 'undefined' ? '' : window.location.search),
+      APP_IDS,
+      content.projects.map((p) => p.id),
+      content.feedPosts.map((p) => p.id),
+    ),
+  );
+  const deepLinkPendingRef = useRef(initialDeepLinkRef.current.kind === 'app');
+  useEffect(() => {
+    if (!deepLinkPendingRef.current) return;
+    if (powerPhase === 'boot') {
+      skipBoot();
+      return;
+    }
+    if (powerPhase !== 'locked' && powerPhase !== 'desktop') return;
+    deepLinkPendingRef.current = false;
+    const target = initialDeepLinkRef.current;
+    if (target.kind !== 'app') return;
+    if (powerPhase === 'locked') unlock();
+    if (target.project) setProjectsDetailTarget(target.project);
+    if (target.post) setFeedsScrollTarget(target.post);
+    const appId = target.app as AppId;
+    if (isMobile) openMobileApp(appId);
+    else openApp(appId);
+  }, [powerPhase, skipBoot, unlock, isMobile, openMobileApp, openApp]);
+
+  // Keep the URL in sync with in-app navigation via replaceState (no reload,
+  // OS state untouched). The app already in the URL is left alone so landing
+  // on a deep link never strips its project/post params, and the first
+  // desktop render after a plain unlock does not invent ?app=about-me.
+  const activeAppIdForUrl: AppId | null =
+    powerPhase === 'desktop'
+      ? isMobile
+        ? mobileSheet.activeAppId
+        : windowManagerState.focusedId &&
+            windowManagerState.windows[windowManagerState.focusedId]?.status === 'open'
+          ? (windowManagerState.focusedId as AppId)
+          : null
+      : null;
+  const urlSyncNavigatedRef = useRef(false);
+  useEffect(() => {
+    if (powerPhase !== 'desktop') return;
+    const current = parseDeepLink(window.location.search);
+    const currentApp = current.app ?? null;
+    if (activeAppIdForUrl === currentApp) {
+      urlSyncNavigatedRef.current = true;
+      return;
+    }
+    if (!urlSyncNavigatedRef.current && activeAppIdForUrl === DEFAULT_APP_ID && currentApp === null) {
+      urlSyncNavigatedRef.current = true;
+      return;
+    }
+    urlSyncNavigatedRef.current = true;
+    const query = serializeDeepLink(activeAppIdForUrl ? { app: activeAppIdForUrl } : null);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+    );
+  }, [activeAppIdForUrl, powerPhase]);
 
   // Single content renderer shared by desktop windows and mobile sheets;
   // the app-id -> window-component mapping lives in the app registry.
@@ -358,6 +442,7 @@ export default function App() {
       setTheme={handleSetTheme}
       openApp={terminalOpenApp}
       closeApp={terminalCloseApp}
+      openProject={terminalOpenProject}
       closeSelf={terminalCloseSelf}
       apps={APPS.map((a) => ({ id: a.id, title: a.title }))}
       sessionStatus={terminalSessionStatus}
