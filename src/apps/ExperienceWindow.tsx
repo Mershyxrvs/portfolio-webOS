@@ -53,27 +53,20 @@ export function ExperienceWindow({ experience = content.experience, skills = con
   const copy = content.copy.experience;
 
   return (
-    <div className="min-w-0 text-neutral-800 dark:text-neutral-100">
+    <div className="@container min-w-0 text-neutral-800 dark:text-neutral-100">
       <header className="sticky top-0 z-10 border-b border-black/10 bg-white/80 px-5 py-4 backdrop-blur dark:border-white/15 dark:bg-neutral-900/80 sm:px-8">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden="true"
-              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-600 shadow-[0_6px_16px_rgba(146,64,14,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] ring-1 ring-white/60 sm:flex"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-600 shadow-[0_6px_16px_rgba(146,64,14,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] ring-1 ring-white/60 sm:h-11 sm:w-11"
             >
-              <Trophy className="h-6 w-6 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
+              <Trophy className="h-5 w-5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)] sm:h-6 sm:w-6" />
             </span>
             <div className="min-w-0">
               <h3 className="text-xl font-bold leading-tight sm:text-2xl">{copy.title}</h3>
               <p className="mt-1 max-w-prose text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
                 {copy.subtitle}
-              </p>
-              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-neutral-600 dark:text-neutral-300">
-                <span className="font-semibold text-neutral-800 dark:text-neutral-100">{identity.name}</span>
-                <span aria-hidden="true">·</span>
-                <span>{identity.role}</span>
-                <span aria-hidden="true">·</span>
-                <span>{identity.location}</span>
               </p>
             </div>
           </div>
@@ -88,17 +81,8 @@ export function ExperienceWindow({ experience = content.experience, skills = con
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-6xl min-w-0 gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          {experience.summary.trim() && (
-            <section aria-label={copy.summaryHeading} className="min-w-0">
-              <SectionHeading icon={Sparkles}>{copy.summaryHeading}</SectionHeading>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-700 [overflow-wrap:anywhere] dark:text-neutral-200">
-                {experience.summary}
-              </p>
-            </section>
-          )}
-
+      <div className="mx-auto grid max-w-6xl min-w-0 gap-6 p-5 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @3xl:items-start">
+        <div data-testid="experience-main-column" className="flex min-w-0 flex-col gap-6">
           {experience.experience.length > 0 && (
             <section aria-label={copy.experienceHeading} className="min-w-0">
               <SectionHeading icon={Briefcase}>{copy.experienceHeading}</SectionHeading>
@@ -152,15 +136,24 @@ export function ExperienceWindow({ experience = content.experience, skills = con
               </div>
             </section>
           )}
+
+          {experience.summary.trim() && (
+            <section aria-label={copy.summaryHeading} className="min-w-0">
+              <SectionHeading icon={Sparkles}>{copy.summaryHeading}</SectionHeading>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-700 [overflow-wrap:anywhere] dark:text-neutral-200">
+                {experience.summary}
+              </p>
+            </section>
+          )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <div data-testid="experience-side-column" className="flex min-w-0 flex-col gap-6">
           <section aria-label={copy.certificationsHeading} className="min-w-0">
             <SectionHeading icon={Trophy}>{copy.certificationsHeading}</SectionHeading>
             {experience.certifications.length === 0 ? (
               <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-300">{copy.certificationsEmptyState}</p>
             ) : (
-              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="mt-3 grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-1">
                 {experience.certifications.map((cert) => {
                   const inProgress = cert.inProgress === true;
                   return (
@@ -232,7 +225,10 @@ export function ExperienceWindow({ experience = content.experience, skills = con
         </div>
 
         {skills.some((g) => g.skills.length > 0) && (
-          <section aria-label={copy.skillsHeading} className="min-w-0 lg:col-span-2">
+          <section
+            aria-label={copy.skillsHeading}
+            className="min-w-0 border-t border-black/10 pt-6 dark:border-white/15 @3xl:col-span-2"
+          >
             <SectionHeading icon={Sparkles}>{copy.skillsHeading}</SectionHeading>
             <SkillsGroups
               groups={skills}
