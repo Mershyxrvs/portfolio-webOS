@@ -48,6 +48,17 @@ body {
   --os-glass-blur: 26px;
   --os-glass-saturate: 185%;
   --os-glass-highlight: rgba(255, 255, 255, 0.82);
+  /*
+   * Window-body surface contract (v5 parity 09): the base surface is opaque
+   * enough that text from an overlapping window behind never ghosts through,
+   * and the body scrim is the stronger layer long body text sits on. Kept
+   * below 1 so the wallpaper still shows through the glass. Read by
+   * glass-legibility-v5-parity.test.ts, which composites these over the
+   * worst-case wallpaper regions and checks >= 4.5:1 body text.
+   */
+  --os-window-surface: rgba(255, 255, 255, 0.9);
+  --os-window-body-scrim: rgba(255, 255, 255, 0.4);
+  --os-window-text: #1f2937;
 }
 
 .dark {
@@ -55,6 +66,9 @@ body {
   --os-shadow-2: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
   --os-shadow-3: 0 24px 70px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.4);
   --os-glass-highlight: rgba(255, 255, 255, 0.22);
+  --os-window-surface: rgba(24, 26, 36, 0.9);
+  --os-window-body-scrim: rgba(8, 10, 18, 0.4);
+  --os-window-text: #f5f5f5;
 }
 
 /*
@@ -106,9 +120,18 @@ body {
   background-color: rgba(10, 12, 20, 0.55);
 }
 
+/*
+ * Window body (v5 parity 09). The frame keeps the refractive highlight
+ * gradients, but the base is the legible surface token instead of the old
+ * ~0.6-alpha frost, so an overlapping window's text cannot ghost through.
+ * Long body text then sits on the stronger body scrim.
+ */
 .glass-window {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.58));
+  background-color: var(--os-window-surface);
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.22) 100%),
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.45), transparent 56%),
+    radial-gradient(110% 90% at 92% 100%, rgba(126, 196, 255, 0.14), transparent 62%);
   backdrop-filter: blur(30px) saturate(170%);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   border: 1px solid rgba(255, 255, 255, 0.72);
@@ -117,9 +140,16 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+.glass-window [data-window-body] {
+  background-color: var(--os-window-body-scrim);
+}
+
 .dark .glass-window {
-  background:
-    linear-gradient(180deg, rgba(34, 36, 48, 0.88), rgba(22, 24, 32, 0.8));
+  background-color: var(--os-window-surface);
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.06) 100%),
+    radial-gradient(120% 90% at 12% 0%, rgba(180, 214, 255, 0.12), transparent 58%),
+    radial-gradient(110% 90% at 92% 100%, rgba(120, 140, 255, 0.1), transparent 64%);
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow:
     var(--os-shadow-3),
