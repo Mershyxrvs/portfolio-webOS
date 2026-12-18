@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 06 (Deep-link router)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Filter chips narrow the list correctly, with a helpful empty state when nothing matches.
 - [ ] demoexam appears first with flagship styling, an architecture cover, a Case study badge, and no invented or dead live/GitHub link.
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] The detail view shows overview, architecture, highlights, and tech stack, with a working back action.
 - [ ] A project deep link opens and focuses the matching card/detail.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit ee78e2f). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

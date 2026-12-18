@@ -4,7 +4,7 @@
 
 Blocked by: 03, 04, 05, 07, 08, 09, 10, 11
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Every app is reachable from the mobile home/dock and opens as one full-screen sheet at a time with a clear close/back path.
 - [ ] Lock screen, home/About + widget, Projects, demoexam detail, Feeds, Experience, Contact, and Terminal all have mobile layouts.
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] Tap targets are at least 44px and no interaction requires dragging.
 - [ ] Verified at real phone widths, not only in jsdom.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 6c706c3). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

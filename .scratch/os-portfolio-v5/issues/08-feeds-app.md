@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 06 (Deep-link router)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] The feed loads in pages as the visitor scrolls, with the next post peeking, a loading state, an end state, and an empty-filter state.
 - [ ] All / Activities / Guides / Projects filters show only matching posts.
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] The demoexam launch post is first, posts use the 3D avatar, and no cover is a generic "Feed" placeholder.
 - [ ] Posts and controls are keyboard and screen-reader reachable.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit e175269). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

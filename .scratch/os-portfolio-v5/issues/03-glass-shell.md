@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 02 (Day/night wallpaper + unified theme)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Desktop shows the mockup layout: branded menu bar with About/Projects/Feeds/Experience/Contact shortcuts, left app icons, right GitHub/LinkedIn icons, bottom dock.
 - [ ] Existing menu controls still work: logo menu, island clock, theme toggle, Spotlight, Activities overview.
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] One corner-radius/shadow/depth scale is used across menu bar, windows, dock, icons, and popovers; reduced-transparency fallback keeps the same layout.
 - [ ] The Contact Send button and a maximized Projects window are fully visible above the dock.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit f8beeda). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

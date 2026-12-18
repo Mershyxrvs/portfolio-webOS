@@ -4,7 +4,7 @@
 
 Blocked by: None (can start immediately)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Light theme renders the day landscape and dark theme renders the night landscape from the supplied assets.
 - [ ] One toggle switches glass theme and wallpaper together and persists across reloads.
@@ -13,3 +13,7 @@ Status: ready-for-agent
 - [ ] Reduced-motion and low-power contexts fall back to the static image without breaking layout.
 - [ ] No parallax, video, or WebGL is introduced this round.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 350805d). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

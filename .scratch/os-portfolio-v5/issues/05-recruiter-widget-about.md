@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] About Me opens by default after unlock, with the widget visible beside it on desktop.
 - [ ] Widget shows name, role, location, one-line pitch, and the three actions.
@@ -12,3 +12,7 @@ Status: ready-for-agent
 - [ ] Widget shows currently-learning and latest-project lines sourced from content.
 - [ ] On mobile the widget and About stack without losing any action.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 828e32b). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

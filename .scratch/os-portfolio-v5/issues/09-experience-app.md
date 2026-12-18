@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Work Experience, Education, Certifications, and Skills appear as one coherent document.
 - [ ] Download Résumé downloads the current PDF.
@@ -12,3 +12,7 @@ Status: ready-for-agent
 - [ ] Dates, institutions, roles, and certifications match the content source exactly; none are copied from the mockups.
 - [ ] Readable at mobile width and at 200% zoom.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 52da2dc). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

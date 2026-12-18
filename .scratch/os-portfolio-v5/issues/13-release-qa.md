@@ -4,7 +4,7 @@
 
 Blocked by: 12 (Mobile parity pass)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Focus is visible on glass, dialogs trap focus and close on Escape, focus returns sensibly, and icon-only controls have accessible names.
 - [ ] Covers and feed images have alt text; every interactive element has hover, focus, active, and disabled states.
@@ -15,3 +15,7 @@ Status: ready-for-agent
 - [ ] No placeholder identity, covers, or dead links remain; the full test suite is green.
 - [ ] QA notes/README are updated with the v5 result and any deferred items.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit fbd7120). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

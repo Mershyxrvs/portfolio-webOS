@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] Lock screen shows a large live clock, date, Mershy, role, Bangkok, open-to-roles line, and the motto.
 - [ ] Unlock enters the desktop; Skip to projects lands on Projects with demoexam first.
@@ -12,3 +12,7 @@ Status: ready-for-agent
 - [ ] Fully keyboard operable (Enter/Space/Escape as appropriate) with sensible focus after unlock.
 - [ ] Reduced motion keeps only a fade; mobile shows a large-tap-target version.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 41258f8). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.

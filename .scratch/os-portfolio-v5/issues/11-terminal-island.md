@@ -4,7 +4,7 @@
 
 Blocked by: 01 (Identity & content truth), 06 (Deep-link router)
 
-Status: ready-for-agent
+Status: resolved
 
 - [ ] `demoexam` opens the demoexam project detail; `projects` lists all five real projects; `socials` prints the real GitHub, LinkedIn, and email.
 - [ ] Existing commands, the MERSHY ASCII banner, neofetch, and help output still work.
@@ -12,3 +12,7 @@ Status: ready-for-agent
 - [ ] Calendar, weather, and activities continue to work in the Island.
 - [ ] Unknown commands and unknown apps still fail gracefully.
 - [ ] Spec: `.scratch/os-portfolio-v5/spec.md`.
+
+## Comments
+
+- 2026-12-18: Implemented and merged into `integration/os-portfolio-v5` (commit 17cc363). Review fixes landed in `ec40b45`. Full suite green (525 tests), production build passing.
