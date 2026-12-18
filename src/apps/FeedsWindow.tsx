@@ -4,6 +4,7 @@ import { Heart, Share2 } from 'lucide-react';
 import { content, type FeedPost, type Identity } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
+import { serializeDeepLink } from '../os/deepLink';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -319,7 +320,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
   };
 
   const handleShare = async (post: FeedPost) => {
-    const url = `${window.location.origin}/#feeds/${post.id}`;
+    const url = `${window.location.origin}${window.location.pathname}?${serializeDeepLink({ app: 'feeds', post: post.id })}`;
     const shareData = {
       title: fillTemplate(copy.shareTitle, { name: identity.name }),
       text: post.caption.trim() || fillTemplate(copy.shareTextFallback, { date: formatFeedDate(post.date) }),

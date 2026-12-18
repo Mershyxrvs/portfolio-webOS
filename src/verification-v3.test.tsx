@@ -347,7 +347,7 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     shareBtn.focus();
     expect(document.activeElement).toBe(shareBtn);
     fireEvent.click(shareBtn);
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#feeds/gate-1`));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}?app=feeds&post=gate-1`));
     expect(await screen.findByText(content.copy.feeds.linkCopied)).toBeInTheDocument();
 
     // Reload = remount against the same localStorage.
