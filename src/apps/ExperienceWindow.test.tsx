@@ -17,7 +17,8 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     render(<ExperienceWindow />);
     const exp = content.experience;
     expect(screen.getByText(exp.summary)).toBeInTheDocument();
-    expect(screen.getByText(content.identity.name)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: content.copy.experience.title })).toBeInTheDocument();
+    expect(screen.getByText(content.copy.experience.subtitle)).toBeInTheDocument();
     for (const job of exp.experience) {
       expect(screen.getByText(job.role)).toBeInTheDocument();
       expect(screen.getByText(job.organization)).toBeInTheDocument();
@@ -57,6 +58,36 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     const link = screen.getByRole('link', { name: /download résumé/i });
     expect(link.getAttribute('href')).toBe(content.identity.resumePath);
     expect(link).toHaveAttribute('download');
+  });
+
+  // v5-parity 06: the header is the design page's title row.
+  it('header shows the trophy tile, title and subtitle beside the Download Résumé action', () => {
+    render(<ExperienceWindow />);
+    const header = screen.getByRole('banner');
+    expect(within(header).getByRole('heading', { name: content.copy.experience.title })).toBeInTheDocument();
+    expect(within(header).getByText(content.copy.experience.subtitle)).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: /download résumé/i })).toBeInTheDocument();
+    expect(header.querySelector('svg'), 'trophy tile glyph').not.toBeNull();
+  });
+
+  // v5-parity 06: Work Experience + Education + Summary form the main column,
+  // Certifications sits beside it, and Skills spans the footer. The CSS
+  // collapses this grid to one column on a short window; the grouping is the
+  // stable contract that makes that possible.
+  it('groups work, education and summary in the main column, certifications beside it, and skills in the footer', () => {
+    render(<ExperienceWindow />);
+    const copy = content.copy.experience;
+    const main = screen.getByTestId('experience-main-column');
+    const side = screen.getByTestId('experience-side-column');
+
+    for (const heading of [copy.experienceHeading, copy.educationHeading, copy.summaryHeading]) {
+      expect(within(main).getByRole('region', { name: heading })).toBeInTheDocument();
+    }
+    expect(within(side).getByRole('region', { name: copy.certificationsHeading })).toBeInTheDocument();
+
+    const skillsSection = screen.getByRole('region', { name: copy.skillsHeading });
+    expect(main.contains(skillsSection)).toBe(false);
+    expect(side.contains(skillsSection)).toBe(false);
   });
 
   // v5-09: one coherent document, not four separate apps.
