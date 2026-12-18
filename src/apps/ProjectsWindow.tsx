@@ -227,7 +227,7 @@ function TechChips({ technologies, label }: { technologies: string[]; label?: st
   );
 }
 
-function StatusBadge({ status }: { status: ProjectStatus }) {
+function StatusBadge({ status, className = '' }: { status: ProjectStatus; className?: string }) {
   const copy = content.copy.projects;
   const label =
     status === 'live' ? copy.statusLive : status === 'in-progress' ? copy.statusInProgress : copy.statusCaseStudy;
@@ -235,11 +235,98 @@ function StatusBadge({ status }: { status: ProjectStatus }) {
   return (
     <span
       data-project-status={status}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${style.badge}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${style.badge} ${className}`}
     >
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
       {label}
     </span>
+  );
+}
+
+/**
+ * One project card, used both for the full-width featured project and for
+ * every project in the remaining grid. The featured variant is the design
+ * page's lead card: horizontal on a wide window, Flagship badge, and the
+ * status badge pushed to the far edge. Only `View project` is ever rendered
+ * here; live/GitHub links belong to the detail footer and only exist when a
+ * real URL does.
+ */
+function ProjectCard({
+  project,
+  featured,
+  highlighted,
+  registerButton,
+  onOpen,
+}: {
+  project: Project;
+  featured: boolean;
+  highlighted: boolean;
+  registerButton: (el: HTMLButtonElement | null) => void;
+  onOpen: (project: Project) => void;
+}) {
+  const copy = content.copy.projects;
+  return (
+    <article
+      data-project-card-id={project.id}
+      data-project-featured={featured ? 'true' : undefined}
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl ring-1 transition ${
+        featured
+          ? 'bg-gradient-to-br from-indigo-100/70 via-white/50 to-sky-100/60 shadow-[4px_4px_0_0_rgba(79,70,229,0.30)] ring-indigo-400/50 @2xl:flex-row dark:from-indigo-500/15 dark:via-white/5 dark:to-sky-500/10 dark:ring-indigo-300/30'
+          : 'bg-white/40 ring-white/60 dark:bg-white/5 dark:ring-white/15'
+      } ${highlighted ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}
+    >
+      <div className={featured ? '@2xl:w-1/2 @2xl:shrink-0' : ''}>
+        <Cover project={project} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {featured && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">
+              <Star aria-hidden="true" className="h-3 w-3 fill-current" />
+              {copy.flagshipLabel}
+            </span>
+          )}
+          <StatusBadge status={project.status} className={featured ? 'ml-auto' : undefined} />
+        </div>
+        <h3
+          className={`flex items-center gap-1.5 font-semibold leading-snug text-neutral-800 dark:text-neutral-100 ${
+            featured ? 'text-lg @2xl:text-xl' : 'text-base'
+          }`}
+        >
+          {project.title}
+          {safeHref(project.liveUrl) && (
+            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
+          )}
+        </h3>
+        <p className="text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] dark:text-neutral-300">
+          {project.description}
+        </p>
+        {project.technologies.length > 0 && (
+          <TechChips
+            technologies={project.technologies}
+            label={fillTemplate(copy.technologiesLabel, { title: project.title })}
+          />
+        )}
+        {/* Single control for the card: the button's stretched ::after covers
+            the whole article, so a pointer click anywhere opens the detail
+            while keyboard users reach exactly one named control (no second
+            onClick on the article itself). */}
+        <button
+          type="button"
+          ref={registerButton}
+          onClick={() => onOpen(project)}
+          aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
+          className={`mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 ${
+            featured
+              ? 'bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-500'
+              : 'bg-white/60 text-indigo-700 ring-indigo-500/25 hover:bg-white dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20'
+          }`}
+        >
+          {copy.viewProjectButton}
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </div>
+    </article>
   );
 }
 
@@ -293,6 +380,14 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
 
   const selectedProject = projects.find((p) => p.id === selectedId) ?? null;
   const visibleProjects = filter === 'all' ? projects : projects.filter((p) => p.categories.includes(filter));
+  // The featured card is its own full-width block above the grid (parity 04).
+  // It is the flagship when that project survives the active filter; a filter
+  // that excludes it simply leaves the remaining grid, never a promoted
+  // non-flagship project.
+  const featuredProject = visibleProjects.find((p) => p.flagship) ?? null;
+  const gridProjects = featuredProject
+    ? visibleProjects.filter((p) => p.id !== featuredProject.id)
+    : visibleProjects;
 
   const openDetail = (project: Project) => {
     rememberedView.listScrollTop = listScrollRef.current?.scrollTop ?? rememberedView.listScrollTop;
@@ -429,7 +524,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
         onScroll={(e) => {
           rememberedView.listScrollTop = e.currentTarget.scrollTop;
         }}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className="min-h-0 flex-1 overflow-y-auto [container-type:inline-size]"
       >
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
@@ -474,69 +569,40 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
             {copy.filterEmpty}
           </p>
         ) : (
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
-            {visibleProjects.map((project) => {
-              const flagship = project.flagship === true;
-              return (
-                <article
-                  key={project.id}
-                  data-project-card-id={project.id}
-                  className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl ring-1 transition ${
-                    flagship
-                      ? 'sm:col-span-2 md:flex-row bg-gradient-to-br from-indigo-100/70 via-white/50 to-sky-100/60 shadow-[4px_4px_0_0_rgba(79,70,229,0.30)] ring-indigo-400/50 dark:from-indigo-500/15 dark:via-white/5 dark:to-sky-500/10 dark:ring-indigo-300/30'
-                      : 'bg-white/40 ring-white/60 dark:bg-white/5 dark:ring-white/15'
-                  } ${highlightedCardId === project.id ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}
-                >
-                  <div className={flagship ? 'md:w-1/2 md:shrink-0' : ''}>
-                    <Cover project={project} />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {flagship && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">
-                          <Star aria-hidden="true" className="h-3 w-3 fill-current" />
-                          {copy.flagshipLabel}
-                        </span>
-                      )}
-                      <StatusBadge status={project.status} />
-                    </div>
-                    <h3 className="flex items-center gap-1.5 text-base font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
-                      {project.title}
-                      {safeHref(project.liveUrl) && (
-                        <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 text-neutral-500 dark:text-neutral-400" />
-                      )}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] dark:text-neutral-300">
-                      {project.description}
-                    </p>
-                    {project.technologies.length > 0 && (
-                      <TechChips
-                        technologies={project.technologies}
-                        label={fillTemplate(copy.technologiesLabel, { title: project.title })}
-                      />
-                    )}
-                    {/* Single control for the card: the button's stretched
-                        ::after covers the whole article, so a pointer click
-                        anywhere opens the detail while keyboard users reach
-                        exactly one named control (no second onClick on the
-                        article itself). */}
-                    <button
-                      type="button"
-                      ref={(el) => {
-                        cardButtonRefs.current.set(project.id, el);
-                      }}
-                      onClick={() => openDetail(project)}
-                      aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
-                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition after:absolute after:inset-0 after:content-[''] hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
-                    >
-                      {copy.viewProjectButton}
-                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <>
+            {featuredProject && (
+              <div className="px-5 pt-4 pb-5">
+                <ProjectCard
+                  project={featuredProject}
+                  featured
+                  highlighted={highlightedCardId === featuredProject.id}
+                  registerButton={(el) => {
+                    cardButtonRefs.current.set(featuredProject.id, el);
+                  }}
+                  onOpen={openDetail}
+                />
+              </div>
+            )}
+            {gridProjects.length > 0 && (
+              <div
+                data-project-grid
+                className={`grid gap-4 px-5 pb-5 @lg:grid-cols-2 ${featuredProject ? '' : 'pt-4'}`}
+              >
+                {gridProjects.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    featured={false}
+                    highlighted={highlightedCardId === project.id}
+                    registerButton={(el) => {
+                      cardButtonRefs.current.set(project.id, el);
+                    }}
+                    onOpen={openDetail}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
