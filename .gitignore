@@ -32,3 +32,5 @@ site-certs/
 /skills/
 /skills-lock.json
 *.local.md
+
+node_modules
