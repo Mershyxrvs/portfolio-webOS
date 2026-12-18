@@ -134,7 +134,7 @@ describe('IslandPanel activities', () => {
     expect(screen.getByText(new RegExp(exp.organization, 'i'))).toBeInTheDocument();
     // ALL projects are activities now (panel scrolls if needed).
     for (const p of content.projects) {
-      expect(screen.getByRole('button', { name: new RegExp(p.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: new RegExp(`project: ${p.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') })).toBeInTheDocument();
     }
     expect(screen.getAllByRole('button', { name: /project:/i })).toHaveLength(content.projects.length);
   });
