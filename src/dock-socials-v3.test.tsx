@@ -1,9 +1,7 @@
-import { useRef, useState } from 'react';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import App from './App';
 import { content } from './content/content';
-import { ConfirmPopover } from './components/ConfirmPopover';
 
 /**
  * v3 ticket 01 — dock cursor physics + social confirmation popover.
@@ -249,44 +247,6 @@ describe('dock socials + confirmation popover', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByText(confirmTitle(github().label))).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(trigger);
-  });
-});
-
-describe('unavailable popover variant (shared component, for ticket 04)', () => {
-  function Harness() {
-    const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const [open, setOpen] = useState(false);
-    const copy = content.copy.confirmPopover;
-    return (
-      <div>
-        <button type="button" ref={triggerRef} onClick={() => setOpen(true)}>Dead project link</button>
-        {open && (
-          <ConfirmPopover
-            variant="unavailable"
-            anchorRef={triggerRef}
-            title={copy.unavailableTitle}
-            body={copy.unavailableBody}
-            dismissLabel={copy.unavailableDismiss}
-            onDismiss={() => setOpen(false)}
-          />
-        )}
-      </div>
-    );
-  }
-  it('renders sorry copy, lands focus on dismiss, Esc returns focus to trigger', async () => {
-    mockMatchMedia(); restoreRects = mockRects();
-    render(<Harness />);
-    const trigger = screen.getByRole('button', { name: 'Dead project link' });
-    fireEvent.click(trigger);
-    const copy = content.copy.confirmPopover;
-    expect(await screen.findByText(copy.unavailableTitle)).toBeInTheDocument();
-    expect(screen.getByText(copy.unavailableBody)).toBeInTheDocument();
-    const dismissBtn = screen.getByRole('button', { name: copy.unavailableDismiss });
-    expect(document.activeElement).toBe(dismissBtn);
-    expect(screen.queryByRole('link', { name: content.copy.confirmPopover.visit })).not.toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(copy.unavailableTitle)).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 });

@@ -148,7 +148,6 @@ function DesktopSocialEntry({ social }: { social: DesktopSocial }) {
       </span>
       {open && (
         <ConfirmPopover
-          variant="confirm-visit"
           anchorRef={anchorRef}
           title={fillTemplate(copy.titleVisit, { label: social.label })}
           body={fillTemplate(copy.bodyVisit, { destination: social.url })}

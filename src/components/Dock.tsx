@@ -285,7 +285,6 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
       })}
       {openSocial && (
         <ConfirmPopover
-          variant="confirm-visit"
           anchorRef={socialAnchorRef as RefObject<HTMLElement | null>}
           title={fillTemplate(copy.titleVisit, { label: openSocial.label })}
           body={fillTemplate(copy.bodyVisit, { destination: openSocial.url })}

@@ -8,6 +8,8 @@ beforeEach(() => resetProjectDetailViewStateForTests());
 afterEach(() => cleanup());
 
 const copy = content.copy.projects;
+const copyCancel = content.copy.confirmPopover.cancel;
+const copyVisit = content.copy.confirmPopover.visit;
 
 function cardFor(title: string): HTMLElement {
   const heading = screen.getByRole('heading', { name: title });
@@ -65,8 +67,9 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     render(<ProjectsWindow />);
     const project = content.projects[0];
 
-    // Click the card heading (not just the stretched control) — whole card is the target.
-    fireEvent.click(within(cardFor(project.title)).getByRole('heading', { name: project.title }));
+    // One control per card: the button's stretched hit area covers the whole
+    // article in a browser, and this is the single keyboard-reachable control.
+    fireEvent.click(openControlFor(project.title));
 
     const detail = detailSection(project.title);
     // Cover banner + title/description/tags.
@@ -127,7 +130,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
 
   // v4-01: no shipped project carries URLs, so link rendering is pinned
   // with a fixture project instead of searching shipped content.
-  it('footer View Live + GitHub open their URLs in a new tab (noopener noreferrer) with project-titled accessible names and glyphs', () => {
+  it('footer View Live + GitHub confirm first, then open their URLs in a new tab (noopener noreferrer) with project-titled names and glyphs', () => {
     const bothLinks: Project = {
       id: 'fixture-both-links', title: 'Both Links Fixture', description: 'Fixture with both URLs.',
       thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
@@ -138,22 +141,34 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     openDetail(bothLinks.title);
     const detail = detailSection(bothLinks.title);
 
-    const live = within(detail).getByRole('link', { name: new RegExp(`view live.*${bothLinks.title}`, 'i') });
-    expect(live).toHaveAttribute('href', bothLinks.liveUrl);
-    expect(live).toHaveAttribute('target', '_blank');
-    expect(live).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    expect(live).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
-    expect(live.querySelector('svg')).not.toBeNull();
+    const assertConfirmedLink = (triggerName: RegExp, url: string, dialogName: RegExp) => {
+      const trigger = within(detail).getByRole('button', { name: triggerName });
+      expect(trigger.querySelector('svg')).not.toBeNull();
+      fireEvent.click(trigger);
+      const dialog = screen.getByRole('dialog', { name: dialogName });
+      expect(within(dialog).getByRole('button', { name: copyCancel })).toBe(document.activeElement);
+      const link = within(dialog).getByRole('link', { name: copyVisit });
+      expect(link).toHaveAttribute('href', url);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+      expect(link).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
+      fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
+      expect(screen.queryByRole('dialog', { name: dialogName })).not.toBeInTheDocument();
+    };
 
-    const github = within(detail).getByRole('link', { name: new RegExp(`github.*${bothLinks.title}`, 'i') });
-    expect(github).toHaveAttribute('href', bothLinks.githubUrl);
-    expect(github).toHaveAttribute('target', '_blank');
-    expect(github).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    expect(github).toHaveAttribute('rel', expect.stringContaining('noreferrer'));
-    expect(github.querySelector('svg')).not.toBeNull();
+    assertConfirmedLink(
+      new RegExp(`view live.*${bothLinks.title}`, 'i'),
+      bothLinks.liveUrl!,
+      new RegExp(`open ${bothLinks.title} view live`, 'i'),
+    );
+    assertConfirmedLink(
+      new RegExp(`github.*${bothLinks.title}`, 'i'),
+      bothLinks.githubUrl!,
+      new RegExp(`open ${bothLinks.title} github`, 'i'),
+    );
   });
 
-  it('missing live URL: no dead View Live control is rendered; the existing GitHub link still works', () => {
+  it('missing live URL: no dead View Live control is rendered; the existing GitHub control still confirms and opens', () => {
     const githubOnly: Project = {
       id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
       thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
@@ -166,13 +181,16 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
 
     expect(within(detail).queryByRole('button', { name: /view live/i })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link', { name: /view live/i })).not.toBeInTheDocument();
-    // GitHub side is a real link here.
-    expect(within(detail).getByRole('link', { name: new RegExp(`github.*${githubOnly.title}`, 'i') })).toHaveAttribute('href', githubOnly.githubUrl);
+    // GitHub side exists and still goes through the shared confirmation.
+    fireEvent.click(within(detail).getByRole('button', { name: new RegExp(`github.*${githubOnly.title}`, 'i') }));
+    const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${githubOnly.title} github`, 'i') });
+    expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', githubOnly.githubUrl);
+    fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
   });
 
-  it('missing github URL: no dead GitHub control is rendered; the existing live link still works', () => {
+  it('missing github URL: no dead GitHub control is rendered; the existing live control still confirms and opens', () => {
     const liveOnly: Project = {
       id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
       thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
@@ -183,7 +201,10 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     openDetail(liveOnly.title);
     const detail = detailSection(liveOnly.title);
 
-    expect(within(detail).getByRole('link', { name: new RegExp(`view live.*${liveOnly.title}`, 'i') })).toHaveAttribute('href', liveOnly.liveUrl);
+    fireEvent.click(within(detail).getByRole('button', { name: new RegExp(`view live.*${liveOnly.title}`, 'i') }));
+    const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${liveOnly.title} view live`, 'i') });
+    expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', liveOnly.liveUrl);
+    fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
     expect(within(detail).queryByRole('button', { name: /github/i })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link', { name: /github/i })).not.toBeInTheDocument();
 
@@ -244,7 +265,10 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
     // Technologies are still present, so the Tech stack section renders.
     expect(within(detail).getByRole('heading', { name: copy.techStackHeading })).toBeInTheDocument();
-    expect(within(detail).getByRole('link', { name: /view live.*Empty Detail Fixture/i })).toHaveAttribute('href', 'https://example.com/empty-detail');
+    fireEvent.click(within(detail).getByRole('button', { name: /view live.*Empty Detail Fixture/i }));
+    const liveDialog = screen.getByRole('dialog', { name: /open Empty Detail Fixture view live/i });
+    expect(within(liveDialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', 'https://example.com/empty-detail');
+    fireEvent.click(within(liveDialog).getByRole('button', { name: copyCancel }));
     expect(within(detail).queryByRole('button', { name: /github.*Empty Detail Fixture/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
     expect(screen.getAllByRole('article')).toHaveLength(2);

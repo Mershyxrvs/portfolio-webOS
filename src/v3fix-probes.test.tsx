@@ -3,7 +3,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { ConfirmPopover } from './components/ConfirmPopover';
 import { FeedsWindow } from './apps/FeedsWindow';
-import { content, type FeedPost } from './content/content';
+import { type FeedPost } from './content/content';
 
 /**
  * v3 code-review fix probes (items 9, 10, 11). Behavior-only: mocked
@@ -42,20 +42,22 @@ function installRectMocks(anchor: { left: number; top: number; width?: number; h
   restoreRects = () => { HTMLElement.prototype.getBoundingClientRect = orig; };
 }
 
+const POPOVER_TITLE = 'Open link?';
+
 function PopoverHarness() {
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
-  const copy = content.copy.confirmPopover;
   return (
     <div>
-      <button type="button" id="anchor-btn" ref={anchorRef} onClick={() => setOpen(true)}>Dead link</button>
+      <button type="button" id="anchor-btn" ref={anchorRef} onClick={() => setOpen(true)}>External link</button>
       {open && (
         <ConfirmPopover
-          variant="unavailable"
           anchorRef={anchorRef}
-          title={copy.unavailableTitle}
-          body={copy.unavailableBody}
-          dismissLabel={copy.unavailableDismiss}
+          title={POPOVER_TITLE}
+          body="This opens https://example.com in a new tab."
+          cancelLabel="Cancel"
+          visitLabel="Open link"
+          visitUrl="https://example.com"
           onDismiss={() => setOpen(false)}
         />
       )}
@@ -79,8 +81,8 @@ describe('popover vertical clamp (item 9)', () => {
     const popHeight = 180;
     installRectMocks({ left: 700, top: 40 }, popHeight);
     render(<PopoverHarness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dead link' }));
-    const popover = await screen.findByRole('dialog', { name: content.copy.confirmPopover.unavailableTitle });
+    fireEvent.click(screen.getByRole('button', { name: 'External link' }));
+    const popover = await screen.findByRole('dialog', { name: POPOVER_TITLE });
     const bottom = parseFloat((popover as HTMLElement).style.bottom || '0');
     const top = VH - bottom - popHeight;
     expect(top).toBeGreaterThanOrEqual(MARGIN);
@@ -91,8 +93,8 @@ describe('popover vertical clamp (item 9)', () => {
     const popHeight = 120;
     installRectMocks({ left: 700, top: 720 }, popHeight);
     render(<PopoverHarness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dead link' }));
-    const popover = await screen.findByRole('dialog', { name: content.copy.confirmPopover.unavailableTitle }) as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'External link' }));
+    const popover = await screen.findByRole('dialog', { name: POPOVER_TITLE }) as HTMLElement;
     // bottom = vh - anchorTop + 12 = 92; horizontal center 750, width 280 -> left 610.
     expect(parseFloat(popover.style.bottom)).toBe(92);
     expect(parseFloat(popover.style.left)).toBe(610);
@@ -103,20 +105,20 @@ describe('popover first-frame position (item 11)', () => {
   it('post-effect position equals anchor-derived values (anchor not at 50%) and popover is visible', async () => {
     installRectMocks({ left: 200, top: 720, width: 80 }, 120);
     render(<PopoverHarness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dead link' }));
-    const popover = await screen.findByRole('dialog', { name: content.copy.confirmPopover.unavailableTitle }) as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'External link' }));
+    const popover = await screen.findByRole('dialog', { name: POPOVER_TITLE }) as HTMLElement;
     // center = 200+40=240; width 280 -> left = 240-140 = 100. Not the 50% fallback (~500).
     expect(parseFloat(popover.style.left)).toBe(100);
     expect(popover.style.visibility).toBe('visible');
-    // Focus still lands on the dismiss control after positioning.
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: content.copy.confirmPopover.unavailableDismiss }));
+    // Focus still lands on the Cancel control after positioning.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
   });
 });
 
 function makePosts(n: number, prefix = 'tap'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
-    imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
+    cover: { kind: 'topic', title: `${prefix} fixture cover ${i + 1}` },
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-12-15`,
     type: 'activities',

@@ -26,11 +26,14 @@ import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
 import { useTerminalSeams } from './os/useTerminalSeams';
 import { useActivitiesOverview } from './os/useActivitiesOverview';
 import {
+  FEEDS_APP_ID,
+  PROJECTS_APP_ID,
   parseDeepLink,
   resolveDeepLink,
   serializeDeepLink,
   type DeepLinkResolution,
 } from './os/deepLink';
+import { setAppLocation, useAppLocation } from './os/appLocation';
 import { setProjectsCardTarget, setProjectsDetailTarget } from './apps/ProjectsWindow';
 import { setFeedsScrollTarget } from './apps/FeedsWindow';
 import {
@@ -58,11 +61,25 @@ import { LockScreen } from './components/LockScreen';
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
 
+/** The app the address bar should describe right now, if any. */
+function resolveActiveAppId(args: {
+  powerPhase: PowerPhase;
+  isMobile: boolean;
+  mobileAppId: AppId | null;
+  focusedId: string | null;
+  isWindowOpen: (appId: string) => boolean;
+}): AppId | null {
+  if (args.powerPhase !== 'desktop') return null;
+  if (args.isMobile) return args.mobileAppId;
+  if (!args.focusedId) return null;
+  return args.isWindowOpen(args.focusedId) ? (args.focusedId as AppId) : null;
+}
+
 export default function App() {
   const isMobile = useIsMobileViewport();
   // The recruiter widget floats beside the centered About window only when
-  // there is room for both; narrower desktops stack it inside About instead
-  // of letting the card cover the window corner (v5-13 QA).
+  // there is room for both; narrower desktops render a separate compact bar
+  // instead of injecting the card into About's body (v5-13 QA + review).
   const viewportWidth = useViewportWidth();
   const isMobileRef = useRef(isMobile);
   useEffect(() => {
@@ -185,6 +202,24 @@ export default function App() {
     [terminalOpenApp],
   );
 
+  /**
+   * One path from the lock screen (or a deep link) into an app: unlock first
+   * when still locked, then open the desktop window or mobile sheet. Shared
+   * by Skip-to-projects and the deep-link landing so the exit beat can never
+   * drift between them.
+   */
+  const revealApp = useCallback(
+    (appId: AppId) => {
+      if (powerPhase === 'locked') {
+        unlock();
+        if (!motionDisabled) setLockLeaving(true);
+      }
+      if (isMobile) openMobileApp(appId);
+      else openApp(appId);
+    },
+    [powerPhase, unlock, motionDisabled, isMobile, openMobileApp, openApp],
+  );
+
   // v5-04 Skip to projects: unlock and land on the Projects list with the
   // flagship (demoexam, first in content) in view. The card target clears any
   // remembered detail view and active filter, so a re-lock skip still shows
@@ -193,11 +228,8 @@ export default function App() {
     setProjectsCardTarget('demoexam');
     bootFocusPendingRef.current = false;
     preLockFocusedIdRef.current = 'projects';
-    unlock();
-    if (!motionDisabled) setLockLeaving(true);
-    if (isMobile) openMobileApp('projects');
-    else openApp('projects');
-  }, [unlock, motionDisabled, isMobile, openMobileApp, openApp]);
+    revealApp('projects');
+  }, [revealApp]);
 
   // App-opening handlers gated to the desktop phase (v4-02): while locked
   // the desktop subtree is inert/aria-hidden behind the overlay, and these
@@ -229,6 +261,9 @@ export default function App() {
     ),
   );
   const deepLinkPendingRef = useRef(initialDeepLinkRef.current.kind === 'app');
+  // The landing pass dispatches app/window state; skip one URL sync so the
+  // address bar is not temporarily rewritten from the pre-landing state.
+  const suppressUrlSyncRef = useRef(false);
   useEffect(() => {
     if (!deepLinkPendingRef.current) return;
     if (powerPhase === 'boot') {
@@ -239,48 +274,64 @@ export default function App() {
     deepLinkPendingRef.current = false;
     const target = initialDeepLinkRef.current;
     if (target.kind !== 'app') return;
-    if (powerPhase === 'locked') unlock();
+    // Seed the in-app location from the URL so the first sync pass does not
+    // strip the very project/post params the link arrived with.
+    setAppLocation({ project: target.project, post: target.post });
     if (target.project) setProjectsDetailTarget(target.project);
     if (target.post) setFeedsScrollTarget(target.post);
-    const appId = target.app as AppId;
-    if (isMobile) openMobileApp(appId);
-    else openApp(appId);
-  }, [powerPhase, skipBoot, unlock, isMobile, openMobileApp, openApp]);
+    suppressUrlSyncRef.current = true;
+    revealApp(target.app as AppId);
+  }, [powerPhase, skipBoot, revealApp]);
 
   // Keep the URL in sync with in-app navigation via replaceState (no reload,
-  // OS state untouched). The app already in the URL is left alone so landing
-  // on a deep link never strips its project/post params, and the first
-  // desktop render after a plain unlock does not invent ?app=about-me.
-  const activeAppIdForUrl: AppId | null =
-    powerPhase === 'desktop'
-      ? isMobile
-        ? mobileSheet.activeAppId
-        : windowManagerState.focusedId &&
-            windowManagerState.windows[windowManagerState.focusedId]?.status === 'open'
-          ? (windowManagerState.focusedId as AppId)
-          : null
-      : null;
+  // OS state untouched). The query describes the frontmost app plus the
+  // project detail / focused feed post it is showing, so a detail view can be
+  // copied straight from the address bar. A plain unlock never invents
+  // ?app=about-me.
+  const appLocation = useAppLocation();
+  const activeAppIdForUrl = resolveActiveAppId({
+    powerPhase,
+    isMobile,
+    mobileAppId: mobileSheet.activeAppId,
+    focusedId: windowManagerState.focusedId,
+    isWindowOpen: (appId) => windowManagerState.windows[appId]?.status === 'open',
+  });
+  const desiredUrlQuery = (() => {
+    if (!activeAppIdForUrl) return '';
+    if (activeAppIdForUrl === PROJECTS_APP_ID && appLocation.project) {
+      return serializeDeepLink({ app: activeAppIdForUrl, project: appLocation.project });
+    }
+    if (activeAppIdForUrl === FEEDS_APP_ID && appLocation.post) {
+      return serializeDeepLink({ app: activeAppIdForUrl, post: appLocation.post });
+    }
+    return serializeDeepLink({ app: activeAppIdForUrl });
+  })();
   const urlSyncNavigatedRef = useRef(false);
   useEffect(() => {
-    if (powerPhase !== 'desktop') return;
+    if (powerPhase !== 'desktop' || !activeAppIdForUrl) return;
+    if (suppressUrlSyncRef.current) {
+      suppressUrlSyncRef.current = false;
+      return;
+    }
     const current = parseDeepLink(window.location.search);
-    const currentApp = current.app ?? null;
-    if (activeAppIdForUrl === currentApp) {
+    const currentQuery = serializeDeepLink(
+      current.app ? { app: current.app, project: current.project, post: current.post } : null,
+    );
+    if (desiredUrlQuery === currentQuery) {
       urlSyncNavigatedRef.current = true;
       return;
     }
-    if (!urlSyncNavigatedRef.current && activeAppIdForUrl === DEFAULT_APP_ID && currentApp === null) {
+    if (!urlSyncNavigatedRef.current && activeAppIdForUrl === DEFAULT_APP_ID && !current.app) {
       urlSyncNavigatedRef.current = true;
       return;
     }
     urlSyncNavigatedRef.current = true;
-    const query = serializeDeepLink(activeAppIdForUrl ? { app: activeAppIdForUrl } : null);
     window.history.replaceState(
       window.history.state,
       '',
-      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
+      `${window.location.pathname}${desiredUrlQuery ? `?${desiredUrlQuery}` : ''}${window.location.hash}`,
     );
-  }, [activeAppIdForUrl, powerPhase]);
+  }, [activeAppIdForUrl, desiredUrlQuery, powerPhase]);
 
   // Single content renderer shared by desktop windows and mobile sheets;
   // the app-id -> window-component mapping lives in the app registry.
@@ -550,23 +601,30 @@ export default function App() {
               <DesktopIcons onOpenApp={guardedOpenApp} />
             </motion.div>
 
-            {/* Recruiter quick view (v5-05): floats beside the default-open
-                About Me window (never replacing it) and stays a fast path to
-                Projects, the résumé and Contact. Only when the viewport can
-                hold both (v5-13 QA): below 1280px it renders inside About
-                instead, so it can never cover the window corner. It also sits
-                below the right-hand GitHub/LinkedIn column, which it would
-                otherwise overlap. Hidden on mobile, where the same widget
-                stacks inside the About sheet / home grid. */}
-            {widgetBeside && (
-              <motion.div variants={desktopItemVariants}>
+            {/* Recruiter quick view (v5-05): never inside the About Me
+                window body. It floats beside About when the viewport can
+                hold both; below 1280px it becomes a separate compact bar in
+                the desktop area just above the dock, so it can neither cover
+                the window corner nor push About's content around. It sits
+                below the right-hand GitHub/LinkedIn column. Hidden on
+                mobile, where the same widget stacks with the About sheet /
+                home grid. */}
+            <motion.div variants={desktopItemVariants}>
+              {widgetBeside ? (
                 <RecruiterWidget
                   onViewProjects={() => guardedOpenApp('projects')}
                   onContact={() => guardedOpenApp('contact')}
                   className="fixed right-4 top-[13.5rem] z-[2] max-h-[calc(100dvh-19rem)] w-72 overflow-y-auto"
                 />
-              </motion.div>
-            )}
+              ) : (
+                <RecruiterWidget
+                  layout="bar"
+                  onViewProjects={() => guardedOpenApp('projects')}
+                  onContact={() => guardedOpenApp('contact')}
+                  className="fixed inset-x-4 bottom-[88px] z-[2]"
+                />
+              )}
+            </motion.div>
 
             <AnimatePresence>
             {APPS.filter((app) => windowManagerState.windows[app.id]?.status === 'open').map((app) => {
@@ -588,13 +646,6 @@ export default function App() {
                   fadeCloseRequest={fadeClose?.appId === app.id ? fadeClose : null}
                   onFadeCloseSettled={clearFadeClose}
                 >
-                  {app.id === DEFAULT_APP_ID && !widgetBeside && (
-                    <RecruiterWidget
-                      onViewProjects={() => guardedOpenApp('projects')}
-                      onContact={() => guardedOpenApp('contact')}
-                      className="mx-4 mt-4"
-                    />
-                  )}
                   {renderAppContent(app)}
                 </WindowFrame>
               );

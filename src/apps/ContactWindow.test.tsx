@@ -63,9 +63,9 @@ describe('Contact form fields', () => {
     for (const label of [/^name$/i, /^email$/i, /^subject$/i, /^message$/i]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
-    expect(screen.getByText('0 / 500')).toBeInTheDocument();
+    expect(screen.getByText('0 / 5000')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/^message$/i), { target: { value: 'Hello' } });
-    expect(screen.getByText('5 / 500')).toBeInTheDocument();
+    expect(screen.getByText('5 / 5000')).toBeInTheDocument();
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from './App';
-import { content, getCurrentlyLearning, getLatestProject } from './content/content';
+import { content, getCurrentlyLearning, getShowcaseLeadProject } from './content/content';
 
 /**
  * v5 ticket 05 — recruiter widget + About default-open.
@@ -39,7 +39,7 @@ async function renderUnlocked(opts: { mobile?: boolean } = {}) {
 
 const copy = content.copy.recruiterWidget;
 const currentlyLearning = getCurrentlyLearning(content);
-const latestProject = getLatestProject(content);
+const latestProject = getShowcaseLeadProject(content);
 
 beforeEach(() => {
   localStorage.clear();

@@ -16,7 +16,9 @@ import {
   type ProjectStatus,
 } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
+import { setAppLocation } from '../os/appLocation';
 import { GithubGlyph } from '../components/BrandIcons';
+import { ConfirmPopover } from '../components/ConfirmPopover';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -29,16 +31,20 @@ const footerActionClass =
 
 type ProjectFilter = 'all' | ProjectCategory;
 
-const STATUS_STYLES: Record<ProjectStatus, string> = {
-  live: 'bg-emerald-500/15 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300',
-  'in-progress': 'bg-sky-500/15 text-sky-700 ring-sky-500/30 dark:text-sky-300',
-  'case-study': 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-300',
-};
-
-const STATUS_DOTS: Record<ProjectStatus, string> = {
-  live: 'bg-emerald-500',
-  'in-progress': 'bg-sky-500',
-  'case-study': 'bg-amber-500',
+/** One record per status: badge classes and dot colour can never drift apart. */
+const STATUS_STYLES: Record<ProjectStatus, { badge: string; dot: string }> = {
+  live: {
+    badge: 'bg-emerald-500/15 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300',
+    dot: 'bg-emerald-500',
+  },
+  'in-progress': {
+    badge: 'bg-sky-500/15 text-sky-700 ring-sky-500/30 dark:text-sky-300',
+    dot: 'bg-sky-500',
+  },
+  'case-study': {
+    badge: 'bg-amber-500/15 text-amber-700 ring-amber-500/30 dark:text-amber-300',
+    dot: 'bg-amber-500',
+  },
 };
 
 /**
@@ -116,6 +122,36 @@ export function currentProjectsDetailTarget(): ProjectsDetailTarget | null {
  * composed card built from the project's own architecture steps or its
  * technology topics. Never a generic gradient "Project" placeholder.
  */
+/** Shared chip surface for composed covers (architecture steps and topics). */
+const coverChipClass =
+  'bg-white/75 text-neutral-800 ring-black/10 dark:bg-neutral-900/70 dark:text-neutral-100 dark:ring-white/15';
+
+/**
+ * One shape for every composed cover: the frame, centering layout and inset
+ * ring live here; each branch only supplies its gradient tone and contents.
+ */
+function CoverShell({
+  frame,
+  label,
+  tone,
+  children,
+}: {
+  frame: string;
+  label: string;
+  tone: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={`${frame} flex flex-wrap content-center items-center justify-center gap-1.5 bg-gradient-to-br p-3 ring-1 ring-inset ${tone}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 function Cover({ project, large = false }: { project: Project; large?: boolean }) {
   const copy = content.copy.projects;
   const frame = large ? 'aspect-[16/8] w-full rounded-xl' : 'aspect-[16/10] w-full';
@@ -135,14 +171,14 @@ function Cover({ project, large = false }: { project: Project; large?: boolean }
   if (steps.length > 0) {
     const shown = steps.slice(0, 4);
     return (
-      <div
-        role="img"
-        aria-label={fillTemplate(copy.architectureCoverAlt, { title: project.title })}
-        className={`${frame} flex flex-wrap content-center items-center justify-center gap-1.5 bg-gradient-to-br from-indigo-500/10 via-sky-500/10 to-emerald-500/10 p-3 ring-1 ring-inset ring-indigo-500/20 dark:from-indigo-400/10 dark:via-sky-400/10 dark:to-emerald-400/10`}
+      <CoverShell
+        frame={frame}
+        label={fillTemplate(copy.architectureCoverAlt, { title: project.title })}
+        tone="from-indigo-500/10 via-sky-500/10 to-emerald-500/10 ring-indigo-500/20 dark:from-indigo-400/10 dark:via-sky-400/10 dark:to-emerald-400/10"
       >
         {shown.map((step, i) => (
           <span key={`${step.title}-${i}`} className="flex items-center gap-1.5">
-            <span className="max-w-[8.5rem] truncate rounded-lg bg-white/75 px-2 py-1 text-[11px] font-semibold text-neutral-800 ring-1 ring-black/10 dark:bg-neutral-900/70 dark:text-neutral-100 dark:ring-white/15">
+            <span className={`max-w-[8.5rem] truncate rounded-lg px-2 py-1 text-[11px] font-semibold ring-1 ${coverChipClass}`}>
               {step.title}
             </span>
             {i < shown.length - 1 && (
@@ -150,23 +186,20 @@ function Cover({ project, large = false }: { project: Project; large?: boolean }
             )}
           </span>
         ))}
-      </div>
+      </CoverShell>
     );
   }
 
   const topics = project.technologies.slice(0, 4);
   return (
-    <div
-      role="img"
-      aria-label={fillTemplate(copy.topicCoverAlt, { title: project.title })}
-      className={`${frame} flex flex-wrap content-center items-center justify-center gap-1.5 bg-gradient-to-br from-violet-500/10 via-sky-500/10 to-amber-500/10 p-3 ring-1 ring-inset ring-violet-500/20`}
+    <CoverShell
+      frame={frame}
+      label={fillTemplate(copy.topicCoverAlt, { title: project.title })}
+      tone="from-violet-500/10 via-sky-500/10 to-amber-500/10 ring-violet-500/20"
     >
       {topics.length > 0 ? (
         topics.map((topic) => (
-          <span
-            key={topic}
-            className="rounded-full bg-white/75 px-2.5 py-1 text-[11px] font-medium text-neutral-800 ring-1 ring-black/10 dark:bg-neutral-900/70 dark:text-neutral-100 dark:ring-white/15"
-          >
+          <span key={topic} className={`rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ${coverChipClass}`}>
             {topic}
           </span>
         ))
@@ -175,7 +208,7 @@ function Cover({ project, large = false }: { project: Project; large?: boolean }
           {project.title}
         </span>
       )}
-    </div>
+    </CoverShell>
   );
 }
 
@@ -198,39 +231,40 @@ function StatusBadge({ status }: { status: ProjectStatus }) {
   const copy = content.copy.projects;
   const label =
     status === 'live' ? copy.statusLive : status === 'in-progress' ? copy.statusInProgress : copy.statusCaseStudy;
+  const style = STATUS_STYLES[status];
   return (
     <span
       data-project-status={status}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${STATUS_STYLES[status]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${style.badge}`}
     >
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_DOTS[status]}`} />
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
       {label}
     </span>
   );
 }
 
 function FooterAction({
-  href,
   ariaLabel,
   label,
   icon,
+  onOpen,
 }: {
-  href: string;
   ariaLabel: string;
   label: string;
   icon: ReactNode;
+  onOpen: (anchor: HTMLButtonElement) => void;
 }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+    <button
+      type="button"
+      aria-haspopup="dialog"
       aria-label={ariaLabel}
+      onClick={(e) => onOpen(e.currentTarget)}
       className={footerActionClass}
     >
       {icon}
       {label}
-    </a>
+    </button>
   );
 }
 
@@ -245,6 +279,10 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
   const [detailTarget, setDetailTarget] = useState<ProjectsDetailTarget | null>(() => currentProjectsDetailTarget());
   const [highlightedCardId, setHighlightedCardId] = useState<string | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Project live/GitHub links keep the shell-wide confirmation: a footer
+  // button opens ConfirmPopover instead of navigating immediately.
+  const [pendingLink, setPendingLink] = useState<{ href: string; label: string } | null>(null);
+  const pendingLinkAnchorRef = useRef<HTMLElement | null>(null);
 
   const listScrollRef = useRef<HTMLDivElement | null>(null);
   const detailScrollRef = useRef<HTMLDivElement | null>(null);
@@ -341,6 +379,17 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
   }, []);
 
+  // A pending link confirmation belongs to one detail document only.
+  useEffect(() => {
+    setPendingLink(null);
+  }, [selectedId]);
+
+  // Publish the visible detail (or the list) so App can keep `project=` in
+  // the address bar in sync with in-app navigation.
+  useEffect(() => {
+    setAppLocation({ project: selectedId ?? undefined });
+  }, [selectedId]);
+
   // Return focus to the originating card after Back (Feeds precedent).
   useEffect(() => {
     if (selectedProject || !focusCardId.current) return;
@@ -432,7 +481,6 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 <article
                   key={project.id}
                   data-project-card-id={project.id}
-                  onClick={() => openDetail(project)}
                   className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl ring-1 transition ${
                     flagship
                       ? 'sm:col-span-2 md:flex-row bg-gradient-to-br from-indigo-100/70 via-white/50 to-sky-100/60 shadow-[4px_4px_0_0_rgba(79,70,229,0.30)] ring-indigo-400/50 dark:from-indigo-500/15 dark:via-white/5 dark:to-sky-500/10 dark:ring-indigo-300/30'
@@ -467,17 +515,19 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                         label={fillTemplate(copy.technologiesLabel, { title: project.title })}
                       />
                     )}
+                    {/* Single control for the card: the button's stretched
+                        ::after covers the whole article, so a pointer click
+                        anywhere opens the detail while keyboard users reach
+                        exactly one named control (no second onClick on the
+                        article itself). */}
                     <button
                       type="button"
                       ref={(el) => {
                         cardButtonRefs.current.set(project.id, el);
                       }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDetail(project);
-                      }}
+                      onClick={() => openDetail(project)}
                       aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
-                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
+                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition after:absolute after:inset-0 after:content-[''] hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
                     >
                       {copy.viewProjectButton}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -601,26 +651,43 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
 
           {/* Sticky footer, rendered only for links that actually exist: a
               project with no URL ends as an honest case study, never as a
-              dead "Link unavailable" control. */}
+              dead "Link unavailable" control. Real links still ask first. */}
           {(liveHref || githubHref) && (
             <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pb-[max(5.5rem,env(safe-area-inset-bottom))] dark:border-white/15">
               {liveHref && (
                 <FooterAction
-                  href={liveHref}
                   ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
                   label={copy.viewLiveLink}
                   icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+                  onOpen={(anchor) => {
+                    pendingLinkAnchorRef.current = anchor;
+                    setPendingLink({ href: liveHref, label: `${selectedProject.title} ${copy.viewLiveLink}` });
+                  }}
                 />
               )}
               {githubHref && (
                 <FooterAction
-                  href={githubHref}
                   ariaLabel={fillTemplate(copy.githubAriaLabel, { title: selectedProject.title })}
                   label={copy.githubLink}
                   icon={<GithubGlyph className="h-4 w-4" />}
+                  onOpen={(anchor) => {
+                    pendingLinkAnchorRef.current = anchor;
+                    setPendingLink({ href: githubHref, label: `${selectedProject.title} ${copy.githubLink}` });
+                  }}
                 />
               )}
             </footer>
+          )}
+          {pendingLink && (
+            <ConfirmPopover
+              anchorRef={pendingLinkAnchorRef}
+              title={fillTemplate(content.copy.confirmPopover.titleVisit, { label: pendingLink.label })}
+              body={fillTemplate(content.copy.confirmPopover.bodyVisit, { destination: pendingLink.href })}
+              cancelLabel={content.copy.confirmPopover.cancel}
+              visitLabel={content.copy.confirmPopover.visit}
+              visitUrl={pendingLink.href}
+              onDismiss={() => setPendingLink(null)}
+            />
           )}
         </section>
       )}

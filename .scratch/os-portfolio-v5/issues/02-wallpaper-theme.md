@@ -2,9 +2,9 @@
 
 **What to build:** The supplied alpine landscapes become the final static wallpaper. Light theme shows the day artwork, dark theme shows the night artwork, and one existing theme toggle drives both the glass palette and the wallpaper. Mobile uses the same artwork as a portrait center-crop. Motion-sensitive and low-power devices get the static image.
 
-**Blocked by:** None (can start immediately)
+Blocked by: None (can start immediately)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Light theme renders the day landscape and dark theme renders the night landscape from the supplied assets.
 - [ ] One toggle switches glass theme and wallpaper together and persists across reloads.

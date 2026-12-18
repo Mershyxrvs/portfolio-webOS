@@ -2,9 +2,9 @@
 
 **What to build:** Mobile is the same product responsively: same wallpaper, content, and features as desktop, with layout stacked into one full-screen app sheet at a time, bottom dock navigation, and large tap targets. Every desktop surface gets a mobile layout, and the only allowed difference is the static wallpaper fallback.
 
-**Blocked by:** 03, 04, 05, 07, 08, 09, 10, 11
+Blocked by: 03, 04, 05, 07, 08, 09, 10, 11
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Every app is reachable from the mobile home/dock and opens as one full-screen sheet at a time with a clear close/back path.
 - [ ] Lock screen, home/About + widget, Projects, demoexam detail, Feeds, Experience, Contact, and Terminal all have mobile layouts.

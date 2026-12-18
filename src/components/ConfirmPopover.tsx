@@ -6,34 +6,21 @@ import { useFocusTrap } from '../os/useFocusTrap';
 import { safeHref } from '../content/content';
 
 /**
- * Shared anchored confirmation popover (v3 ticket 01). Two variants:
- * - `confirm-visit`: title + destination body, Cancel-first focus, Visit
- *   opens `visitUrl` in a new tab.
- * - `unavailable`: "Sorry..." title/body with a single dismiss action
- *   (consumed by dead project links in v3 ticket 04).
- * Anchored above the trigger with spring scale-in from the trigger origin,
+ * Shared anchored confirmation popover (v3 ticket 01): title + destination
+ * body, Cancel-first focus, Visit opens `visitUrl` in a new tab. Anchored
+ * above the trigger with spring scale-in from the trigger origin,
  * viewport-clamped; Esc/outside dismiss returns focus to the trigger.
  * Animation is off (identical end state) under reduced motion / low power.
  */
-export type ConfirmPopoverProps =
-  | {
-      variant: 'confirm-visit';
-      anchorRef: RefObject<HTMLElement | null>;
-      title: string;
-      body: string;
-      cancelLabel: string;
-      visitLabel: string;
-      visitUrl: string;
-      onDismiss: () => void;
-    }
-  | {
-      variant: 'unavailable';
-      anchorRef: RefObject<HTMLElement | null>;
-      title: string;
-      body: string;
-      dismissLabel: string;
-      onDismiss: () => void;
-    };
+export interface ConfirmPopoverProps {
+  anchorRef: RefObject<HTMLElement | null>;
+  title: string;
+  body: string;
+  cancelLabel: string;
+  visitLabel: string;
+  visitUrl: string;
+  onDismiss: () => void;
+}
 
 interface AnchorPosition {
   left: number;
@@ -153,48 +140,35 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
     >
       <h2 className="text-sm font-semibold">{title}</h2>
       <p id={bodyId} className="mt-1 break-words text-sm opacity-80">{body}</p>
-      {props.variant === 'confirm-visit' ? (
-        <div className="mt-3 flex justify-end gap-2">
+      <div className="mt-3 flex justify-end gap-2">
+        <button
+          type="button"
+          ref={primaryRef}
+          onClick={() => dismiss(true)}
+          className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 transition hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+        >
+          {props.cancelLabel}
+        </button>
+        {safeHref(props.visitUrl) ? (
+          <a
+            href={safeHref(props.visitUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => dismiss(false)}
+            className="inline-flex items-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11"
+          >
+            {props.visitLabel}
+          </a>
+        ) : (
           <button
             type="button"
-            ref={primaryRef}
-            onClick={() => dismiss(true)}
-            className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 transition hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+            disabled
+            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white opacity-50 max-md:min-h-11"
           >
-            {props.cancelLabel}
+            {props.visitLabel}
           </button>
-          {safeHref(props.visitUrl) ? (
-            <a
-              href={safeHref(props.visitUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => dismiss(false)}
-              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11"
-            >
-              {props.visitLabel}
-            </a>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white opacity-50 max-md:min-h-11"
-            >
-              {props.visitLabel}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="mt-3 flex justify-end">
-          <button
-            type="button"
-            ref={primaryRef}
-            onClick={() => dismiss(true)}
-            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11"
-          >
-            {props.dismissLabel}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </motion.div>
   );
 

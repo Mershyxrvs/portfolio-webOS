@@ -2,9 +2,9 @@
 
 **What to build:** Contact shows direct Email, GitHub, and LinkedIn shortcut buttons above the message form. The form keeps its validation and never loses a message: it posts to the configured endpoint when present and otherwise opens a pre-addressed mail draft. The layout respects the dock safe area.
 
-**Blocked by:** 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
+Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Email, GitHub, and LinkedIn shortcut buttons appear above the form; GitHub/LinkedIn use the external-link confirmation.
 - [ ] The form includes name, email, subject, and message with a character counter and inline validation.

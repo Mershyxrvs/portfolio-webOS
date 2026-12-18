@@ -2,9 +2,9 @@
 
 **What to build:** The lock screen becomes the mockup's recruiter-ready first impression: big live clock and date, Mershy identity, "Open to Junior DevOps roles · Bangkok", the motto "Build anyway.", an Unlock action, and a Skip-to-projects fast path.
 
-**Blocked by:** 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
+Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Lock screen shows a large live clock, date, Mershy, role, Bangkok, open-to-roles line, and the motto.
 - [ ] Unlock enters the desktop; Skip to projects lands on Projects with demoexam first.

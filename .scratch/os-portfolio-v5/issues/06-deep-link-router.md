@@ -2,9 +2,9 @@
 
 **What to build:** Shareable URLs open the OS straight to a view: `?app=projects&project=demoexam` and `?app=feeds&post=<id>` (and any other app id). The router parses, serializes, and falls back gracefully for invalid or stale ids, keeps the URL in sync during in-app navigation, and acts as a recruiter fast path without a full reload.
 
-**Blocked by:** 01 (Identity & content truth)
+Blocked by: 01 (Identity & content truth)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] A projects deep link opens Projects focused on the named project; a feeds deep link opens Feeds at the named post.
 - [ ] A generic app deep link opens that app's default view.

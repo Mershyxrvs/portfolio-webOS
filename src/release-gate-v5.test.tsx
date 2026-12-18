@@ -129,20 +129,22 @@ describe('200% zoom proxy (viewport halved)', () => {
     expect(within(sheet).getAllByText(content.identity.name).length).toBeGreaterThan(0);
   });
 
-  it('at 960px wide the desktop window stays inside the work area and the widget stacks inside About', async () => {
+  it('at 960px wide the desktop window stays inside the work area and the widget is a separate desktop card', async () => {
     const about = await unlock(960);
     const left = parseFloat(about.style.left);
     const width = parseFloat(about.style.width);
     expect(left).toBeGreaterThanOrEqual(0);
     expect(left + width).toBeLessThanOrEqual(960);
-    // Below 1280 the widget has no room beside the centered window, so it
-    // renders inside it instead of covering its corner.
-    expect(about.contains(screen.getByTestId('recruiter-widget'))).toBe(true);
+    // Below 1280 the widget has no room beside the centered window; it is
+    // still never injected into the About window body.
+    const widget = screen.getByTestId('recruiter-widget');
+    expect(about.contains(widget)).toBe(false);
+    expect(widget.parentElement?.closest('[data-app-id]')).toBeNull();
   });
 });
 
 describe('recruiter widget placement', () => {
-  it('floats beside About at 1280px and stacks inside it below 1280px, always exactly once', async () => {
+  it('floats beside About at 1280px and stays a separate card below 1280px, always exactly once', async () => {
     const about = await unlock(1280);
     expect(screen.getAllByTestId('recruiter-widget')).toHaveLength(1);
     expect(about.contains(screen.getByTestId('recruiter-widget'))).toBe(false);
@@ -150,7 +152,7 @@ describe('recruiter widget placement', () => {
     cleanup();
     const narrowAbout = await unlock(1024);
     expect(screen.getAllByTestId('recruiter-widget')).toHaveLength(1);
-    expect(narrowAbout.contains(screen.getByTestId('recruiter-widget'))).toBe(true);
+    expect(narrowAbout.contains(screen.getByTestId('recruiter-widget'))).toBe(false);
   });
 });
 

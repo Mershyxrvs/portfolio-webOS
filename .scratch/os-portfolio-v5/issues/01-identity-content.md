@@ -2,9 +2,9 @@
 
 **What to build:** The portfolio presents Mershy truthfully on every surface. Real identity (display name Mershy, email, GitHub, LinkedIn) replaces all placeholders, the placeholder Twitter social is removed, demoexam joins as the flagship Case study, projects declare honest statuses and filter categories, feed posts declare types, likes stop pretending to be global counts, and copy is updated. The content contract fails loudly if placeholders or dishonest states return.
 
-**Blocked by:** None (can start immediately)
+Blocked by: None (can start immediately)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Menu bar, lock screen, About, Contact, Terminal, and résumé surfaces show "Mershy" with the real role and Bangkok location; no alex-morgan, AM avatar, or iforgetmyemail001 placeholders remain.
 - [ ] Socials are GitHub, LinkedIn, and Email pointing at the real URLs; no Twitter/X entry.

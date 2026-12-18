@@ -163,6 +163,6 @@ describe('Projects v5 (ticket 07)', () => {
 
     expect(within(detail).queryByRole('link', { name: /live|github/i })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('button', { name: /live|github/i })).not.toBeInTheDocument();
-    expect(within(detail).queryByText(content.copy.confirmPopover.unavailableTitle)).not.toBeInTheDocument();
+    expect(within(detail).queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

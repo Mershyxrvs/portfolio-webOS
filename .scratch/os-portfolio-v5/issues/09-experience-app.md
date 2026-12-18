@@ -2,9 +2,9 @@
 
 **What to build:** Experience presents one merged, scannable document for Work Experience, Education, Certifications, and Skills, with a Download Résumé action. Certifications distinguish in-progress from earned honestly and never show a fake verify link. All entries and dates come from the content source.
 
-**Blocked by:** 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
+Blocked by: 01 (Identity & content truth), 03 (Liquid Glass visual system + shell chrome)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Work Experience, Education, Certifications, and Skills appear as one coherent document.
 - [ ] Download Résumé downloads the current PDF.

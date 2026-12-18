@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, Cloud, CloudDrizzle,
   CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, type LucideIcon,
 } from 'lucide-react';
-import { content, getCurrentlyLearning, getIslandActivities, getLatestProject, type IslandActivity } from '../content/content';
+import { content, getCurrentlyLearning, getIslandActivities, getShowcaseLeadProject, type IslandActivity } from '../content/content';
 import { appById } from '../apps/registry';
 import { AppIcon } from './AppIcon';
 import { fillTemplate } from '../os/copyTemplate';
@@ -207,7 +207,7 @@ export function IslandPanel({ now = new Date(), onOpenApp, onClose, pillRef, pan
 
   const activities = getIslandActivities(content);
   const currentlyLearning = getCurrentlyLearning(content);
-  const latestProject = getLatestProject(content);
+  const latestProject = getShowcaseLeadProject(content);
   const Glyph = weatherState.kind === 'ready' ? WEATHER_GLYPHS[weatherState.weather.conditionKey] : CloudSun;
 
   return (

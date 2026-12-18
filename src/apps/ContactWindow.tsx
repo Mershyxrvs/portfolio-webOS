@@ -33,16 +33,23 @@ const errorClass = 'mt-1 text-xs font-medium text-red-700 dark:text-red-300';
 type SubmitStatus = { kind: 'mailto' | 'success' | 'failure' } | null;
 
 /** Email first (direct action), then the confirmed external profiles. */
+const SHORTCUT_RANK: Record<string, number> = { email: 0, github: 1, linkedin: 2 };
+const UNRANKED_SHORTCUT = Object.keys(SHORTCUT_RANK).length;
+
 function shortcutRank(id: string): number {
-  if (id === 'email') return 0;
-  if (id === 'github') return 1;
-  if (id === 'linkedin') return 2;
-  return 3;
+  return SHORTCUT_RANK[id] ?? UNRANKED_SHORTCUT;
 }
 
+/** What a shortcut card shows under its label: the address, not the raw URL. */
 function shortcutValue(link: SocialLink, email: string): string {
   if (link.url.startsWith('mailto:')) return email;
-  return link.url.replace(/^https?:\/\/(www\.)?/, '');
+  try {
+    const url = new URL(link.url);
+    const host = url.hostname.replace(/^www\./, '');
+    return url.pathname === '/' ? host : `${host}${url.pathname}`;
+  } catch {
+    return link.url;
+  }
 }
 
 export function ContactWindow(props: ContactWindowProps) {
@@ -373,7 +380,6 @@ export function ContactWindow(props: ContactWindowProps) {
 
       {openShortcut && (
         <ConfirmPopover
-          variant="confirm-visit"
           anchorRef={shortcutAnchorRef}
           title={fillTemplate(confirmCopy.titleVisit, { label: openShortcut.label })}
           body={fillTemplate(confirmCopy.bodyVisit, { destination: openShortcut.url })}

@@ -72,18 +72,18 @@ export interface Language {
 /** Feed filter type (v5-01): All / Activities / Guides / Projects. */
 export type FeedPostType = 'activities' | 'guides' | 'projects';
 
-/** Composed topic/architecture cover used when no real image is supplied (v5-08). */
-export interface FeedCover {
-  title: string;
-  subtitle?: string;
-}
+/**
+ * One cover representation per post (v5-08): either a supplied image or an
+ * honest composed topic card (never a generic "Feed" placeholder).
+ */
+export type FeedCover =
+  | { kind: 'image'; src: string }
+  | { kind: 'topic'; title: string; subtitle?: string };
 
 export interface FeedPost {
   id: string;
-  /** Supplied cover image; absent means the window composes a cover from `cover`. */
-  imagePath?: string;
-  /** Honest topic card (never a generic "Feed" placeholder) for posts without an image. */
-  cover?: FeedCover;
+  /** The single cover representation: image or composed topic card. */
+  cover: FeedCover;
   caption: string;
   date: string;
   /** Declared post type (v5-01); drives the Feeds filter chips and tag. */
@@ -203,6 +203,13 @@ export interface UiCopy {
     toolsHeading: string;
     languagesHeading: string;
     avatarAlt: string;
+    /** Open-to-work pill; `{location}` filled from identity at render. */
+    availabilityPattern: string;
+    /** "Currently" block: what I am learning and the lead project. */
+    currentlyHeading: string;
+    currentlyLearningLabel: string;
+    latestProjectLabel: string;
+    inProgressLabel: string;
   };
   /** Recruiter quick-view widget shown beside the default About Me (v5-05). */
   recruiterWidget: RecruiterWidgetCopy;
@@ -401,9 +408,6 @@ export interface UiCopy {
     bodyVisit: string;
     cancel: string;
     visit: string;
-    unavailableTitle: string;
-    unavailableBody: string;
-    unavailableDismiss: string;
     /** Dock social accessible-name template; `{label}` = social label. */
     socialAriaLabel: string;
     /** Desktop social accessible-name template; `{label}` = social label. */
@@ -676,7 +680,7 @@ export const content: PortfolioContent = {
       technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
-      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
+      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'A serverless URL shortener built end-to-end on AWS: API Gateway (REST and HTTP v2) fronts Lambda functions backed by DynamoDB with Streams, with S3, CloudFront, and Route53 serving the edge. Cognito handles auth, and the whole stack — security, delivery pipeline, and observability included — is defined in Terraform and runs reproducibly in a local floci lab.',
       highlights: [
@@ -701,7 +705,7 @@ export const content: PortfolioContent = {
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
-      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
+      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'A serverless news aggregator that pulls articles from RSS feeds through API Gateway and Lambda functions and presents them in a styled frontend. CloudWatch provides observability over the ingestion flow, and the infrastructure is declared in Terraform so the whole system runs on floci locally.',
       highlights: [
@@ -725,7 +729,7 @@ export const content: PortfolioContent = {
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker'],
       status: 'in-progress',
       categories: ['ai', 'aws'],
-      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
+      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'askmydoc is a retrieval-augmented generation app for asking questions over your own PDFs. Uploaded documents are stored in S3, embedded with AWS Bedrock Titan embeddings, and indexed for retrieval (FAISS/pgvector via LangChain); answers are generated with Claude on Bedrock and returned with citations so responses stay grounded in the source material rather than hallucinated. The Next.js frontend talks to a FastAPI backend, and the whole system is packaged with Docker.',
       highlights: [
@@ -750,7 +754,7 @@ export const content: PortfolioContent = {
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
       status: 'in-progress',
       categories: ['devops'],
-      // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
+      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'This portfolio site doubles as a DevOps practice project: a React + TypeScript + Tailwind app styled as a desktop OS, containerized with Docker, and deployed through a GitHub Actions CI/CD pipeline.',
       highlights: [
@@ -769,8 +773,7 @@ export const content: PortfolioContent = {
   feedPosts: [
     {
       id: 'demoexam-launch',
-      imagePath: '/assets/project-demoexam.svg',
-      cover: { title: 'demoexam', subtitle: 'AWS mock exam platform' },
+      cover: { kind: 'image', src: '/assets/project-demoexam.svg' },
       caption:
         'Launched demoexam: timed AWS mock exams with shuffled questions, autosave/resume, category breakdowns, and an admin question-bank UI.',
       date: '2026-12-18',
@@ -779,7 +782,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-workspace-refresh',
-      cover: { title: 'Terraform on floci', subtitle: 'serverless stack, one apply' },
+      cover: { kind: 'topic', title: 'Terraform on floci', subtitle: 'serverless stack, one apply' },
       caption: 'Terraform lab day — the full serverless stack came up on floci with one apply.',
       date: '2026-11-02',
       type: 'projects',
@@ -787,7 +790,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-shipped-v2',
-      cover: { title: 'Docker Compose', subtitle: 'dependencies + networking fix' },
+      cover: { kind: 'topic', title: 'Docker Compose', subtitle: 'dependencies + networking fix' },
       caption: 'Docker Compose debugging: service dependencies finally behaving after a networking fix.',
       date: '2026-09-18',
       type: 'activities',
@@ -795,7 +798,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-conference',
-      cover: { title: 'Grafana + Prometheus', subtitle: 'booking-flow latency' },
+      cover: { kind: 'topic', title: 'Grafana + Prometheus', subtitle: 'booking-flow latency' },
       caption: 'Grafana dashboard wired to Prometheus — booking-flow latency visible at a glance.',
       date: '2026-07-27',
       type: 'activities',
@@ -803,7 +806,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-weekend-trail',
-      cover: { title: 'GitHub Actions', subtitle: 'portfolio CI/CD end to end' },
+      cover: { kind: 'topic', title: 'GitHub Actions', subtitle: 'portfolio CI/CD end to end' },
       caption: 'CI/CD pipeline green: GitHub Actions shipped the portfolio site end to end.',
       date: '2026-06-21',
       type: 'projects',
@@ -811,7 +814,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-studio-session',
-      cover: { title: 'FastAPI in Docker', subtitle: 'local Compose runs' },
+      cover: { kind: 'topic', title: 'FastAPI in Docker', subtitle: 'local Compose runs' },
       caption: 'Containerized the FastAPI backend with Docker Compose for local runs.',
       date: '2026-05-17',
       type: 'activities',
@@ -819,7 +822,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-city-lights',
-      cover: { title: 'AWS lab notes', subtitle: 'Lambda · API Gateway · DynamoDB' },
+      cover: { kind: 'topic', title: 'AWS lab notes', subtitle: 'Lambda · API Gateway · DynamoDB' },
       caption: 'AWS lab notes: Lambda + API Gateway + DynamoDB Streams, locked down with least-privilege IAM.',
       date: '2026-04-09',
       type: 'guides',
@@ -827,7 +830,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-workshop-day',
-      cover: { title: 'Calm rollback', subtitle: 'pipeline, logs, done' },
+      cover: { kind: 'topic', title: 'Calm rollback', subtitle: 'pipeline, logs, done' },
       caption: 'Internship week: rolled back a release the calm way — pipeline, logs, done.',
       date: '2026-03-02',
       type: 'activities',
@@ -835,7 +838,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-morning-routine',
-      cover: { title: 'CloudWatch alarms', subtitle: 'page only when it matters' },
+      cover: { kind: 'topic', title: 'CloudWatch alarms', subtitle: 'page only when it matters' },
       caption: 'CloudWatch alarms tuned — the dashboard only pings when it actually matters.',
       date: '2026-02-08',
       type: 'guides',
@@ -843,7 +846,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'feed-year-kickoff',
-      cover: { title: '2026 goals', subtitle: 'more IaC, green pipelines' },
+      cover: { kind: 'topic', title: '2026 goals', subtitle: 'more IaC, green pipelines' },
       caption: '2026 goals: ship more infrastructure as code, and keep every pipeline green.',
       date: '2026-01-12',
       type: 'activities',
@@ -860,6 +863,11 @@ export const content: PortfolioContent = {
       toolsHeading: 'Tools',
       languagesHeading: 'Languages',
       avatarAlt: '{name} avatar',
+      availabilityPattern: 'Open to Junior DevOps roles · {location}',
+      currentlyHeading: 'Currently',
+      currentlyLearningLabel: 'Learning',
+      latestProjectLabel: 'Latest project',
+      inProgressLabel: 'In progress',
     },
     recruiterWidget: {
       label: 'Recruiter quick view',
@@ -1094,9 +1102,6 @@ export const content: PortfolioContent = {
       bodyVisit: 'This opens {destination} in a new tab.',
       cancel: 'Cancel',
       visit: 'Open link',
-      unavailableTitle: "Sorry, this link isn't available yet",
-      unavailableBody: "This link isn't available yet — please check back later.",
-      unavailableDismiss: 'OK',
       socialAriaLabel: '{label} (dock)',
       desktopSocialAriaLabel: '{label} (desktop)',
     },
@@ -1232,11 +1237,12 @@ export function getCurrentlyLearning(c: PortfolioContent): Certification | null 
 }
 
 /**
- * The latest/flagship project (v5-11): content stores projects in showcase
- * order (the flagship first), so the latest is the first entry. Null when no
- * projects exist.
+ * The lead project in showcase order (v5-11): `content.projects` is an
+ * ordered showcase list with the flagship first, so this is deliberately
+ * the FIRST entry, not a date-derived "latest". Null when no projects exist.
+ * Callers label it from copy; the derivation itself stays honest.
  */
-export function getLatestProject(c: PortfolioContent): Project | null {
+export function getShowcaseLeadProject(c: PortfolioContent): Project | null {
   return c.projects[0] ?? null;
 }
 
@@ -1269,6 +1275,6 @@ export function assetPaths(c: PortfolioContent = content): string[] {
     c.identity.wallpaperNightPath,
     c.identity.resumePath,
     ...c.projects.flatMap((p) => (p.thumbnailPath ? [p.thumbnailPath] : [])),
-    ...c.feedPosts.flatMap((f) => (f.imagePath ? [f.imagePath] : [])),
+    ...c.feedPosts.flatMap((f) => (f.cover.kind === 'image' ? [f.cover.src] : [])),
   ];
 }
