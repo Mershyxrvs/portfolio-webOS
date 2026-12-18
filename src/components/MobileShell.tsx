@@ -87,7 +87,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
               aria-label={fillTemplate(content.copy.shell.mobileCloseSheetLabel, { title: activeApp.title })}
               onClick={onCloseSheet}
               title={content.copy.shell.mobileBackToHomeTitle}
-              className="flex h-10 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              className="flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
               <ChevronLeft aria-hidden="true" className="h-4 w-4" /> {content.copy.shell.mobileHomeButton}
             </button>
@@ -127,7 +127,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                 aria-label={fillTemplate(content.copy.island.pillLabel, { clock: formatClockText(now) })}
                 aria-expanded={islandOpen}
                 onClick={toggleIsland}
-                className="min-h-10 rounded-full bg-black/45 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
+                className="min-h-11 rounded-full bg-black/45 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
               >
                 {formatClockText(now)}
               </button>

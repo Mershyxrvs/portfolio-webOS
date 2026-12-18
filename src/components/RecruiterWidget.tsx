@@ -62,7 +62,7 @@ export function RecruiterWidget({ onViewProjects, onContact, className = '' }: P
         <button
           type="button"
           onClick={onViewProjects}
-          className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
         >
           {copy.viewProjects}
           <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -71,7 +71,7 @@ export function RecruiterWidget({ onViewProjects, onContact, className = '' }: P
           <a
             href={resumeHref}
             download
-            className="inline-flex items-center gap-1 rounded-full bg-white/60 px-3 py-1.5 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+            className="inline-flex items-center gap-1 rounded-full bg-white/60 px-3 py-1.5 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
           >
             <Download aria-hidden="true" className="h-3.5 w-3.5" />
             {copy.downloadResume}
@@ -84,7 +84,7 @@ export function RecruiterWidget({ onViewProjects, onContact, className = '' }: P
         <button
           type="button"
           onClick={onContact}
-          className="inline-flex items-center gap-1 rounded-full bg-white/60 px-3 py-1.5 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+          className="inline-flex items-center gap-1 rounded-full bg-white/60 px-3 py-1.5 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
         >
           <Mail aria-hidden="true" className="h-3.5 w-3.5" />
           {copy.contact}

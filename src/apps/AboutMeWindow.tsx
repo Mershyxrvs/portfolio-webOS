@@ -7,7 +7,7 @@ export function AboutMeWindow() {
   const { identity } = content;
   const copy = content.copy.aboutMe;
   return (
-    <div className="flex flex-col gap-5 p-6 text-neutral-800 dark:text-neutral-100 sm:flex-row">
+    <div className="flex flex-col gap-5 p-4 text-neutral-800 dark:text-neutral-100 sm:flex-row sm:p-6">
       <div className="flex shrink-0 flex-col items-center gap-3">
         <img
           src={identity.avatarPath}
@@ -19,7 +19,11 @@ export function AboutMeWindow() {
         </span>
         <div className="flex flex-wrap justify-center gap-2">
           {identity.socials.map((s) => (
-            <SocialLinkPill key={s.id} link={s} className="px-3 py-1 text-xs" />
+            <SocialLinkPill
+              key={s.id}
+              link={s}
+              className="inline-flex items-center px-3 py-1 text-xs max-md:min-h-11"
+            />
           ))}
         </div>
       </div>

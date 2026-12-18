@@ -15,7 +15,7 @@ export function ThemeToggleButton({ theme, onToggleTheme, variant = 'circle' }: 
   const className =
     variant === 'compact'
       ? 'rounded-md px-2 py-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500'
-      : 'glass flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500';
+      : 'glass flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500';
   return (
     <button
       type="button"
