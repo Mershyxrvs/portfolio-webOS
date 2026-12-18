@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { Code2, Send, Terminal, Trophy, UserRound } from 'lucide-react';
 import { InstagramGlyph } from '../components/BrandIcons';
 import type { FolderVariant } from '../components/PocketFolder';
+import type { WindowSizeSpec } from '../os/windowManager';
 import { AboutMeWindow } from './AboutMeWindow';
 import { ProjectsWindow } from './ProjectsWindow';
 import { FeedsWindow } from './FeedsWindow';
@@ -47,6 +48,10 @@ export interface AppEntry {
    */
   folderVariant?: FolderVariant;
   windowPath: string;
+  /** Desktop window default size (px), chosen from this app's content. */
+  defaultSize: { width: number; height: number };
+  /** Desktop window minimum size (px) enforced while resizing. */
+  minSize: { width: number; height: number };
   /** Window (desktop) / sheet (mobile) content component for this app. */
   Window: ComponentType;
 }
@@ -61,16 +66,25 @@ export interface AppEntry {
 // Feeds pink/orange with the Instagram camera glyph (v4-03), Experience
 // gold/amber (merged Resume+Certifications, v3-02), Contact green, Terminal
 // near-black with green `>_`. Folder entries carry a `folderVariant`.
+// v5-parity 01 sizing: About stays compact; the document apps open large
+// enough for their layouts (clamped by the window manager to the work area);
+// Terminal is medium. Minimums keep a resized window usable without
+// collapsing a layout past the point where its controls are reachable.
 export const APPS: AppEntry[] = [
-  { id: 'about-me', title: 'About Me', menuLabel: 'About', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', Window: AboutMeWindow },
-  { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', Window: ProjectsWindow },
-  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', desktopKind: 'app', windowPath: '~/feeds', Window: FeedsWindow },
-  { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', Window: ExperienceWindow },
-  { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', desktopKind: 'app', windowPath: '~/contact', Window: ContactWindow },
-  { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', desktopKind: 'app', windowPath: '~/terminal', Window: TerminalWindow },
+  { id: 'about-me', title: 'About Me', menuLabel: 'About', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', defaultSize: { width: 640, height: 520 }, minSize: { width: 420, height: 340 }, Window: AboutMeWindow },
+  { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', defaultSize: { width: 1040, height: 640 }, minSize: { width: 600, height: 420 }, Window: ProjectsWindow },
+  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', desktopKind: 'app', windowPath: '~/feeds', defaultSize: { width: 1000, height: 640 }, minSize: { width: 560, height: 420 }, Window: FeedsWindow },
+  { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', defaultSize: { width: 980, height: 620 }, minSize: { width: 540, height: 400 }, Window: ExperienceWindow },
+  { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', desktopKind: 'app', windowPath: '~/contact', defaultSize: { width: 980, height: 640 }, minSize: { width: 560, height: 420 }, Window: ContactWindow },
+  { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', desktopKind: 'app', windowPath: '~/terminal', defaultSize: { width: 760, height: 500 }, minSize: { width: 420, height: 300 }, Window: TerminalWindow },
 ];
 
 export const APP_IDS: AppId[] = APPS.map((a) => a.id);
+
+/** Registry-owned window sizing, passed to the window manager. */
+export const APP_WINDOW_SIZES: Record<string, WindowSizeSpec> = Object.fromEntries(
+  APPS.map((a) => [a.id, { defaultSize: a.defaultSize, minSize: a.minSize }]),
+);
 
 export function appById(id: string): AppEntry | undefined {
   return APPS.find((a) => a.id === id);

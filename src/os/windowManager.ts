@@ -30,12 +30,38 @@ export type WindowAction =
   | { type: 'maximize'; appId: string }
   | { type: 'unmaximize'; appId: string }
   | { type: 'focus'; appId: string }
+  /** Free resize (v5 parity 01): geometry is already clamped by resizeGeometry. */
+  | { type: 'resize'; appId: string; geometry: WindowGeometry }
   /** `viewport` = viewport size at drag time; when given, the move is clamped on-screen. */
   | { type: 'move'; appId: string; x: number; y: number; viewport?: { width: number; height: number } }
   /** Re-clamp every window's geometry to a new viewport size (window resize). */
   | { type: 'viewportResize'; viewport: { width: number; height: number } };
 
+export interface WindowSize {
+  width: number;
+  height: number;
+}
+
+/** Per-app desktop sizing (v5 parity 01): declared by the app registry. */
+export interface WindowSizeSpec {
+  defaultSize: WindowSize;
+  minSize: WindowSize;
+}
+
 export const DEFAULT_WINDOW_SIZE = { width: 640, height: 520 };
+/** Fallback minimum for an app that declares none. */
+export const DEFAULT_MIN_WINDOW_SIZE = { width: 360, height: 280 };
+
+/** The edges and corners a window can be resized from. */
+export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+
+/** Declared size for an app, falling back to the shared defaults. */
+export function windowSizeFor(
+  sizes: Record<string, WindowSizeSpec> | undefined,
+  appId: string,
+): WindowSizeSpec {
+  return sizes?.[appId] ?? { defaultSize: DEFAULT_WINDOW_SIZE, minSize: DEFAULT_MIN_WINDOW_SIZE };
+}
 /** Menu bar height (px): windows never slide under it. */
 export const MENU_BAR_HEIGHT = 36;
 /** Title-bar height (px): kept fully on-screen at the bottom edge too. */
@@ -102,6 +128,59 @@ export function clampGeometryToViewport(
   const { x, y } = clampWindowPosition({ width, height }, geometry.x, geometry.y, viewport);
   return { x, y, width, height };
 }
+
+/** An app minimum can never exceed the work area it must fit inside. */
+export function effectiveMinSize(
+  minSize: WindowSize,
+  viewport: { width: number; height: number },
+): WindowSize {
+  const area = workArea(viewport);
+  return {
+    width: Math.min(minSize.width, area.width),
+    height: Math.min(minSize.height, area.height),
+  };
+}
+
+/**
+ * Pure eight-way resize math. `start` is the geometry when the drag began and
+ * dx/dy are the pointer delta since then. The dragged edges move; the opposite
+ * edges stay fixed. The result never crosses the app minimum and never leaves
+ * the work area (menu bar top, dock bottom).
+ */
+export function resizeGeometry(
+  start: WindowGeometry,
+  edge: ResizeEdge,
+  dx: number,
+  dy: number,
+  minSize: WindowSize,
+  viewport: { width: number; height: number },
+): WindowGeometry {
+  const area = workArea(viewport);
+  const min = effectiveMinSize(minSize, viewport);
+  const maxRight = area.x + area.width;
+  const maxBottom = area.y + area.height;
+
+  let left = start.x;
+  let top = start.y;
+  let right = start.x + start.width;
+  let bottom = start.y + start.height;
+
+  if (edge.includes('e')) {
+    right = Math.max(left + min.width, Math.min(maxRight, start.x + start.width + dx));
+  }
+  if (edge.includes('w')) {
+    left = Math.min(right - min.width, Math.max(area.x, start.x + dx));
+  }
+  if (edge.includes('s')) {
+    bottom = Math.max(top + min.height, Math.min(maxBottom, start.y + start.height + dy));
+  }
+  if (edge.includes('n')) {
+    top = Math.min(bottom - min.height, Math.max(area.y, start.y + dy));
+  }
+
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 const CASCADE_STEP = 36;
 
 /** Center a window inside the work area (never under the menu bar or dock). */
@@ -110,7 +189,7 @@ export function centeredGeometry(
   size: { width: number; height: number },
 ): WindowGeometry {
   const area = workArea(viewport);
-  const width = Math.min(size.width, Math.max(280, viewport.width - 24));
+  const width = Math.min(size.width, Math.max(MIN_VISIBLE_WIDTH, area.width - 24));
   const height = Math.min(size.height, area.height);
   return {
     x: Math.max(0, Math.round((viewport.width - width) / 2)),
@@ -124,16 +203,14 @@ function defaultGeometry(
   viewport: { width: number; height: number },
   index: number,
   centered: boolean,
+  size: WindowSize,
 ): WindowGeometry {
-  if (centered) return centeredGeometry(viewport, DEFAULT_WINDOW_SIZE);
-  const base = centeredGeometry(viewport, DEFAULT_WINDOW_SIZE);
-  const area = workArea(viewport);
-  const x = Math.min(base.x + index * CASCADE_STEP, Math.max(0, viewport.width - DEFAULT_WINDOW_SIZE.width));
-  const y = Math.min(
-    base.y + index * CASCADE_STEP,
-    Math.max(area.y, area.y + area.height - DEFAULT_WINDOW_SIZE.height),
+  if (centered) return centeredGeometry(viewport, size);
+  const base = centeredGeometry(viewport, size);
+  return clampGeometryToViewport(
+    { ...base, x: base.x + index * CASCADE_STEP, y: base.y + index * CASCADE_STEP },
+    viewport,
   );
-  return { ...base, x, y };
 }
 
 export function createInitialWindowState(
@@ -141,6 +218,8 @@ export function createInitialWindowState(
   opts: {
     viewport: { width: number; height: number };
     defaultAppId?: string;
+    /** Per-app default/minimum sizes (the app registry owns the values). */
+    sizes?: Record<string, WindowSizeSpec>;
   },
 ): WindowManagerState {
   const windows: Record<string, WindowState> = {};
@@ -148,12 +227,13 @@ export function createInitialWindowState(
   appIds.forEach((appId, i) => {
     const isDefault = appId === opts.defaultAppId;
     if (isDefault) zCounter += 1;
+    const { defaultSize } = windowSizeFor(opts.sizes, appId);
     windows[appId] = {
       appId,
       status: isDefault ? 'open' : 'closed',
       maximized: false,
       zIndex: isDefault ? zCounter : 0,
-      geometry: defaultGeometry(opts.viewport, i, isDefault),
+      geometry: defaultGeometry(opts.viewport, i, isDefault, defaultSize),
       restoreGeometry: null,
     };
   });
@@ -269,6 +349,17 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
         geometry: win.restoreGeometry ? { ...win.restoreGeometry } : win.geometry,
         restoreGeometry: null,
       });
+    }
+    case 'resize': {
+      // Maximized geometry is the work area; the restore rectangle is kept.
+      if (win.status !== 'open' || win.maximized) return state;
+      return {
+        ...state,
+        windows: {
+          ...state.windows,
+          [action.appId]: { ...win, geometry: { ...action.geometry } },
+        },
+      };
     }
     case 'move': {
       if (win.status !== 'open' || win.maximized) return state;

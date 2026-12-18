@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Power } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
-import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
+import { APPS, APP_IDS, APP_WINDOW_SIZES, appById, type AppEntry, type AppId } from './apps/registry';
 import {
   RECRUITER_WIDGET_BESIDE_MIN_WIDTH,
   reduceMobileSheet,
@@ -134,7 +134,11 @@ export default function App() {
     };
   }, [lowPower]);
 
-  const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(APP_IDS, DEFAULT_APP_ID);
+  const { windowManagerState, dispatch, resetWindowManager } = useWindowManager(
+    APP_IDS,
+    DEFAULT_APP_ID,
+    APP_WINDOW_SIZES,
+  );
 
   // Re-lock focus (v4 code-review #11): capture the WM-focused app at lock()
   // time so unlock can return focus there. The post-boot About landing fires
@@ -280,8 +284,11 @@ export default function App() {
     if (target.project) setProjectsDetailTarget(target.project);
     if (target.post) setFeedsScrollTarget(target.post);
     suppressUrlSyncRef.current = true;
+    // A deep link opens only the app it targets: rebuild the session layout
+    // around it instead of leaving the default About window stacked behind.
+    resetWindowManager(target.app);
     revealApp(target.app as AppId);
-  }, [powerPhase, skipBoot, revealApp]);
+  }, [powerPhase, skipBoot, revealApp, resetWindowManager]);
 
   // Keep the URL in sync with in-app navigation via replaceState (no reload,
   // OS state untouched). The query describes the frontmost app plus the
@@ -642,6 +649,7 @@ export default function App() {
                   }
                   onFocus={() => dispatch({ type: 'focus', appId: app.id })}
                   onMove={(x, y, viewport) => dispatch({ type: 'move', appId: app.id, x, y, viewport })}
+                  onResize={(geometry) => dispatch({ type: 'resize', appId: app.id, geometry })}
                   originPoint={launchOrigins[app.id] ?? null}
                   fadeCloseRequest={fadeClose?.appId === app.id ? fadeClose : null}
                   onFadeCloseSettled={clearFadeClose}
