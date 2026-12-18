@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   centeredGeometry,
   createInitialWindowState,
+  effectiveMinSize,
   frontmostId,
+  resizeGeometry,
   windowReducer,
   clampWindowPosition,
   clampGeometryToViewport,
@@ -12,10 +14,20 @@ import {
   TITLEBAR_HEIGHT,
   DOCK_CLEARANCE,
   DEFAULT_WINDOW_SIZE,
+  type WindowSizeSpec,
 } from './windowManager';
 
 const IDS = ['about-me', 'projects', 'feeds'];
 const VP = { width: 1280, height: 800 };
+const VIEWPORTS = [
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+];
+const SIZES: Record<string, WindowSizeSpec> = {
+  'about-me': { defaultSize: { width: 640, height: 520 }, minSize: { width: 420, height: 340 } },
+  projects: { defaultSize: { width: 1040, height: 640 }, minSize: { width: 600, height: 420 } },
+};
 
 describe('window manager initial state', () => {
   it('opens only the default app, centered, and leaves others closed', () => {
@@ -164,6 +176,142 @@ describe('window manager transitions', () => {
     const s = windowReducer(s0, { type: 'open', appId: 'nope' });
     expect(s.windows['nope']).toBeUndefined();
     expect(s).toBe(s0);
+  });
+});
+
+describe('per-app default sizing (v5 parity 01)', () => {
+  it('opens the default app at its declared size inside the work area at every target viewport', () => {
+    for (const viewport of VIEWPORTS) {
+      const s = createInitialWindowState(IDS, { viewport, defaultAppId: 'about-me', sizes: SIZES });
+      const g = s.windows['about-me'].geometry;
+      const area = workArea(viewport);
+      expect(g.width).toBe(SIZES['about-me'].defaultSize.width);
+      expect(g.height).toBe(SIZES['about-me'].defaultSize.height);
+      expect(g.x).toBeGreaterThanOrEqual(0);
+      expect(g.x + g.width).toBeLessThanOrEqual(viewport.width);
+      expect(g.y).toBeGreaterThanOrEqual(area.y);
+      expect(g.y + g.height).toBeLessThanOrEqual(area.y + area.height);
+    }
+  });
+
+  it('shrinks a tall default to the work-area height at 1280x720', () => {
+    const viewport = { width: 1280, height: 720 };
+    const s = createInitialWindowState(IDS, { viewport, defaultAppId: 'projects', sizes: SIZES });
+    const g = s.windows['projects'].geometry;
+    expect(g.width).toBe(SIZES.projects.defaultSize.width);
+    expect(g.height).toBe(workArea(viewport).height);
+  });
+
+  it('falls back to the shared default for an app with no declared size', () => {
+    const s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'feeds', sizes: SIZES });
+    expect(s.windows['feeds'].geometry).toEqual(centeredGeometry(VP, DEFAULT_WINDOW_SIZE));
+  });
+
+  it('cascades non-default windows with a small offset without leaving the work area', () => {
+    const s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'about-me', sizes: SIZES });
+    const about = s.windows['about-me'].geometry;
+    const projects = s.windows['projects'].geometry;
+    expect(projects.x).not.toBe(about.x);
+    expect(projects.y).not.toBe(about.y);
+    const area = workArea(VP);
+    expect(projects.x).toBeGreaterThanOrEqual(0);
+    expect(projects.x + projects.width).toBeLessThanOrEqual(VP.width);
+    expect(projects.y + projects.height).toBeLessThanOrEqual(area.y + area.height);
+  });
+
+  it('effective minimum size never exceeds the work area', () => {
+    const viewport = { width: 800, height: 600 };
+    const area = workArea(viewport);
+    expect(effectiveMinSize({ width: 900, height: 900 }, viewport)).toEqual({
+      width: viewport.width,
+      height: area.height,
+    });
+    expect(effectiveMinSize({ width: 400, height: 300 }, viewport)).toEqual({ width: 400, height: 300 });
+  });
+});
+
+describe('eight-way resize (v5 parity 01)', () => {
+  const START = { x: 200, y: 150, width: 600, height: 400 };
+  const MIN = { width: 400, height: 300 };
+
+  it('grows from the south-east anchor keeping the top-left corner', () => {
+    expect(resizeGeometry(START, 'se', 100, 50, MIN, VP)).toEqual({
+      x: 200,
+      y: 150,
+      width: 700,
+      height: 450,
+    });
+  });
+
+  it('grows from the north-west moving the origin and keeping the bottom-right corner', () => {
+    expect(resizeGeometry(START, 'nw', -100, -50, MIN, VP)).toEqual({
+      x: 100,
+      y: 100,
+      width: 700,
+      height: 450,
+    });
+  });
+
+  it('resizes one edge at a time with the opposite edge fixed', () => {
+    const west = resizeGeometry(START, 'w', 80, 0, MIN, VP);
+    expect(west).toMatchObject({ x: 280, width: 520 });
+    expect(west.x + west.width).toBe(START.x + START.width);
+    const north = resizeGeometry(START, 'n', 0, 60, MIN, VP);
+    expect(north).toMatchObject({ y: 210, height: 340 });
+    expect(north.y + north.height).toBe(START.y + START.height);
+  });
+
+  it('never crosses the minimum size from any edge', () => {
+    expect(resizeGeometry(START, 'se', -9999, -9999, MIN, VP)).toEqual({
+      x: START.x,
+      y: START.y,
+      ...MIN,
+    });
+    const nw = resizeGeometry(START, 'nw', 9999, 9999, MIN, VP);
+    expect(nw.width).toBe(MIN.width);
+    expect(nw.height).toBe(MIN.height);
+    expect(nw.x + nw.width).toBe(START.x + START.width);
+    expect(nw.y + nw.height).toBe(START.y + START.height);
+  });
+
+  it('clamps the resized rectangle to the work area', () => {
+    const viewport = { width: 1280, height: 720 };
+    const area = workArea(viewport);
+    const nw = resizeGeometry({ x: 10, y: 40, width: 600, height: 400 }, 'nw', -100, -100, MIN, viewport);
+    expect(nw.x).toBe(0);
+    expect(nw.y).toBe(area.y);
+    const se = resizeGeometry({ x: 700, y: 300, width: 500, height: 300 }, 'se', 9999, 9999, MIN, viewport);
+    expect(se.x + se.width).toBe(viewport.width);
+    expect(se.y + se.height).toBe(area.y + area.height);
+  });
+
+  it('applies a resize to an open window and ignores maximized or closed ones', () => {
+    let s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'about-me', sizes: SIZES });
+    const resized = { x: 10, y: 40, width: 500, height: 400 };
+    s = windowReducer(s, { type: 'resize', appId: 'about-me', geometry: resized });
+    expect(s.windows['about-me'].geometry).toEqual(resized);
+    s = windowReducer(s, { type: 'maximize', appId: 'about-me' });
+    s = windowReducer(s, {
+      type: 'resize',
+      appId: 'about-me',
+      geometry: { x: 0, y: 0, width: 300, height: 200 },
+    });
+    expect(s.windows['about-me'].restoreGeometry).toEqual(resized);
+    s = windowReducer(s, {
+      type: 'resize',
+      appId: 'projects',
+      geometry: { x: 0, y: 0, width: 300, height: 200 },
+    });
+    expect(s.windows['projects'].status).toBe('closed');
+  });
+
+  it('maximize after a resize restores the resized geometry exactly', () => {
+    let s = createInitialWindowState(IDS, { viewport: VP, defaultAppId: 'about-me', sizes: SIZES });
+    const resized = { x: 120, y: 90, width: 700, height: 480 };
+    s = windowReducer(s, { type: 'resize', appId: 'about-me', geometry: resized });
+    s = windowReducer(s, { type: 'maximize', appId: 'about-me' });
+    s = windowReducer(s, { type: 'unmaximize', appId: 'about-me' });
+    expect(s.windows['about-me'].geometry).toEqual(resized);
   });
 });
 

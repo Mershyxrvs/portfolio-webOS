@@ -7,6 +7,9 @@ import {
   clampWindowPosition,
   DOCK_CLEARANCE,
   MENU_BAR_HEIGHT,
+  resizeGeometry,
+  type ResizeEdge,
+  type WindowGeometry,
   type WindowState,
 } from '../os/windowManager';
 import {
@@ -28,6 +31,8 @@ interface Props {
   onToggleMaximize: () => void;
   onFocus: () => void;
   onMove: (x: number, y: number, viewport: { width: number; height: number }) => void;
+  /** Free-resize commit: geometry is already clamped to the work area. */
+  onResize: (geometry: WindowGeometry) => void;
   /** Center (viewport px) of the icon this window was launched from, if measured. */
   originPoint?: Point | null;
   /**
@@ -50,11 +55,26 @@ const TRAVEL_MS = 420;
 const FADE_CLOSE_MS = 200;
 const FADE_CLOSE_SCALE = 0.96;
 
-export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, originPoint, fadeCloseRequest, onFadeCloseSettled, children }: Props) {
+/** Eight resize grips: four edges plus four corners. */
+const RESIZE_HANDLES: Array<{ edge: ResizeEdge; className: string }> = [
+  { edge: 'n', className: 'inset-x-2 top-0 h-1.5 cursor-ns-resize' },
+  { edge: 's', className: 'inset-x-2 bottom-0 h-1.5 cursor-ns-resize' },
+  { edge: 'e', className: 'inset-y-2 right-0 w-1.5 cursor-ew-resize' },
+  { edge: 'w', className: 'inset-y-2 left-0 w-1.5 cursor-ew-resize' },
+  { edge: 'ne', className: 'right-0 top-0 h-3 w-3 cursor-nesw-resize' },
+  { edge: 'nw', className: 'left-0 top-0 h-3 w-3 cursor-nwse-resize' },
+  { edge: 'se', className: 'bottom-0 right-0 h-3 w-3 cursor-nwse-resize' },
+  { edge: 'sw', className: 'bottom-0 left-0 h-3 w-3 cursor-nesw-resize' },
+];
+
+export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMaximize, onFocus, onMove, onResize, originPoint, fadeCloseRequest, onFadeCloseSettled, children }: Props) {
   const motionDisabled = useMotionDisabled();
   const dragRef = useRef<{
     startX: number; startY: number; origX: number; origY: number;
     lastX: number; lastY: number; lastT: number; vx: number; vy: number;
+  } | null>(null);
+  const resizeRef = useRef<{
+    edge: ResizeEdge; startX: number; startY: number; orig: WindowGeometry;
   } | null>(null);
   const travelTimer = useRef<number | undefined>(undefined);
   const fadeTimer = useRef<number | undefined>(undefined);
@@ -145,6 +165,35 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       animateValue(scaleX, 1, { type: 'spring', stiffness: 280, damping: 11, mass: 0.7 }),
       animateValue(scaleY, 1, { type: 'spring', stiffness: 280, damping: 11, mass: 0.7 }),
     ];
+  }
+
+  function onResizePointerDown(edge: ResizeEdge, e: ReactPointerEvent<HTMLDivElement>) {
+    if (win.maximized) return;
+    resizeRef.current = {
+      edge,
+      startX: e.clientX,
+      startY: e.clientY,
+      orig: { ...win.geometry },
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  }
+  function onResizePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const r = resizeRef.current;
+    if (!r || win.maximized) return;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    onResize(
+      resizeGeometry(
+        r.orig,
+        r.edge,
+        e.clientX - r.startX,
+        e.clientY - r.startY,
+        app.minSize,
+        viewport,
+      ),
+    );
+  }
+  function endResize() {
+    resizeRef.current = null;
   }
 
   // Window rect at committed geometry (maximized fills the work area between
@@ -271,6 +320,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     jelloControls.current.forEach((c) => c.stop());
     jelloControls.current = [];
     dragRef.current = null;
+    resizeRef.current = null;
     window.clearTimeout(travelTimer.current);
     window.clearTimeout(fadeTimer.current);
   }, []);
@@ -335,7 +385,21 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
           {app.windowPath}
         </h2>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div data-window-body className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      {!win.maximized &&
+        RESIZE_HANDLES.map(({ edge, className }) => (
+          <div
+            key={edge}
+            data-resize-edge={edge}
+            aria-hidden="true"
+            className={`absolute z-20 ${className}`}
+            style={{ touchAction: 'none' }}
+            onPointerDown={(e) => onResizePointerDown(edge, e)}
+            onPointerMove={onResizePointerMove}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+          />
+        ))}
     </motion.section>
   );
 }
