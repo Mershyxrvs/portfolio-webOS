@@ -3,10 +3,9 @@ import { Power } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { APPS, APP_IDS, APP_WINDOW_SIZES, appById, type AppEntry, type AppId } from './apps/registry';
 import {
-  RECRUITER_WIDGET_BESIDE_MIN_WIDTH,
   reduceMobileSheet,
   useIsMobileViewport,
-  useViewportWidth,
+  useViewportHeight,
   type MobileSheetState,
 } from './os/mobile';
 import { content } from './content/content';
@@ -22,6 +21,7 @@ import {
 } from './os/theme';
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { useWindowManager } from './os/useWindowManager';
+import { HOME_LEFT_INSET, MENU_BAR_HEIGHT, type HomeLayout } from './os/windowManager';
 import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
 import { useTerminalSeams } from './os/useTerminalSeams';
 import { useActivitiesOverview } from './os/useActivitiesOverview';
@@ -61,6 +61,16 @@ import { LockScreen } from './components/LockScreen';
 /** App opened automatically on load: desktop About window / mobile identity-first sheet. */
 const DEFAULT_APP_ID: AppId = 'about-me';
 
+/**
+ * Designed desktop home (v5 parity 10): About focused in front with Projects
+ * open beside it (or cascaded below the side-by-side threshold). Deep links
+ * and mobile keep their own single-target landing.
+ */
+const HOME_LAYOUT: HomeLayout = { primaryId: DEFAULT_APP_ID, secondaryId: 'projects' };
+
+/** Below this viewport height the widget uses its compact row so it never covers About's title bar. */
+const RECRUITER_WIDGET_CARD_MIN_HEIGHT = 900;
+
 /** The app the address bar should describe right now, if any. */
 function resolveActiveAppId(args: {
   powerPhase: PowerPhase;
@@ -77,15 +87,15 @@ function resolveActiveAppId(args: {
 
 export default function App() {
   const isMobile = useIsMobileViewport();
-  // The recruiter widget floats beside the centered About window only when
-  // there is room for both; narrower desktops render a separate compact bar
-  // instead of injecting the card into About's body (v5-13 QA + review).
-  const viewportWidth = useViewportWidth();
+  // The recruiter widget is a fixed top-left quick view under the menu bar,
+  // left-aligned with the About window. On shorter viewports it switches to
+  // its compact row so it never covers About's title bar.
+  const viewportHeight = useViewportHeight();
+  const widgetLayout = viewportHeight >= RECRUITER_WIDGET_CARD_MIN_HEIGHT ? 'card' : 'bar';
   const isMobileRef = useRef(isMobile);
   useEffect(() => {
     isMobileRef.current = isMobile;
   }, [isMobile]);
-  const widgetBeside = !isMobile && viewportWidth >= RECRUITER_WIDGET_BESIDE_MIN_WIDTH;
   const [theme, setTheme] = useState<Theme>(() =>
     resolveTheme(readStoredTheme()),
   );
@@ -138,6 +148,7 @@ export default function App() {
     APP_IDS,
     DEFAULT_APP_ID,
     APP_WINDOW_SIZES,
+    HOME_LAYOUT,
   );
 
   // Re-lock focus (v4 code-review #11): capture the WM-focused app at lock()
@@ -602,29 +613,23 @@ export default function App() {
               <DesktopIcons onOpenApp={guardedOpenApp} />
             </motion.div>
 
-            {/* Recruiter quick view (v5-05): never inside the About Me
-                window body. It floats beside About when the viewport can
-                hold both; below 1280px it becomes a separate compact bar in
-                the desktop area just above the dock, so it can neither cover
-                the window corner nor push About's content around. It sits
-                below the right-hand GitHub/LinkedIn column. Hidden on
-                mobile, where the same widget stacks with the About sheet /
-                home grid. */}
+            {/* Recruiter quick view (v5 parity 10): never inside the About
+                Me window body. Fixed top-left under the menu bar, its left
+                edge aligned with About's, clear of the icon column. The
+                compact row keeps About's title bar reachable on short
+                viewports. Hidden on mobile, where the same widget stacks
+                with the About sheet / home grid. */}
             <motion.div variants={desktopItemVariants}>
-              {widgetBeside ? (
-                <RecruiterWidget
-                  onViewProjects={() => guardedOpenApp('projects')}
-                  onContact={() => guardedOpenApp('contact')}
-                  className="fixed right-4 top-[13.5rem] z-[2] max-h-[calc(100dvh-19rem)] w-72 overflow-y-auto"
-                />
-              ) : (
-                <RecruiterWidget
-                  layout="bar"
-                  onViewProjects={() => guardedOpenApp('projects')}
-                  onContact={() => guardedOpenApp('contact')}
-                  className="fixed inset-x-4 bottom-[88px] z-[2]"
-                />
-              )}
+              <RecruiterWidget
+                layout={widgetLayout}
+                onViewProjects={() => guardedOpenApp('projects')}
+                className={
+                  widgetLayout === 'card'
+                    ? 'fixed z-[2] w-72'
+                    : 'fixed z-[2] w-[min(560px,calc(100vw-8rem))]'
+                }
+                style={{ left: HOME_LEFT_INSET, top: MENU_BAR_HEIGHT + 12 }}
+              />
             </motion.div>
 
             <AnimatePresence>

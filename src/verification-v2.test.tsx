@@ -188,7 +188,7 @@ describe('ticket 07 keyboard-only pass: shutdown/power-on focus', () => {
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('lock-screen'));
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
     // Fresh-boot chrome is keyboard-reachable again (logo button focusable).
     const logo = screen.getByRole('button', { name: /mershy os menu/i });
     logo.focus();

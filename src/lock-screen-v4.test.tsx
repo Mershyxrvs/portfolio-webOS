@@ -252,11 +252,12 @@ describe('restart and power-on land on locked', () => {
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(lockEl()).toBeInTheDocument();
     expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
-    expect(document.querySelector('[data-app-id="projects"]')).toBeNull();
+    // v5 parity 10: the fresh home composition is About focused + Projects open.
+    expect(document.querySelector('[data-app-id="projects"]')).not.toBeNull();
 
     unlockByClickLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 
   it('power-on from off passes through boot to locked, then unlocks to the fresh desktop', () => {
@@ -284,10 +285,12 @@ describe('interactions blocked while locked', () => {
     render(<App />);
     expect(lockEl()).toBeInTheDocument();
 
-    const dockProjects = document.querySelector('[data-dock-app="projects"]');
-    expect(dockProjects).not.toBeNull();
-    fireEvent.click(dockProjects as Element);
-    expect(screen.queryByRole('dialog', { name: /projects/i, hidden: true })).not.toBeInTheDocument();
+    // Use an app that is not part of the home composition, so a successful
+    // click would be observable as a newly opened window behind the lock.
+    const dockFeeds = document.querySelector('[data-dock-app="feeds"]');
+    expect(dockFeeds).not.toBeNull();
+    fireEvent.click(dockFeeds as Element);
+    expect(screen.queryByRole('dialog', { name: /feeds/i, hidden: true })).not.toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
     expect(screen.queryByLabelText(content.copy.shell.spotlightSearchLabel)).not.toBeInTheDocument();
@@ -379,6 +382,9 @@ describe('re-lock focus landing (v4 code-review)', () => {
     const about = await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(within(about).getByRole('button', { name: /close about me window/i }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument());
+    // Projects is part of the home composition too; close it so nothing is open.
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
     expect(lockEl()).toBeInTheDocument();

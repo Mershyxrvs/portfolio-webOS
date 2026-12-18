@@ -9,11 +9,15 @@ import {
   clampWindowPosition,
   clampGeometryToViewport,
   workArea,
+  homeGeometry,
+  homeLayoutFitsSideBySide,
+  HOME_LEFT_INSET,
   MENU_BAR_HEIGHT,
   MIN_VISIBLE_WIDTH,
   TITLEBAR_HEIGHT,
   DOCK_CLEARANCE,
   DEFAULT_WINDOW_SIZE,
+  type HomeLayout,
   type WindowSizeSpec,
 } from './windowManager';
 
@@ -227,6 +231,62 @@ describe('per-app default sizing (v5 parity 01)', () => {
       height: area.height,
     });
     expect(effectiveMinSize({ width: 400, height: 300 }, viewport)).toEqual({ width: 400, height: 300 });
+  });
+});
+
+describe('home composition layout (v5 parity 10)', () => {
+  const HOME: HomeLayout = { primaryId: 'about-me', secondaryId: 'projects' };
+  const wide = { width: 1920, height: 1080 };
+  const narrow = { width: 1280, height: 800 };
+
+  it('places the two home windows side by side only when both default widths fit', () => {
+    expect(homeLayoutFitsSideBySide(wide, SIZES, HOME)).toBe(true);
+    expect(homeLayoutFitsSideBySide(narrow, SIZES, HOME)).toBe(false);
+  });
+
+  it('side by side: About sits left-aligned with the desktop inset, Projects to its right and lower', () => {
+    const { primary, secondary } = homeGeometry(wide, SIZES, HOME);
+    const area = workArea(wide);
+    expect(primary.x).toBe(HOME_LEFT_INSET);
+    expect(secondary.x).toBeGreaterThanOrEqual(primary.x + primary.width);
+    expect(secondary.y).toBeGreaterThan(primary.y);
+    for (const g of [primary, secondary]) {
+      expect(g.y).toBeGreaterThanOrEqual(area.y);
+      expect(g.y + g.height).toBeLessThanOrEqual(area.y + area.height);
+      expect(g.x + g.width).toBeLessThanOrEqual(wide.width);
+    }
+  });
+
+  it('below the threshold the windows cascade: Projects is offset and its title bar stays reachable', () => {
+    const { primary, secondary } = homeGeometry(narrow, SIZES, HOME);
+    expect(secondary.x).toBeGreaterThan(primary.x);
+    expect(secondary.y).not.toBe(primary.y);
+    // The cascade leaves the title bar outside the front window vertically,
+    // so Projects can always be clicked/focused.
+    expect(
+      secondary.y + TITLEBAR_HEIGHT <= primary.y || secondary.y >= primary.y + TITLEBAR_HEIGHT,
+    ).toBe(true);
+    const area = workArea(narrow);
+    expect(secondary.y + secondary.height).toBeLessThanOrEqual(area.y + area.height);
+  });
+
+  it('createInitialWindowState opens both home apps with the primary focused in front', () => {
+    const s = createInitialWindowState(IDS, {
+      viewport: wide,
+      defaultAppId: 'about-me',
+      sizes: SIZES,
+      homeLayout: HOME,
+    });
+    expect(s.windows['about-me'].status).toBe('open');
+    expect(s.windows['projects'].status).toBe('open');
+    expect(s.windows['feeds'].status).toBe('closed');
+    expect(s.focusedId).toBe('about-me');
+    expect(s.windows['about-me'].zIndex).toBeGreaterThan(s.windows['projects'].zIndex);
+  });
+
+  it('omitting the home layout keeps the single default window', () => {
+    const s = createInitialWindowState(IDS, { viewport: wide, defaultAppId: 'about-me', sizes: SIZES });
+    expect(s.windows['projects'].status).toBe('closed');
   });
 });
 

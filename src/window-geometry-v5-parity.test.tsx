@@ -104,6 +104,8 @@ describe('window geometry and resizing (v5 parity 01)', () => {
   });
 
   it('resizing from the south-east corner grows the window', async () => {
+    // Wide/tall enough that About is not already pinned to the work-area bottom.
+    mockViewport(1920, 1080);
     await renderDesktop();
     const win = await screen.findByRole('dialog', { name: /about me/i });
     const before = windowRect(win);

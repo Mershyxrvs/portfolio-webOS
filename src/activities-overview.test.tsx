@@ -138,8 +138,10 @@ describe('preview set correctness', () => {
     expect(about.textContent).not.toContain('Minimized');
   });
 
-  it('handles the single-window case (About Me only at fresh boot)', async () => {
+  it('handles the single-window case (Projects closed)', async () => {
     await renderDesktop();
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
     fireEvent.click(activitiesButton());
     const ov = overview();
     expect(within(ov).getAllByTestId(/overview-preview-/)).toHaveLength(1);
@@ -148,8 +150,10 @@ describe('preview set correctness', () => {
 
   it('handles the zero-window case gracefully with an empty state', async () => {
     await renderDesktop();
-    fireEvent.click(screen.getByRole('button', { name: /close about me window/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument());
+    for (const name of [/close about me window/i, /close projects window/i]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(activitiesButton());
     const ov = overview();
     expect(within(ov).queryAllByTestId(/overview-preview-/)).toHaveLength(0);
@@ -236,8 +240,10 @@ describe('keyboard focus management', () => {
 
   it('focus lands on the container when there are no previews', async () => {
     await renderDesktop();
-    fireEvent.click(screen.getByRole('button', { name: /close about me window/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument());
+    for (const name of [/close about me window/i, /close projects window/i]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(activitiesButton());
     await waitFor(() => expect(document.activeElement).toBe(overview()));
   });

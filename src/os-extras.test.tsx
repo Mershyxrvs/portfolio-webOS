@@ -140,9 +140,8 @@ describe('logo menu & About dialog (public UI seam)', () => {
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('lock-screen'));
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    // v2 motion: the pre-reset Projects window exits through AnimatePresence
-    // (spring fade), so poll for it instead of assuming instant unmount.
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
+    // v5 parity 10: the fresh home composition reopens About focused + Projects.
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 
   it('Shutdown shows a fake shutdown screen; power-on returns to a fresh boot state', async () => {
@@ -163,7 +162,7 @@ describe('logo menu & About dialog (public UI seam)', () => {
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('lock-screen'));
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 });
 
@@ -268,6 +267,7 @@ describe('Spotlight search (public UI seam)', () => {
     expect(screen.getByText(/no results/i)).toBeInTheDocument();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(screen.getByRole('dialog', { name: /spotlight/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    // No-op means no launch/focus change: the home Projects window stays behind About.
+    expect(screen.getByRole('dialog', { name: /projects/i }).dataset.focused).toBe('false');
   });
 });
