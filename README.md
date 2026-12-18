@@ -7,11 +7,11 @@
 ![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Framer Motion](https://img.shields.io/badge/Framer%20Motion-12-0055FF?logo=framer&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-414%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-522%20passing-brightgreen)
 
 A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar; the menu bar also shows the focused app's name beside the logo (identity name when no window is focused/open). The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
 
-Status: release-ready v4 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, the v3 round v3-01–v3-08, and the v4 round v4-01–v4-06 including the verification & release gate). All six apps are fully wired to the content module, and identity content is now the owner's real data (Mershy — see "What's new in v4"). Remaining owner swaps are only outbound URLs, the résumé PDF binary, and the avatar photo (see the handoff checklist below).
+Status: release-ready v5 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, the v3 round v3-01–v3-08, the v4 round v4-01–v4-06, and the v5 redesign v5-01–v5-13 including the accessibility/states/performance QA gate). All six apps are fully wired to the content module, and identity content is the owner's real data (Mershy). Remaining owner swaps are outbound project URLs, the résumé PDF binary, and final cover artwork (see the handoff checklist below). Release QA findings are recorded in [`.scratch/os-portfolio-v5/13-qa-notes.md`](.scratch/os-portfolio-v5/13-qa-notes.md).
 
 ## Quick start
 
@@ -95,6 +95,23 @@ npm run dev        # open the printed URL — boot log → lock screen → click
 - **Pocket folder icons** — Projects and Experience desktop entries are frosted-blue pocket folders (vector SVG, transparent around the shape on any wallpaper): white documents peek from the back panel and slide up with a slight stagger on hover (fine pointer + motion allowed only; static on touch and under reduced-motion/low-power; press squashes). The front document carries the registry variant — **code lines** (`>_`) for Projects, a **gold trophy seal** for Experience. Dock/Spotlight/overview/mobile tiles stay squircles. About Me's glyph is now a **person silhouette** and Feeds' is the **Instagram camera** (inline SVG on the pink-orange gradient; lucide ships no brand glyph). Zero emoji anywhere.
 - **Terminal ASCII** — fresh sessions print block-letter ASCII **MERSHY** (from content copy) followed by neofetch identity lines: `mershy@bangkok`, OS (PortfolioOS web), Host (Bangkok, Thailand), Kernel (liquid-glass), Shell (mershy-sh), DE (Liquid Glass + wobbly motion), **Uptime** (real elapsed session time), Stack (Terraform · AWS · Docker · CI/CD), Role. `neofetch` reprints banner + lines with uptime recomputed from session start; reopening a closed terminal starts a fresh session (banner again), while minimize/restore does not reprint. The prompt is `mershy@bangkok:~$` in window and mobile sheet, and the banner scales to the terminal's width (container-relative sizing, terminal-internal horizontal scroll containment) so it never overflows the page on narrow screens. All v2/v3 commands, history, completion, and the `open resume`/`open certifications` aliases are unchanged.
 
+## What's new in v5
+
+The redesign round (issues v5-01–v5-13). Prior behaviour is kept unless listed; the full delta is in `.scratch/os-portfolio-v5/spec.md`.
+
+- **Alpine day/night wallpaper** — the supplied landscape replaces the generated gradient. One theme toggle drives both the glass palette and the wallpaper (day in light, dusk with stars in dark); mobile center-crops the same asset. No parallax/video/WebGL: the wallpaper is static everywhere, including under reduced motion and on low-power devices.
+- **Liquid Glass shell** — clearer refractive glass with one shared radius/shadow scale across menu bar, windows, dock, icons and popovers. The menu bar gains typographic About/Projects/Feeds/Experience/Contact shortcuts, the desktop keeps the left app column and the right GitHub/LinkedIn icons, and the dock never covers window content (Contact Send, maximized Projects).
+- **Recruiter-first lock screen** — large live clock/date, Mershy identity, "Open to Junior DevOps roles · Bangkok", "Build anyway.", an **Unlock** action and **Skip to projects**. Keyboard: Unlock focused on mount, Escape returns focus to it, Enter/Space on Skip skips instead of merely unlocking.
+- **Recruiter widget + About default-open** — a compact glass card with name/role/location, pitch, **View Projects / Download Résumé / Contact**, and currently-learning/latest-project lines. It floats beside About on wide desktops, stacks inside About below 1280px, and stacks in the About sheet on mobile. It never replaces About.
+- **Deep links** — `?app=<id>` with optional `&project=<id>` / `&post=<id>` opens the target directly (a recruiter fast path past the lock screen); stale ids fall back to the app's default view and unknown apps fall back to the normal lock entry. In-app navigation keeps the URL in sync. Pure parse/serialize/fallback logic is unit-tested.
+- **Projects v5** — All/AWS/DevOps/AI filter chips, honest **Live / In progress / Case study** badges (never Live without a verified URL), architecture/topic covers composed from each project's own data instead of gradient placeholders, and **demoexam first** as the flagship Case study (no invented links or screenshot).
+- **Feeds v5** — single-column infinite scroll with All/Activities/Guides/Projects filters, 3D avatar, composed or supplied covers, tags, date, Like (localStorage-only, no fabricated global count), Share (copies the post's deep link + toast), bookmark, loading-more/peek/end/empty states, and the demoexam launch post first.
+- **Experience v5** — one merged Work / Education / Certifications / Skills document with Download Résumé; certifications stay honest (in-progress pill without a verify link; verify only when a credential URL exists).
+- **Contact v5** — direct Email/GitHub/LinkedIn shortcuts above the form; GitHub/LinkedIn still ask before leaving. The form keeps validation, the optional endpoint, the 10s timeout and the mailto fallback.
+- **Terminal + Island v5** — `demoexam` command, real `projects`/`socials` output, and "Currently learning / Latest project" rows in the island alongside calendar, weather and activities.
+- **Mobile parity** — the same registry, content and features in full-screen sheets, a two-row bottom dock, 44px tap targets, one sheet at a time, and a static wallpaper. See `.scratch/os-portfolio-v5/12-mobile-parity-checklist.md`.
+- **Release QA (v5-13)** — focus/names/alt-text sweeps, the 30-second recruiter test, fresh-visit flow, 200% zoom presentation proxy, day/night contrast measurement against the real wallpaper pixels, low-power/reduced-transparency fallbacks, and a green suite. Findings fixed vs deferred are in `.scratch/os-portfolio-v5/13-qa-notes.md`.
+
 ## Run / test / build
 
 ```sh
@@ -106,6 +123,7 @@ npm test         # all automated suites: window manager, content contract, theme
                  # the v3 dock-socials/project-detail/feeds/icons suites, the v4
                  # identity/lock/pocket-icons/island/calendar/weather suites, and
                  # the v2/v3/v4 verification gates (tickets v2-07 / v3-08 / v4-06)
+                 # and the v5 release gate (ticket v5-13)
 npm run build    # production build to dist/ (type-checks first)
 npm run preview  # serve the production build locally to smoke-check it
 ```
@@ -156,12 +174,12 @@ Replace the placeholder file at the same path and the site updates with zero cod
 
 | File | What it is |
 |---|---|
-| `public/assets/avatar.svg` | Avatar image shown in About Me and Feeds (placeholder art today; the lock screen shows initials from the content module, not this file — swap in a photo here or repoint `avatarPath`) |
-| `public/assets/resume.pdf` | Real résumé — the Experience window's Download PDF button serves this file (placeholder binary today; flagged owner-swap) |
-| `public/assets/project-1.svg` … `project-4.svg` | Project cover thumbnails (add `project-5.svg`, … for new projects) |
-| `public/assets/feed-1.svg` … `feed-9.svg` | Feed post images (add `feed-10.svg`, … for new posts — the stream paginates automatically) |
+| `public/assets/avatar.svg` | Flat avatar shown in About Me and the recruiter widget (the lock screen shows initials from the content module, not this file) |
+| `public/assets/mershy-3d.jpg` | 3D avatar used by Feeds (header and post bylines) |
+| `public/assets/resume.pdf` | Real résumé — the Experience window and widget Download Résumé actions serve this file (placeholder binary today; flagged owner-swap) |
+| `public/assets/project-demoexam.svg` | demoexam cover (also the launch post's image). The other projects and feed posts compose covers from their own content data |
 | `public/assets/favicon.svg` | Browser tab favicon |
-| `public/assets/wallpaper.svg` | Desktop wallpaper (see below) |
+| `public/assets/wallpaper-day.webp` / `wallpaper-night.webp` | Alpine desktop wallpaper, light/day and dark/night (see below) |
 
 Notes:
 
@@ -170,7 +188,7 @@ Notes:
 
 ### Custom wallpaper
 
-Replace `public/assets/wallpaper.svg` with your own image (same filename) or point `wallpaperPath` in the content module at a new file under `public/assets/`. A CSS gradient sits underneath as a fallback, so the desktop still looks intentional while the image loads or if a path is ever wrong.
+Replace `public/assets/wallpaper-day.webp` and `wallpaper-night.webp` with your own images (same filenames) or point `identity.wallpaperDayPath` / `wallpaperNightPath` in the content module at new files under `public/assets/`. The resolved theme picks one: light = day, dark = night. Both are center-cropped with `background-size: cover`, so the same artwork works on desktop and portrait phones. The content test checks both files exist and stay within the ~1.5 MB combined budget.
 
 ## Contact form activation
 
@@ -195,6 +213,7 @@ Submissions now POST to Formspree (with in-page success/failure feedback; your t
 - **Accepted deviations (v3 code-review rulings, kept deliberately)**: the confirmation popover traps Tab/Shift+Tab inside itself — intentional accessibility behaviour, so keyboard focus cannot escape behind the still-open dialog (Esc/outside-click/Cancel dismiss and return focus to the trigger); the Feeds scroll-event pagination fallback (for environments without IntersectionObserver) is kept alongside the sentinel; and Feeds scroll position plus the open Project detail view (including its scroll) intentionally persist across minimize/restore and mobile sheet close/reopen within the session — session behaviour, not a leak.
 - **Accepted deviations (v4, kept deliberately)**: the five shipped projects have **no** GitHub/live URLs yet, so their detail footers show the "not available yet" popover by design rather than dead buttons (demoexam ships as a Case study with no invented links). The downloadable `resume.pdf` is still a placeholder binary (the Experience window's in-page content is the owner's real data). The island weather failure placeholder (32° partly cloudy) is fixed content copy, shown only when the live fetch fails/times out. The island calendar's selected-day line (the full date shown under the week strip/month grid) is intentional, not scope creep. On the mobile home grid, folder-kind apps render as squircle glyph tiles like every other app (pocket folders are the desktop-entry presentation; mobile keeps the squircle grid per spec).
 - **Window-manager internals are string-keyed by design**: the generic OS layer keys windows by plain string ids, with the closed `AppId` union enforced at the app-facing seams (registry, terminal seams, mobile sheet) rather than inside the manager.
+- **v5 QA**: the automated gate covers focus/names/alt text, the fresh-visit and recruiter flows, widget placement at 1280/1024/640/960px, and contrast computed against the real wallpaper pixels. Real-browser 200% zoom clipping, glass/backdrop compositing, animation pacing and device-width feel remain manual-only — the findings fixed vs deferred are in `.scratch/os-portfolio-v5/13-qa-notes.md`.
 
 ## Owner handoff checklist
 
@@ -223,6 +242,7 @@ Multi-workspace management · window tiling/snapping · trackpad/gesture navigat
 - [v2 spec delta](.scratch/os-portfolio-v2/spec.md) — motion, power sequences, overview, terminal, and icon changes on top of the v1 spec.
 - [v3 spec delta](.scratch/os-portfolio-v3/spec.md) — cursor dock physics, social confirmation popovers, close fade + light default, glass icon types, the merged Experience folder, the Feeds stream, project detail documents, and the bounded judgement cleanup.
 - [v4 spec delta](.scratch/os-portfolio-v4/spec.md) — real Mershy identity migration, lock screen power phase, island dropdown (calendar/Bangkok weather/activities), pocket folder icons + recreated glyphs, and the terminal ASCII/neofetch identity.
+- [v5 spec delta](.scratch/os-portfolio-v5/spec.md) — alpine day/night wallpaper, Liquid Glass shell, recruiter-first lock screen and widget, deep links, Projects/Feeds/Experience/Contact/Terminal/Island updates, mobile parity, and the release QA gate ([QA notes](.scratch/os-portfolio-v5/13-qa-notes.md)).
 - [Implementation plan](docs/plan.md) — phased build sequence, test seams, gates, risks.
 - [Deployment runbook](infra/README.md) — VPS (Contabo) + Docker/Nginx/TLS, Terraform DNS, GHCR CI/CD, rollback.
 

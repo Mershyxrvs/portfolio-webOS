@@ -130,7 +130,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
   it('footer View Live + GitHub open their URLs in a new tab (noopener noreferrer) with project-titled accessible names and glyphs', () => {
     const bothLinks: Project = {
       id: 'fixture-both-links', title: 'Both Links Fixture', description: 'Fixture with both URLs.',
-      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
       githubUrl: 'https://github.com/example/both-links', liveUrl: 'https://example.com/both-links',
       status: 'live', categories: ['devops'],
     };
@@ -156,7 +156,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
   it('missing live URL: no dead View Live control is rendered; the existing GitHub link still works', () => {
     const githubOnly: Project = {
       id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
-      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
       githubUrl: 'https://github.com/example/github-only',
       status: 'in-progress', categories: ['aws'],
     };
@@ -175,7 +175,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
   it('missing github URL: no dead GitHub control is rendered; the existing live link still works', () => {
     const liveOnly: Project = {
       id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
-      thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
+      thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
       liveUrl: 'https://example.com/live-only',
       status: 'live', categories: ['devops'],
     };
@@ -206,7 +206,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
         id: 'fixture-empty-detail',
         title: 'Empty Detail Fixture',
         description: 'Detail fields present but empty.',
-        thumbnailPath: '/assets/project-1.svg',
+        thumbnailPath: '/assets/project-demoexam.svg',
         technologies: ['React'],
         overview: '',
         highlights: [],

@@ -107,7 +107,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
         )}
       </span>
       {/* Dark pill keeps white label text legible over bright wallpaper areas. */}
-      <span className="relative rounded bg-black/45 px-1 text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+      <span className="relative rounded bg-black/60 px-1 text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
         {app.title}
       </span>
     </motion.button>
@@ -143,7 +143,7 @@ function DesktopSocialEntry({ social }: { social: DesktopSocial }) {
           <Glyph className="relative h-6 w-6" />
         </GlassSquircle>
       </button>
-      <span className="rounded bg-black/45 px-1 text-[11px] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+      <span className="rounded bg-black/60 px-1 text-[11px] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
         {social.label}
       </span>
       {open && (

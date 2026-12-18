@@ -474,7 +474,7 @@ describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   it('very long caption renders in full in the stream', () => {
     const longCaption = `Long update ${'with-an-unbroken-token-'.repeat(30)}${'word '.repeat(60)}end.`;
     const posts: FeedPost[] = [
-      { id: 'edge-long', imagePath: '/assets/feed-3.svg', caption: longCaption, date: '2025-06-15', type: 'activities' },
+      { id: 'edge-long', imagePath: '/assets/mershy-3d.jpg', caption: longCaption, date: '2025-06-15', type: 'activities' },
     ];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText(longCaption)).toBeInTheDocument();

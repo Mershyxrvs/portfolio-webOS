@@ -117,7 +117,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
       ) : (
         <>
           <header className="flex shrink-0 items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
-            <span className="min-w-0 truncate rounded-full bg-black/45 px-2.5 py-1 font-mono-os text-sm font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
+            <span className="min-w-0 truncate rounded-full bg-black/60 px-2.5 py-1 font-mono-os text-sm font-medium text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
               {content.identity.name}
             </span>
             <div className="flex shrink-0 items-center gap-2">
@@ -127,7 +127,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                 aria-label={fillTemplate(content.copy.island.pillLabel, { clock: formatClockText(now) })}
                 aria-expanded={islandOpen}
                 onClick={toggleIsland}
-                className="min-h-11 rounded-full bg-black/45 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
+                className="min-h-11 rounded-full bg-black/60 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
               >
                 {formatClockText(now)}
               </button>
@@ -162,7 +162,7 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
                     className="aspect-square w-full max-w-14"
                     iconClassName="h-7 w-7"
                   />
-                  <span className="w-fit max-w-full break-words rounded bg-black/45 px-1 text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+                  <span className="w-fit max-w-full break-words rounded bg-black/60 px-1 text-center text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
                     {app.title}
                   </span>
                 </button>

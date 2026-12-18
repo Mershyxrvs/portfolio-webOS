@@ -73,7 +73,7 @@ export function LockScreen({
       <div className="flex flex-col items-center gap-1 pt-[9vh] text-center sm:gap-2">
         <span
           data-testid="lock-date"
-          className="text-lg font-medium text-white/90 drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)] sm:text-2xl"
+          className="text-lg font-medium text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)] sm:text-2xl"
         >
           {formatDateLine(now)}
         </span>
@@ -89,7 +89,7 @@ export function LockScreen({
       <div className="flex w-full max-w-md flex-col items-center gap-3 pb-[6vh] text-center sm:gap-4">
         <span
           aria-hidden="true"
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 text-xl font-semibold text-white ring-1 ring-white/50 backdrop-blur-md"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-black/30 text-xl font-semibold text-white ring-1 ring-white/40 backdrop-blur-md"
         >
           {content.identity.avatarInitials}
         </span>
@@ -97,9 +97,9 @@ export function LockScreen({
           <span className="text-3xl font-semibold tracking-tight text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)] sm:text-4xl">
             {content.identity.name}
           </span>
-          <span className="text-sm text-white/85 sm:text-base">{content.identity.role}</span>
+          <span className="text-sm text-white sm:text-base">{content.identity.role}</span>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white ring-1 ring-white/35 backdrop-blur-md">
+        <span className="inline-flex items-center gap-2 rounded-full bg-black/35 px-4 py-1.5 text-sm font-medium text-white ring-1 ring-white/30 backdrop-blur-md">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
           {fillTemplate(content.copy.shell.lockAvailabilityPattern, { location: content.identity.location })}
         </span>
@@ -109,7 +109,7 @@ export function LockScreen({
             ref={unlockRef}
             type="button"
             aria-label={content.copy.shell.lockUnlockLabel}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-violet-500 to-violet-700 px-7 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.85)] ring-1 ring-white/30 transition hover:from-violet-400 hover:to-violet-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-violet-600 to-violet-800 px-7 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.85)] ring-1 ring-white/30 transition hover:from-violet-700 hover:to-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
           >
             <Lock aria-hidden="true" className="h-5 w-5" />
             {content.copy.shell.lockUnlockPill}
@@ -122,7 +122,7 @@ export function LockScreen({
               e.stopPropagation();
               onSkipToProjects();
             }}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/15 px-7 text-base font-semibold text-white ring-1 ring-white/40 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-7 text-base font-semibold text-neutral-900 ring-1 ring-white/60 backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:min-h-12 sm:w-auto"
           >
             {content.copy.shell.lockSkipToProjects}
             <ArrowRight aria-hidden="true" className="h-5 w-5" />
@@ -130,15 +130,19 @@ export function LockScreen({
         </div>
 
         <div className="flex flex-col items-center gap-1 pt-1">
-          <span className="text-sm italic text-white/80">{content.copy.shell.lockMotto}</span>
-          <span className="text-xs text-white/60">{content.copy.shell.lockHint}</span>
+          <span className="text-sm italic text-white">{content.copy.shell.lockMotto}</span>
+          <span className="text-xs text-white/90">{content.copy.shell.lockHint}</span>
         </div>
       </div>
     </>
   );
 
+  // Contrast (v5-13 QA): the day wallpaper has near-white cloud regions
+  // (measured sRGB 1.0). White text needs at least ~55% black behind it to
+  // reach 4.5:1 there, so the scrim stays >= 60% across the whole overlay
+  // and the small copy below uses full-opacity white rather than /60-/85.
   const className =
-    'fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-between overflow-y-auto bg-gradient-to-b from-black/35 via-black/10 to-black/45 px-6 text-white backdrop-blur-[2px]';
+    'fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-between overflow-y-auto bg-gradient-to-b from-black/60 via-black/60 to-black/70 px-6 text-white backdrop-blur-[2px]';
 
   if (motionDisabled) {
     return (

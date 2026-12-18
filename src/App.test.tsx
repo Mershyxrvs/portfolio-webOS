@@ -39,6 +39,10 @@ afterEach(() => cleanup());
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.className = '';
+  // Wide desktop: the recruiter widget floats beside About rather than
+  // stacking inside it, so `within(aboutDialog)` identity assertions stay
+  // unambiguous. The stacked layout is covered by the v5 release gate.
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1280 });
   mockMatchMedia(false, true); // reduced motion => boot splash skipped immediately in tests unless overridden
 });
 
