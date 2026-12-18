@@ -89,28 +89,18 @@ describe('30-second recruiter test', () => {
     const widget = screen.getByTestId('recruiter-widget');
     const w = within(widget);
 
-    // Name, role and location are in the widget itself.
+    // Name, full role and location are in the minimal widget itself.
     expect(w.getByText(content.identity.name)).toBeInTheDocument();
     expect(w.getByText(content.identity.role)).toBeInTheDocument();
     expect(w.getByText(content.identity.location)).toBeInTheDocument();
-    // A one-line pitch, then the three recruiter actions.
-    expect(w.getByText(content.identity.tagline)).toBeInTheDocument();
+    expect(w.getByText(content.copy.recruiterWidget.openToWork)).toBeInTheDocument();
     expect(w.getByRole('button', { name: content.copy.recruiterWidget.viewProjects })).toBeInTheDocument();
-    expect(w.getByRole('link', { name: content.copy.recruiterWidget.downloadResume })).toHaveAttribute(
-      'href',
-      content.identity.resumePath,
-    );
-    expect(w.getByRole('button', { name: content.copy.recruiterWidget.contact })).toBeInTheDocument();
 
     // Best project: View Projects opens the list with demoexam first.
     fireEvent.click(w.getByRole('button', { name: content.copy.recruiterWidget.viewProjects }));
     const projects = await screen.findByRole('dialog', { name: /projects/i });
     const first = projects.querySelector('[data-project-card-id]');
     expect(first?.getAttribute('data-project-card-id')).toBe('demoexam');
-
-    // Contact is one click from the widget as well.
-    fireEvent.click(w.getByRole('button', { name: content.copy.recruiterWidget.contact }));
-    expect(await screen.findByRole('dialog', { name: /contact/i })).toBeInTheDocument();
 
     // About stays open behind it: identity is never replaced by the widget.
     expect(about).toBeInTheDocument();

@@ -258,7 +258,11 @@ describe('v4 gate: island click-throughs through the real shell', () => {
     const targetProject = content.projects[1];
     fireEvent.click(screen.getByRole('button', { name: /island/i }));
     await screen.findByRole('dialog', { name: content.copy.island.panelLabel });
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`project: ${escapeRe(targetProject.title)}`, 'i') }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: content.copy.island.activityProjectLabel.replace('{title}', targetProject.title),
+      }),
+    );
     const projects = await screen.findByRole('dialog', { name: /projects/i });
     await waitFor(() => expect(scrolledTo().some((el) => el.getAttribute('data-project-card-id') === targetProject.id)).toBe(true));
     expect(within(projects).queryByRole('button', { name: /back to projects/i })).not.toBeInTheDocument();

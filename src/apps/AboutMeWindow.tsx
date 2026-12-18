@@ -12,13 +12,10 @@ export function AboutMeWindow() {
     <div className="flex flex-col gap-5 p-4 text-neutral-800 dark:text-neutral-100 sm:flex-row sm:p-6">
       <div className="flex shrink-0 flex-col items-center gap-3">
         <img
-          src={identity.avatarPath}
+          src={identity.avatar3dPath}
           alt={fillTemplate(copy.avatarAlt, { name: identity.name })}
-          className="h-24 w-24 rounded-3xl object-cover shadow-lg ring-1 ring-white/60"
+          className="h-24 w-24 rounded-3xl object-cover shadow-lg ring-1 ring-white/60 dark:ring-white/25"
         />
-        <span aria-hidden="true" className="font-mono-os text-lg font-bold">
-          {identity.avatarInitials}
-        </span>
         <div className="flex flex-wrap justify-center gap-2">
           {identity.socials.map((s) => (
             <SocialLinkPill

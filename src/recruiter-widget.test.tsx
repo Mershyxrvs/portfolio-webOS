@@ -1,20 +1,21 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from './App';
-import { content, getCurrentlyLearning, getShowcaseLeadProject } from './content/content';
+import { content } from './content/content';
 
 /**
- * v5 ticket 05 — recruiter widget + About default-open.
+ * v5 parity 10 — minimal recruiter widget.
  *
- * Behavior only, through the public UI: About Me is the default surface after
- * unlock, the widget sits beside it (desktop) or stacks with it (mobile), it
- * reads its lines from content, and each of its three actions really works.
+ * Behavior only, through the public UI: the widget is a separate surface from
+ * About (desktop) or stacks above it (mobile), it carries only the avatar,
+ * name, full role, Bangkok + open-to-work and View Projects, and that action
+ * really opens Projects.
  */
 
 function mockMatchMedia(opts: { mobile?: boolean } = {}) {
   const { mobile = false } = opts;
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: mobile ? 375 : 1280 });
-  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 800 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: mobile ? 800 : 1080 });
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
@@ -38,8 +39,6 @@ async function renderUnlocked(opts: { mobile?: boolean } = {}) {
 }
 
 const copy = content.copy.recruiterWidget;
-const currentlyLearning = getCurrentlyLearning(content);
-const latestProject = getShowcaseLeadProject(content);
 
 beforeEach(() => {
   localStorage.clear();
@@ -49,36 +48,28 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('recruiter widget beside the default About Me (desktop)', () => {
-  it('About Me opens by default after unlock with the widget beside it, sourced from content', async () => {
+  it('About Me opens by default with the minimal widget, sourced from content', async () => {
     await renderUnlocked();
     const widget = screen.getByTestId('recruiter-widget');
-    // Beside, never replacing: both surfaces are mounted.
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(within(widget).getByText(content.identity.name)).toBeInTheDocument();
-    expect(within(widget).getByText(content.identity.role)).toBeInTheDocument();
-    expect(within(widget).getByText(content.identity.location)).toBeInTheDocument();
-    expect(within(widget).getByText(content.identity.tagline)).toBeInTheDocument();
-    expect(within(widget).getByText(copy.openToWork)).toBeInTheDocument();
-    // Currently-learning and latest-project lines come from the content selectors.
-    expect(currentlyLearning).not.toBeNull();
-    expect(latestProject).not.toBeNull();
-    expect(within(widget).getByText(currentlyLearning!.title)).toBeInTheDocument();
-    expect(within(widget).getByText(latestProject!.title)).toBeInTheDocument();
+    const w = within(widget);
+    expect(w.getByRole('img', { name: /avatar/i })).toHaveAttribute('src', content.identity.avatar3dPath);
+    expect(w.getByText(content.identity.name)).toBeInTheDocument();
+    expect(w.getByText(content.identity.role)).toBeInTheDocument();
+    expect(w.getByText(content.identity.location)).toBeInTheDocument();
+    expect(w.getByText(copy.openToWork)).toBeInTheDocument();
+    // Minimal: no pitch or now-block, no résumé/contact shortcuts.
+    expect(w.queryByText(content.identity.tagline)).not.toBeInTheDocument();
+    expect(w.queryByRole('link')).not.toBeInTheDocument();
+    expect(w.queryByRole('button', { name: /contact|résumé|resume/i })).not.toBeInTheDocument();
   });
 
-  it('View Projects, Download Résumé and Contact each perform their real action', async () => {
+  it('View Projects performs its real action', async () => {
     await renderUnlocked();
     const widget = screen.getByTestId('recruiter-widget');
-
     fireEvent.click(within(widget).getByRole('button', { name: copy.viewProjects }));
-    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
-
-    const download = within(widget).getByRole('link', { name: copy.downloadResume });
-    expect(download).toHaveAttribute('href', content.identity.resumePath);
-    expect(download).toHaveAttribute('download');
-
-    fireEvent.click(within(widget).getByRole('button', { name: copy.contact }));
-    expect(await screen.findByRole('dialog', { name: /contact/i })).toBeInTheDocument();
+    const projects = await screen.findByRole('dialog', { name: /projects/i });
+    await waitFor(() => expect(projects.dataset.focused).toBe('true'));
   });
 
   it('the widget never replaces About Me: closing About leaves the widget usable', async () => {
@@ -90,27 +81,24 @@ describe('recruiter widget beside the default About Me (desktop)', () => {
 });
 
 describe('recruiter widget on mobile', () => {
-  it('stacks with the default About Me sheet without losing any action', async () => {
+  it('stacks with the default About Me sheet and keeps its one real action', async () => {
     const sheet = await renderUnlocked({ mobile: true });
     const widget = within(sheet).getByTestId('recruiter-widget');
-    expect(within(widget).getByRole('button', { name: copy.viewProjects })).toBeInTheDocument();
-    expect(within(widget).getByRole('link', { name: copy.downloadResume })).toHaveAttribute(
-      'href',
-      content.identity.resumePath,
+    expect(within(widget).getByRole('img', { name: /avatar/i })).toHaveAttribute(
+      'src',
+      content.identity.avatar3dPath,
     );
-    expect(within(widget).getByRole('button', { name: copy.contact })).toBeInTheDocument();
-    expect(within(widget).getByText(currentlyLearning!.title)).toBeInTheDocument();
-    expect(within(widget).getByText(latestProject!.title)).toBeInTheDocument();
+    expect(within(widget).getByRole('button', { name: copy.viewProjects })).toBeInTheDocument();
+    expect(within(widget).queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('widget actions open the target sheets on mobile', async () => {
+  it('View Projects opens the Projects sheet and the dock returns to About', async () => {
     const sheet = await renderUnlocked({ mobile: true });
     fireEvent.click(within(sheet).getByRole('button', { name: copy.viewProjects }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /about me.*dock|dock.*about me/i }));
-    const reopened = await screen.findByRole('dialog', { name: /about me/i });
-    fireEvent.click(within(reopened).getByRole('button', { name: copy.contact }));
-    expect(await screen.findByRole('dialog', { name: /contact/i })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
   });
 });

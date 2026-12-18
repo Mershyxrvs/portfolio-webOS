@@ -103,7 +103,6 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
             {activeApp.id === 'about-me' && (
               <RecruiterWidget
                 onViewProjects={() => onOpenApp('projects')}
-                onContact={() => onOpenApp('contact')}
                 className="mx-3 mt-1"
               />
             )}
@@ -140,7 +139,6 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
           <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-32 pt-6">
             <RecruiterWidget
               onViewProjects={() => onOpenApp('projects')}
-              onContact={() => onOpenApp('contact')}
               className="mx-auto mb-5 w-full max-w-md"
             />
             <div

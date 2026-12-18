@@ -46,14 +46,6 @@ export function reduceMobileSheet(
   }
 }
 
-/**
- * Minimum desktop width where the recruiter widget has room to float beside
- * the centered About window. Below this the centered 640px window and a
- * 288px card would overlap, so the widget renders as a separate compact bar
- * in the desktop area instead (never inside the About window body).
- */
-export const RECRUITER_WIDGET_BESIDE_MIN_WIDTH = 1280;
-
 const MOBILE_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX - 1}px)`;
 
 function currentIsMobile(): boolean {
@@ -97,22 +89,22 @@ export function useIsMobileViewport(): boolean {
 }
 
 /**
- * Live viewport width (CSS px), for layout decisions that need more than the
- * mobile boolean. Reads window.innerWidth directly (not matchMedia) so simple
+ * Live viewport height (CSS px), for layout decisions that need more than the
+ * mobile boolean. Reads window.innerHeight directly (not matchMedia) so simple
  * test doubles still work, and follows resize like useIsMobileViewport.
  */
-export function useViewportWidth(): number {
-  const [width, setWidth] = useState<number>(() =>
-    typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
+export function useViewportHeight(): number {
+  const [height, setHeight] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 800,
   );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const update = () => setWidth(window.innerWidth || 1280);
+    const update = () => setHeight(window.innerHeight || 800);
     update();
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, []);
 
-  return width;
+  return height;
 }

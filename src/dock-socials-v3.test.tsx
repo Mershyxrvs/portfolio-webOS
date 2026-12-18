@@ -154,6 +154,9 @@ describe('dock magnification via motion values', () => {
 describe('dock launch bounce gating', () => {
   it('bounces on a real open transition, not on re-clicking the open app', async () => {
     await renderDesktop();
+    // Projects is part of the home composition; close it to exercise a real open.
+    fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
     const animName = () => {
       const btn = screen.getByRole('button', { name: /projects.*dock/i }) as HTMLElement;
       const el = btn.querySelector<HTMLElement>('[data-launch-bounce]');

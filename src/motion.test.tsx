@@ -98,6 +98,18 @@ function dialog(title: RegExp) {
   return screen.getByRole('dialog', { name: title });
 }
 
+/**
+ * v5 parity 10: Projects is part of the home composition. Tests that measure
+ * a launch animation from a closed app close it first.
+ */
+async function closeHomeProjects() {
+  if (!screen.queryByRole('dialog', { name: /projects/i })) return;
+  fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), {
+    timeout: 2500,
+  });
+}
+
 // jsdom has no PointerEvent constructor and TL's pointer events drop
 // clientX, so dispatch MouseEvent instances named pointerdown/move/up
 // (React keys off the event type; real browsers send real PointerEvents).
@@ -191,6 +203,7 @@ describe('jello drag wobble', () => {
 describe('origin-aware open/close + genie-lite minimize/restore', () => {
   it('opens from its desktop icon (initial transform offset toward the icon)', async () => {
     await renderDesktop();
+    await closeHomeProjects();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     const win = await screen.findByRole('dialog', { name: /projects/i });
     const p = parseTransform(win);
@@ -287,6 +300,7 @@ describe('origin-aware open/close + genie-lite minimize/restore', () => {
 describe('origin-aware launch from Spotlight and Terminal', () => {
   it('Spotlight select launches the window from the Spotlight dialog center', async () => {
     await renderDesktop();
+    await closeHomeProjects();
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
     const option = await screen.findByRole('option', { name: /projects/i });
     fireEvent.click(option);
@@ -317,6 +331,7 @@ describe('origin-aware launch from Spotlight and Terminal', () => {
   it('terminal `open` launches from the terminal window center; terminal `close` fades out in place', async () => {
     const { content } = await import('./content/content');
     await renderDesktop();
+    await closeHomeProjects();
     fireEvent.click(screen.getByRole('button', { name: /terminal.*dock/i }));
     await screen.findByRole('dialog', { name: /terminal/i });
     const input = screen.getByLabelText(content.copy.terminal.inputLabel) as HTMLInputElement;
@@ -427,6 +442,7 @@ describe('continuous dock magnification', () => {
 describe('dock launch bounce', () => {
   it('bounces the dock icon when an app is opened from the dock', async () => {
     await renderDesktop();
+    await closeHomeProjects();
     fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
     const btn = screen.getByRole('button', { name: /projects.*dock/i });
     const bouncing = btn.querySelector<HTMLElement>('[data-launch-bounce]');

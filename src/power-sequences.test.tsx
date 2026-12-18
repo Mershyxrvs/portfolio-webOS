@@ -208,7 +208,7 @@ describe('shutdown and power-on', () => {
     expect(power.textContent).toContain(content.copy.shell.powerOnHint);
   });
 
-  it('power-on replays the boot log, lands on locked, and unlocks to the fresh-boot desktop (About Me only)', () => {
+  it('power-on replays the boot log, lands on locked, and unlocks to the fresh-boot home composition', () => {
     renderFakeTimers();
     skipBootByClick();
     unlockLock();
@@ -227,10 +227,10 @@ describe('shutdown and power-on', () => {
     // v4-02: power-on passes boot→locked; fresh desktop waits behind it.
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
-    expect(document.querySelector('[data-app-id="projects"]')).toBeNull();
+    expect(document.querySelector('[data-app-id="projects"]')).not.toBeNull();
     unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
     // Shutdown -> power-on -> unlock lands keyboard focus deterministically on the
     // fresh desktop's About window close button.
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
@@ -268,10 +268,10 @@ describe('restart power cycle', () => {
     // v4-02: restart passes boot→locked with fresh state behind the lock.
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
     expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
-    expect(document.querySelector('[data-app-id="projects"]')).toBeNull();
+    expect(document.querySelector('[data-app-id="projects"]')).not.toBeNull();
     unlockLock();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /projects/i })).toBeInTheDocument();
   });
 });
 
@@ -323,7 +323,7 @@ describe('reduced motion', () => {
     // Fresh-boot state, asserted via the dock running dot (immediate state
     // reflection); the closing window's framer exit node can linger in jsdom
     // after fake-timer tests in this file — os-extras covers dialog removal
-    // under real timers.
-    await waitFor(() => expect(screen.queryByTestId('dock-dot-projects')).not.toBeInTheDocument());
+    // under real timers. The home composition reopens Projects.
+    await waitFor(() => expect(screen.getByTestId('dock-dot-projects')).toBeInTheDocument());
   });
 });

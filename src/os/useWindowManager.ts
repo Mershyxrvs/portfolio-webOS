@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   createInitialWindowState,
   windowReducer,
+  type HomeLayout,
   type WindowAction,
   type WindowManagerState,
   type WindowSizeSpec,
@@ -28,30 +29,39 @@ export function useWindowManager(
   appIds: readonly string[],
   defaultAppId: string,
   sizes?: Record<string, WindowSizeSpec>,
+  homeLayout?: HomeLayout,
 ): {
   windowManagerState: WindowManagerState;
   dispatch: (action: WindowAction) => void;
   resetWindowManager: (appId?: string) => void;
 } {
   const [windowManagerState, setWindowManagerState] = useState<WindowManagerState>(() =>
-    createInitialWindowState([...appIds], { viewport: viewportSize(), defaultAppId, sizes }),
+    createInitialWindowState([...appIds], {
+      viewport: viewportSize(),
+      defaultAppId,
+      sizes,
+      homeLayout,
+    }),
   );
 
   const dispatch = useCallback((action: WindowAction) => {
     setWindowManagerState((prev) => windowReducer(prev, action));
   }, []);
 
+  // A reset with no app id rebuilds the designed home composition; a reset
+  // with an app id is a deep-link landing that opens only that app.
   const resetWindowManager = useCallback(
-    (appId: string = defaultAppId) => {
+    (appId?: string) => {
       setWindowManagerState(
         createInitialWindowState([...appIds], {
           viewport: viewportSize(),
-          defaultAppId: appId,
+          defaultAppId: appId ?? defaultAppId,
           sizes,
+          homeLayout: appId === undefined ? homeLayout : undefined,
         }),
       );
     },
-    [appIds, defaultAppId, sizes],
+    [appIds, defaultAppId, sizes, homeLayout],
   );
 
   // Keep every window reachable when the viewport shrinks/grows.

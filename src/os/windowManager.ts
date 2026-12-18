@@ -183,6 +183,76 @@ export function resizeGeometry(
 
 const CASCADE_STEP = 36;
 
+/**
+ * Home composition (v5 parity 10): the desktop lands on a designed pair of
+ * windows. The primary (About) opens focused in front, left-aligned with the
+ * recruiter widget; the secondary (Projects) opens beside it when both
+ * default widths fit, otherwise it cascades down-right so its title bar stays
+ * reachable. All values are pure layout constants the App and tests share.
+ */
+export interface HomeLayout {
+  primaryId: string;
+  secondaryId: string;
+}
+
+/** Left inset that clears the desktop icon column (12px inset + 76px tile + label padding). */
+export const HOME_LEFT_INSET = 112;
+/** Vertical space kept free for the recruiter widget above the primary window. */
+export const HOME_WIDGET_RESERVE = 200;
+/** Gap between the side-by-side home windows. */
+export const HOME_WINDOW_GAP = 24;
+/** Projects sits lower than About in the design page. */
+export const HOME_SECONDARY_OFFSET_Y = 96;
+/** Cascade offset below the side-by-side threshold. */
+export const HOME_CASCADE_STEP = 36;
+
+/** True when both home windows fit side by side at their default widths. */
+export function homeLayoutFitsSideBySide(
+  viewport: { width: number; height: number },
+  sizes: Record<string, WindowSizeSpec> | undefined,
+  layout: HomeLayout,
+): boolean {
+  const area = workArea(viewport);
+  const primary = windowSizeFor(sizes, layout.primaryId).defaultSize;
+  const secondary = windowSizeFor(sizes, layout.secondaryId).defaultSize;
+  return HOME_LEFT_INSET + primary.width + HOME_WINDOW_GAP + secondary.width <= area.x + area.width;
+}
+
+/**
+ * Designed geometry for the two home windows: side by side at wide desktops,
+ * a reachable cascade below that threshold. Both rectangles are clamped into
+ * the work area exactly like any other window.
+ */
+export function homeGeometry(
+  viewport: { width: number; height: number },
+  sizes: Record<string, WindowSizeSpec> | undefined,
+  layout: HomeLayout,
+): { primary: WindowGeometry; secondary: WindowGeometry } {
+  const area = workArea(viewport);
+  const primarySize = windowSizeFor(sizes, layout.primaryId).defaultSize;
+  const secondarySize = windowSizeFor(sizes, layout.secondaryId).defaultSize;
+  const primary = clampGeometryToViewport(
+    {
+      x: HOME_LEFT_INSET,
+      y: area.y + HOME_WIDGET_RESERVE,
+      width: primarySize.width,
+      height: primarySize.height,
+    },
+    viewport,
+  );
+  const sideBySide = homeLayoutFitsSideBySide(viewport, sizes, layout);
+  const secondary = clampGeometryToViewport(
+    {
+      x: primary.x + (sideBySide ? primary.width + HOME_WINDOW_GAP : HOME_CASCADE_STEP),
+      y: primary.y + (sideBySide ? HOME_SECONDARY_OFFSET_Y : HOME_CASCADE_STEP),
+      width: secondarySize.width,
+      height: secondarySize.height,
+    },
+    viewport,
+  );
+  return { primary, secondary };
+}
+
 /** Center a window inside the work area (never under the menu bar or dock). */
 export function centeredGeometry(
   viewport: { width: number; height: number },
@@ -220,6 +290,12 @@ export function createInitialWindowState(
     defaultAppId?: string;
     /** Per-app default/minimum sizes (the app registry owns the values). */
     sizes?: Record<string, WindowSizeSpec>;
+    /**
+     * Designed home pair (v5 parity 10). When supplied, both apps open with
+     * the primary focused in front. Omit it for deep-link landings, which
+     * open only their target app.
+     */
+    homeLayout?: HomeLayout;
   },
 ): WindowManagerState {
   const windows: Record<string, WindowState> = {};
@@ -237,6 +313,25 @@ export function createInitialWindowState(
       restoreGeometry: null,
     };
   });
+  const layout = opts.homeLayout;
+  if (layout && windows[layout.primaryId] && windows[layout.secondaryId]) {
+    const { primary, secondary } = homeGeometry(opts.viewport, opts.sizes, layout);
+    zCounter += 1;
+    windows[layout.primaryId] = {
+      ...windows[layout.primaryId],
+      status: 'open',
+      geometry: primary,
+      zIndex: zCounter,
+    };
+    windows[layout.secondaryId] = {
+      ...windows[layout.secondaryId],
+      status: 'open',
+      geometry: secondary,
+      zIndex: zCounter - 1,
+    };
+    zCounter += 1;
+    return { windows, zCounter, focusedId: layout.primaryId };
+  }
   return {
     windows,
     zCounter,

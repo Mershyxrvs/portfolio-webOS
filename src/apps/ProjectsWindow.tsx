@@ -557,7 +557,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
         }}
         className="min-h-0 flex-1 overflow-y-auto [container-type:inline-size]"
       >
-        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-neutral-800 dark:text-neutral-100">{copy.heading}</h2>
             <p className="mt-1 max-w-prose text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
@@ -567,7 +567,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
           <span className="shrink-0 rounded-full bg-white/60 px-3 py-1 text-xs font-semibold text-neutral-700 ring-1 ring-black/10 dark:bg-white/10 dark:text-neutral-200 dark:ring-white/20">
             {fillTemplate(copy.projectsCount, { count: String(projects.length) })}
           </span>
-        </header>
+        </div>
 
         <div
           role="group"

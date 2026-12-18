@@ -186,12 +186,6 @@ export interface RecruiterWidgetCopy {
   label: string;
   openToWork: string;
   viewProjects: string;
-  downloadResume: string;
-  contact: string;
-  actionsLabel: string;
-  nowLabel: string;
-  currentlyLearningHeading: string;
-  latestProjectHeading: string;
   avatarAlt: string;
 }
 
@@ -881,12 +875,6 @@ export const content: PortfolioContent = {
       label: 'Recruiter quick view',
       openToWork: 'Open to Junior DevOps roles',
       viewProjects: 'View Projects',
-      downloadResume: 'Download Résumé',
-      contact: 'Contact',
-      actionsLabel: 'Quick actions',
-      nowLabel: 'Now',
-      currentlyLearningHeading: 'Currently learning',
-      latestProjectHeading: 'Latest project',
       avatarAlt: '{name} avatar',
     },
     projects: {
