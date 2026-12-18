@@ -25,7 +25,7 @@ import {
   serializeDeepLink,
   type DeepLinkResolution,
 } from './os/deepLink';
-import { setProjectsDetailTarget } from './apps/ProjectsWindow';
+import { setProjectsCardTarget, setProjectsDetailTarget } from './apps/ProjectsWindow';
 import { setFeedsScrollTarget } from './apps/FeedsWindow';
 import {
   dockIconSelector,
@@ -173,6 +173,20 @@ export default function App() {
     },
     [terminalOpenApp],
   );
+
+  // v5-04 Skip to projects: unlock and land on the Projects list with the
+  // flagship (demoexam, first in content) in view. The card target clears any
+  // remembered detail view and active filter, so a re-lock skip still shows
+  // demoexam first instead of the last project the visitor opened.
+  const handleSkipToProjects = useCallback(() => {
+    setProjectsCardTarget('demoexam');
+    bootFocusPendingRef.current = false;
+    preLockFocusedIdRef.current = 'projects';
+    unlock();
+    if (!motionDisabled) setLockLeaving(true);
+    if (isMobile) openMobileApp('projects');
+    else openApp('projects');
+  }, [unlock, motionDisabled, isMobile, openMobileApp, openApp]);
 
   // App-opening handlers gated to the desktop phase (v4-02): while locked
   // the desktop subtree is inert/aria-hidden behind the overlay, and these
@@ -614,6 +628,7 @@ export default function App() {
           motionDisabled={motionDisabled}
           leaving={lockLeaving && !locked}
           onUnlock={handleUnlock}
+          onSkipToProjects={handleSkipToProjects}
         />
       )}
 
