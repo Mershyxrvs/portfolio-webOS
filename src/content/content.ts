@@ -156,6 +156,10 @@ export interface ExperienceContent extends ResumeContent {
 }
 
 export interface ExperienceCopy {
+  /** Window-document title (v5-09): one merged Experience + Certifications document. */
+  title: string;
+  /** One-line document subtitle shown under the title. */
+  subtitle: string;
   downloadPdf: string;
   summaryHeading: string;
   experienceHeading: string;
@@ -541,13 +545,15 @@ const certificationsCopy = {
       verifyAriaLabel: 'Verify {title} credential',
     };
 const resumeCopy = {
-      downloadPdf: 'Download PDF',
+      downloadPdf: 'Download Résumé',
       summaryHeading: 'Summary',
-      experienceHeading: 'Experience',
+      experienceHeading: 'Work Experience',
       educationHeading: 'Education',
       skillsHeading: 'Skills',
     };
 const experienceCopy: ExperienceCopy = {
+  title: 'Experience and Certifications',
+  subtitle: 'My professional journey, education and continuous learning in DevOps & Cloud.',
   downloadPdf: resumeCopy.downloadPdf,
   summaryHeading: resumeCopy.summaryHeading,
   experienceHeading: resumeCopy.experienceHeading,
