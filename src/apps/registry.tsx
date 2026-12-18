@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Award, Briefcase, Mail, Terminal, UserRound } from 'lucide-react';
+import { Code2, Send, Terminal, Trophy, UserRound } from 'lucide-react';
 import { InstagramGlyph } from '../components/BrandIcons';
 import type { FolderVariant } from '../components/PocketFolder';
 import { AboutMeWindow } from './AboutMeWindow';
@@ -63,10 +63,10 @@ export interface AppEntry {
 // near-black with green `>_`. Folder entries carry a `folderVariant`.
 export const APPS: AppEntry[] = [
   { id: 'about-me', title: 'About Me', menuLabel: 'About', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', Window: AboutMeWindow },
-  { id: 'projects', title: 'Projects', icon: Briefcase, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', Window: ProjectsWindow },
+  { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', Window: ProjectsWindow },
   { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', desktopKind: 'app', windowPath: '~/feeds', Window: FeedsWindow },
-  { id: 'experience', title: 'Experience', icon: Award, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', Window: ExperienceWindow },
-  { id: 'contact', title: 'Contact', icon: Mail, gradient: 'from-green-400 to-emerald-600', desktopKind: 'app', windowPath: '~/contact', Window: ContactWindow },
+  { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', Window: ExperienceWindow },
+  { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', desktopKind: 'app', windowPath: '~/contact', Window: ContactWindow },
   { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', desktopKind: 'app', windowPath: '~/terminal', Window: TerminalWindow },
 ];
 

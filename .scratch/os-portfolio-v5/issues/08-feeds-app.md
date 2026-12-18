@@ -2,9 +2,9 @@
 
 **What to build:** Feeds becomes a single-column infinite scroll with All / Activities / Guides / Projects filters. Each post shows the 3D avatar, a real cover, caption, tags, date, Like, Share, and bookmark. Likes persist locally and are labeled honestly; Share copies the post's deep link and shows a toast. Loading-more, next-post peek, end-of-feed, and empty-filter states are all present, with the demoexam launch post first.
 
-**Blocked by:** 01 (Identity & content truth), 06 (Deep-link router)
+Blocked by: 01 (Identity & content truth), 06 (Deep-link router)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] The feed loads in pages as the visitor scrolls, with the next post peeking, a loading state, an end state, and an empty-filter state.
 - [ ] All / Activities / Guides / Projects filters show only matching posts.

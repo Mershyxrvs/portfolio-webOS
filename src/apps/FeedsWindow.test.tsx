@@ -49,7 +49,7 @@ function triggerSentinel() {
 function makePosts(n: number, prefix = 'p'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
-    imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
+    cover: { kind: 'topic', title: `${prefix} cover ${i + 1}` },
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-${String(12 - i).padStart(2, '0')}-15`,
     type: 'activities',
@@ -360,6 +360,7 @@ function makeTypedPosts(): FeedPost[] {
   ];
   return specs.map(([type, id], i) => ({
     id: `${type}-${id}`,
+    cover: { kind: 'topic', title: `${type} cover ${id}` },
     caption: `${type} post ${id}`,
     date: `2026-01-0${i + 1}`,
     type,
@@ -444,7 +445,7 @@ describe('Feeds content truth (v5-08)', () => {
         caption: 'Terraform state locking',
         date: '2026-02-02',
         type: 'guides',
-        cover: { title: 'Terraform state locking', subtitle: 'remote backend' },
+        cover: { kind: 'topic', title: 'Terraform state locking', subtitle: 'remote backend' },
       },
     ];
     render(<FeedsWindow posts={posts} />);
@@ -462,7 +463,9 @@ describe('Feeds content truth (v5-08)', () => {
 
 describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   it('empty caption and missing image render a composed topic cover, date, and named like/share actions', () => {
-    const posts: FeedPost[] = [{ id: 'edge-empty', caption: '', date: '2025-01-05', type: 'activities' }];
+    const posts: FeedPost[] = [
+      { id: 'edge-empty', cover: { kind: 'topic', title: 'Activity' }, caption: '', date: '2025-01-05', type: 'activities' },
+    ];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText('Jan 5, 2025')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /activity/i })).toBeInTheDocument();
@@ -474,7 +477,7 @@ describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   it('very long caption renders in full in the stream', () => {
     const longCaption = `Long update ${'with-an-unbroken-token-'.repeat(30)}${'word '.repeat(60)}end.`;
     const posts: FeedPost[] = [
-      { id: 'edge-long', imagePath: '/assets/mershy-3d.jpg', caption: longCaption, date: '2025-06-15', type: 'activities' },
+      { id: 'edge-long', cover: { kind: 'image', src: '/assets/mershy-3d.jpg' }, caption: longCaption, date: '2025-06-15', type: 'activities' },
     ];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText(longCaption)).toBeInTheDocument();

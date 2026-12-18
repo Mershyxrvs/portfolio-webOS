@@ -4,6 +4,7 @@ import App from './App';
 import { content } from './content/content';
 import { resetProjectDetailViewStateForTests } from './apps/ProjectsWindow';
 import { clearFeedsScrollTargetForTests } from './apps/FeedsWindow';
+import { resetAppLocationForTests } from './os/appLocation';
 
 /**
  * v5 ticket 06 integration seam: a deep link opens the target app/item
@@ -40,6 +41,7 @@ beforeEach(() => {
   mockMatchMedia();
   resetProjectDetailViewStateForTests();
   clearFeedsScrollTargetForTests();
+  resetAppLocationForTests();
 });
 
 afterEach(() => {
@@ -102,6 +104,33 @@ describe('deep-link router (shell integration)', () => {
     visit('?app=no-such-app');
     render(<App />);
     expect(await screen.findByTestId('lock-screen')).toBeInTheDocument();
+  });
+
+  it('opening a project detail puts project= in the URL, and Back removes it', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('lock-screen'));
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
+    await screen.findByRole('dialog', { name: /projects/i });
+    const project = content.projects[0];
+    fireEvent.click(screen.getByRole('button', { name: content.copy.projects.viewProjectLabel.replace('{title}', project.title) }));
+    await waitFor(() => expect(window.location.search).toBe(`?app=projects&project=${project.id}`));
+
+    fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
+    await waitFor(() => expect(window.location.search).toBe('?app=projects'));
+  });
+
+  it('opening a feed post from the island puts post= in the URL', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('lock-screen'));
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /island/i }));
+    await screen.findByRole('dialog', { name: content.copy.island.panelLabel });
+    const post = content.feedPosts[0];
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(post.caption.trim().slice(0, 24), 'i') }));
+    await waitFor(() => expect(window.location.search).toBe(`?app=feeds&post=${post.id}`));
   });
 
   it('opening apps from the desktop updates the URL without a reload', async () => {

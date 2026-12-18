@@ -2,9 +2,9 @@
 
 **What to build:** The release gate for v5: focus visibility, dialog focus traps, Escape handling, aria labels, alt text, hover/focus/active/disabled states across every app; reduced-motion, 200% zoom, contrast, and low-power checks; the 30-second recruiter test and fresh-visit flow; and a green test suite with QA notes.
 
-**Blocked by:** 12 (Mobile parity pass)
+Blocked by: 12 (Mobile parity pass)
 
-**Status:** ready-for-agent
+Status: ready-for-agent
 
 - [ ] Focus is visible on glass, dialogs trap focus and close on Escape, focus returns sensibly, and icon-only controls have accessible names.
 - [ ] Covers and feed images have alt text; every interactive element has hover, focus, active, and disabled states.

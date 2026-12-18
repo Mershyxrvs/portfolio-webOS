@@ -305,7 +305,7 @@ class MockIntersectionObserver {
 function makePosts(n: number, prefix = 'gate'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
-    imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
+    cover: { kind: 'topic', title: `${prefix} cover ${i + 1}` },
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-${String(12 - i).padStart(2, '0')}-15`,
     type: 'activities',

@@ -135,10 +135,9 @@ describe('content contract', () => {
     expect(oci.inProgress).toBeUndefined();
     expect(oci.credentialUrl).toBeUndefined();
     for (const f of content.feedPosts) {
-      // v5-08: a post ships either a supplied image or an honest composed cover.
-      if (f.imagePath !== undefined) expect(f.imagePath).toMatch(/^\//);
-      else expect(f.cover?.title.trim()).toBeTruthy();
-      expect(f.cover?.title.trim()).toBeTruthy();
+      // v5-08: exactly one cover representation per post.
+      if (f.cover.kind === 'image') expect(f.cover.src).toMatch(/^\//);
+      else expect(f.cover.title.trim()).toBeTruthy();
       expect(f.caption.trim()).toBeTruthy();
       expect(f.date.trim()).toBeTruthy();
       // v5-01: posts declare their type; likes are per-visitor only, so no
@@ -296,16 +295,19 @@ describe('content contract', () => {
       expect(parsed.getUTCFullYear(), `feed ${f.id} year valid`).toBe(y);
       expect(parsed.getUTCMonth(), `feed ${f.id} month valid`).toBe(mo - 1);
       expect(parsed.getUTCDate(), `feed ${f.id} day valid`).toBe(d);
-      if (f.imagePath) {
-        const rel = f.imagePath.replace(/^\//, '');
-        expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.imagePath}`).toBe(true);
+      if (f.cover.kind === 'image') {
+        const rel = f.cover.src.replace(/^\//, '');
+        expect(existsSync(join(process.cwd(), 'public', rel)), `feed asset exists: ${f.cover.src}`).toBe(true);
+      } else {
+        // Never the old generic "Feed" placeholder: composed covers are real topics.
+        expect(f.cover.title.trim(), `feed ${f.id} cover`).toBeTruthy();
+        expect(f.cover.title, `feed ${f.id} not a Feed placeholder`).not.toBe('Feed');
       }
-      // Never the old generic "Feed" placeholder: every post has a real topic cover.
-      expect(f.cover?.title.trim(), `feed ${f.id} cover`).toBeTruthy();
-      expect(f.cover?.title, `feed ${f.id} not a Feed placeholder`).not.toBe('Feed');
     }
     // The generic feed-*.svg placeholders are no longer shipped as post covers.
-    expect(content.feedPosts.filter((f) => /\/feed-\d+\.svg$/.test(f.imagePath ?? ''))).toHaveLength(0);
+    expect(
+      content.feedPosts.filter((f) => f.cover.kind === 'image' && /\/feed-\d+\.svg$/.test(f.cover.src)),
+    ).toHaveLength(0);
   });
 
   it('demoexam leads the feed and the 3D avatar is a real shipped asset (v5-08)', () => {

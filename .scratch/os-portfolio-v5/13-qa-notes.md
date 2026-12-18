@@ -17,8 +17,9 @@ test. This records what was verified, what was fixed, and what is deferred.
   - the 200% zoom presentation proxy: 640px wide → phone shell with no
     desktop window frames or icon columns; 960px wide → the About window
     stays inside the work area and the widget stacks inside it;
-  - widget placement: floats beside About at 1280px, stacks inside it at
-    1024px, and is rendered exactly once at both;
+  - widget placement: floats beside About at 1280px, renders as a separate
+    compact desktop bar (never inside the About window body) at 1024px, and
+    is rendered exactly once at both;
   - alt text on every image, an accessible name on every composed
     `role="img"` cover, and a non-empty accessible name on every
     button/link/input/textarea with every app open;
@@ -31,7 +32,8 @@ test. This records what was verified, what was fixed, and what is deferred.
 - **Recruiter widget overlapped the About corner below ~1280px.** It now
   only floats beside About when the viewport can hold the centered 640px
   window plus the 288px card (`RECRUITER_WIDGET_BESIDE_MIN_WIDTH`); below
-  that it renders at the top of the About window instead.
+  that it is a separate compact bar in the desktop area above the dock,
+  never injected into the About window body (review fix).
 - **The widget covered the right-hand GitHub/LinkedIn desktop icons** at
   every width (both were anchored top-right). The floating widget now sits
   below the social column.

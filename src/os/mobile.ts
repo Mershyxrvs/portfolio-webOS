@@ -48,8 +48,9 @@ export function reduceMobileSheet(
 
 /**
  * Minimum desktop width where the recruiter widget has room to float beside
- * the centered About window instead of stacking inside it. Below this the
- * centered 640px window and a 288px card would overlap.
+ * the centered About window. Below this the centered 640px window and a
+ * 288px card would overlap, so the widget renders as a separate compact bar
+ * in the desktop area instead (never inside the About window body).
  */
 export const RECRUITER_WIDGET_BESIDE_MIN_WIDTH = 1280;
 

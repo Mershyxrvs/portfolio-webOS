@@ -5,6 +5,7 @@ import { content, type FeedPost, type FeedPostType, type Identity } from '../con
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 import { serializeDeepLink } from '../os/deepLink';
+import { setAppLocation } from '../os/appLocation';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -55,17 +56,28 @@ export function filterFeedPosts(posts: readonly FeedPost[], filter: FeedFilter):
   return filter === 'all' ? [...posts] : posts.filter((p) => p.type === filter);
 }
 
-/** Type-pill and composed-cover tones (literal classes so Tailwind keeps them). */
-const TYPE_TONE: Record<FeedPostType, string> = {
-  activities: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  guides: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-  projects: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+/**
+ * One record per post type: the pill tone and the composed-cover gradient
+ * live together so they cannot drift apart, and the filter list is derived
+ * from the same keys instead of being hand-relisted.
+ * (Literal classes so Tailwind keeps them.)
+ */
+const POST_TYPE_STYLES: Record<FeedPostType, { pill: string; cover: string }> = {
+  activities: {
+    pill: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+    cover: 'from-sky-600 via-cyan-500 to-teal-400',
+  },
+  guides: {
+    pill: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+    cover: 'from-violet-600 via-fuchsia-500 to-rose-400',
+  },
+  projects: {
+    pill: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    cover: 'from-amber-600 via-orange-500 to-rose-500',
+  },
 };
-const COVER_TONE: Record<FeedPostType, string> = {
-  activities: 'from-sky-600 via-cyan-500 to-teal-400',
-  guides: 'from-violet-600 via-fuchsia-500 to-rose-400',
-  projects: 'from-amber-600 via-orange-500 to-rose-500',
-};
+const FEED_POST_TYPES = Object.keys(POST_TYPE_STYLES) as FeedPostType[];
+const FEED_FILTERS: readonly FeedFilter[] = ['all', ...FEED_POST_TYPES];
 
 function storageOrNull(): Pick<Storage, 'getItem' | 'setItem'> | null {
   try {
@@ -161,13 +173,18 @@ export interface FeedsWindowProps {
 function PostCover({ post }: { post: FeedPost }) {
   const copy = content.copy.feeds;
   const typeLabel = copy.typeLabels[post.type];
-  const title = post.cover?.title ?? typeLabel;
-  const subtitle = post.cover?.subtitle;
-  const alt = post.caption.trim() || `${title}${subtitle ? `, ${subtitle}` : ''}`;
-  if (post.imagePath) {
+  const { cover } = post;
+  const title = cover.kind === 'topic' ? cover.title : typeLabel;
+  const subtitle = cover.kind === 'topic' ? cover.subtitle : undefined;
+  const alt =
+    post.caption.trim() ||
+    (cover.kind === 'topic'
+      ? `${cover.title}${cover.subtitle ? `, ${cover.subtitle}` : ''}`
+      : typeLabel);
+  if (cover.kind === 'image') {
     return (
       <img
-        src={post.imagePath}
+        src={cover.src}
         alt={alt}
         draggable={false}
         className="aspect-[16/10] w-full object-cover"
@@ -178,7 +195,7 @@ function PostCover({ post }: { post: FeedPost }) {
     <div
       role="img"
       aria-label={alt}
-      className={`relative flex aspect-[16/10] w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${COVER_TONE[post.type]}`}
+      className={`relative flex aspect-[16/10] w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${POST_TYPE_STYLES[post.type].cover}`}
     >
       <span
         aria-hidden="true"
@@ -239,6 +256,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     if (next === filter) return;
     setFilter(next);
     setVisibleCount(FEED_PAGE_SIZE);
+    // The focused post no longer describes the view once a filter changes.
+    setAppLocation({ post: undefined });
   };
 
   const loadMore = useCallback(() => {
@@ -308,6 +327,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
     const el = queryByDataId(scrollRef.current, 'data-feed-post-id', scrollTarget.postId);
     if (scrollElementIntoViewCenter(el)) {
       setHighlightedPostId(scrollTarget.postId);
+      // Publish the focused post so App can keep `post=` in the URL.
+      setAppLocation({ post: scrollTarget.postId });
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
       highlightTimerRef.current = setTimeout(() => setHighlightedPostId(null), SCROLL_TARGET_HIGHLIGHT_MS);
     }
@@ -320,6 +341,8 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      // A closed feed no longer describes a focused post in the URL.
+      setAppLocation({ post: undefined });
     },
     [],
   );
@@ -420,7 +443,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
 
   const ariaSubject = (post: FeedPost) => post.caption.trim() || formatFeedDate(post.date);
   const skeletonCount = loading ? Math.min(FEED_PAGE_SIZE, filteredPosts.length - visibleCount) : 0;
-  const filters: FeedFilter[] = ['all', 'activities', 'guides', 'projects'];
+  const filters = FEED_FILTERS;
 
   return (
     <div className="relative flex h-full flex-col text-neutral-800 dark:text-neutral-100">
@@ -487,7 +510,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/20"
                         />
                         <span className="text-sm font-semibold">{identity.name}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${TYPE_TONE[post.type]}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${POST_TYPE_STYLES[post.type].pill}`}>
                           {copy.typeLabels[post.type]}
                         </span>
                         <time dateTime={post.date} className="ml-auto text-[11px] text-neutral-600 dark:text-neutral-400">
@@ -607,7 +630,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                   <span className="flex items-center gap-2 text-xs font-semibold">
                     <img src={identity.avatar3dPath} alt="" className="h-5 w-5 rounded-full object-cover" />
                     {identity.name}
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${TYPE_TONE[nextPost.type]}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${POST_TYPE_STYLES[nextPost.type].pill}`}>
                       {copy.typeLabels[nextPost.type]}
                     </span>
                   </span>

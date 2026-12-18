@@ -18,7 +18,7 @@ export interface ContactFormErrors {
 export const NAME_MAX_LENGTH = 100;
 export const EMAIL_MAX_LENGTH = 254;
 export const SUBJECT_MAX_LENGTH = 120;
-export const MESSAGE_MAX_LENGTH = 500;
+export const MESSAGE_MAX_LENGTH = 5000;
 
 /** Deliberately simple client-side email check (one @, dotted domain). */
 export function isPlausibleEmail(value: string): boolean {
