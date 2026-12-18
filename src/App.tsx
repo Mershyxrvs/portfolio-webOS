@@ -163,6 +163,16 @@ export default function App() {
     closeMobileSheet,
   });
 
+  // Terminal `demoexam` (v5-11): focus the flagship project's detail, then
+  // open Projects through the normal shell path (desktop window or mobile sheet).
+  const terminalOpenProject = useCallback(
+    (projectId: string, originPoint?: Parameters<typeof terminalOpenApp>[1]) => {
+      setProjectsDetailTarget(projectId);
+      terminalOpenApp('projects', originPoint);
+    },
+    [terminalOpenApp],
+  );
+
   // App-opening handlers gated to the desktop phase (v4-02): while locked
   // the desktop subtree is inert/aria-hidden behind the overlay, and these
   // guards make even programmatic activations (dock, desktop icons, mobile
@@ -432,6 +442,7 @@ export default function App() {
       setTheme={handleSetTheme}
       openApp={terminalOpenApp}
       closeApp={terminalCloseApp}
+      openProject={terminalOpenProject}
       closeSelf={terminalCloseSelf}
       apps={APPS.map((a) => ({ id: a.id, title: a.title }))}
       sessionStatus={terminalSessionStatus}

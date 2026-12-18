@@ -27,6 +27,8 @@ interface ProviderProps {
   setTheme(theme: Theme): void;
   openApp(id: AppId, originPoint?: Point | null): void;
   closeApp(id: AppId, originPoint?: Point | null): void;
+  /** Open a project detail (`demoexam`); optional so standalone renders keep working. */
+  openProject?(projectId: string, originPoint?: Point | null): void;
   closeSelf(): void;
   apps: ShellAppRef[];
   /**
@@ -40,7 +42,7 @@ interface ProviderProps {
 }
 
 export function TerminalProvider({
-  theme, setTheme, openApp, closeApp, closeSelf, apps, sessionStatus, children,
+  theme, setTheme, openApp, closeApp, openProject, closeSelf, apps, sessionStatus, children,
 }: ProviderProps) {
   const [sessionStartedAt, setSessionStartedAt] = useState<number>(() => Date.now());
   // Fresh session (v4-05): banner + neofetch block via the one direct
@@ -72,10 +74,11 @@ export function TerminalProvider({
       setTheme,
       openApp,
       closeApp,
+      openProject,
       sessionStartedAt,
       now: () => Date.now(),
     }),
-    [apps, setTheme, openApp, closeApp, sessionStartedAt],
+    [apps, setTheme, openApp, closeApp, openProject, sessionStartedAt],
   );
 
   const value = useMemo<TerminalContextValue>(

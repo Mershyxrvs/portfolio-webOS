@@ -157,7 +157,7 @@ describe('island pill trigger (MenuBar)', () => {
     const onOpenApp = renderMenuBar();
     fireEvent.click(pill());
     await screen.findByRole('dialog', { name: content.copy.island.panelLabel });
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(content.projects[0].title, 'i') }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`project: ${content.projects[0].title}`, 'i') }));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());
     expect(onOpenApp).toHaveBeenCalledWith('projects');
   });
