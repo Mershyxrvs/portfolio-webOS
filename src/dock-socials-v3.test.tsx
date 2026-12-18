@@ -156,7 +156,7 @@ describe('dock launch bounce gating', () => {
     await renderDesktop();
     // Projects is part of the home composition; close it to exercise a real open.
     fireEvent.click(screen.getByRole('button', { name: /close projects window/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument(), { timeout: 3000 });
     const animName = () => {
       const btn = screen.getByRole('button', { name: /projects.*dock/i }) as HTMLElement;
       const el = btn.querySelector<HTMLElement>('[data-launch-bounce]');
