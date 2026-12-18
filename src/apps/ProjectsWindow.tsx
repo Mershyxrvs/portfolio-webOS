@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   content,
+  resolveProjectStatus,
   safeHref,
   type Project,
   type ProjectCategory,
@@ -27,7 +28,7 @@ import {
 } from '../os/scrollTargetSeam';
 
 const footerActionClass =
-  'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
+  'relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 type ProjectFilter = 'all' | ProjectCategory;
 
@@ -247,9 +248,9 @@ function StatusBadge({ status, className = '' }: { status: ProjectStatus; classN
  * One project card, used both for the full-width featured project and for
  * every project in the remaining grid. The featured variant is the design
  * page's lead card: horizontal on a wide window, Flagship badge, and the
- * status badge pushed to the far edge. Only `View project` is ever rendered
- * here; live/GitHub links belong to the detail footer and only exist when a
- * real URL does.
+ * status badge pushed to the far edge. `View project` is always the open
+ * control; live/GitHub actions appear only when the project supplies a real
+ * URL, so demoexam stays an honest Case study with no dead action.
  */
 function ProjectCard({
   project,
@@ -257,14 +258,18 @@ function ProjectCard({
   highlighted,
   registerButton,
   onOpen,
+  onOpenLink,
 }: {
   project: Project;
   featured: boolean;
   highlighted: boolean;
   registerButton: (el: HTMLButtonElement | null) => void;
   onOpen: (project: Project) => void;
+  onOpenLink: (anchor: HTMLButtonElement, link: { href: string; label: string }) => void;
 }) {
   const copy = content.copy.projects;
+  const liveHref = safeHref(project.liveUrl);
+  const githubHref = safeHref(project.githubUrl);
   return (
     <article
       data-project-card-id={project.id}
@@ -286,7 +291,7 @@ function ProjectCard({
               {copy.flagshipLabel}
             </span>
           )}
-          <StatusBadge status={project.status} className={featured ? 'ml-auto' : undefined} />
+          <StatusBadge status={resolveProjectStatus(project)} className={featured ? 'ml-auto' : undefined} />
         </div>
         <h3
           className={`flex items-center gap-1.5 font-semibold leading-snug text-neutral-800 dark:text-neutral-100 ${
@@ -307,24 +312,44 @@ function ProjectCard({
             label={fillTemplate(copy.technologiesLabel, { title: project.title })}
           />
         )}
-        {/* Single control for the card: the button's stretched ::after covers
+        {/* One open control per card: the button's stretched ::after covers
             the whole article, so a pointer click anywhere opens the detail
-            while keyboard users reach exactly one named control (no second
-            onClick on the article itself). */}
-        <button
-          type="button"
-          ref={registerButton}
-          onClick={() => onOpen(project)}
-          aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
-          className={`mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 ${
-            featured
-              ? 'bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-500'
-              : 'bg-white/60 text-indigo-700 ring-indigo-500/25 hover:bg-white dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20'
-          }`}
-        >
-          {copy.viewProjectButton}
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </button>
+            while keyboard users reach exactly one named open control (no
+            second onClick on the article itself). Owner-supplied live/GitHub
+            URLs add their own actions above that overlay only when they
+            actually exist. */}
+        <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
+          {liveHref && (
+            <FooterAction
+              ariaLabel={fillTemplate(copy.liveDemoAriaLabel, { title: project.title })}
+              label={copy.liveDemoLink}
+              icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+              onOpen={(anchor) => onOpenLink(anchor, { href: liveHref, label: `${project.title} ${copy.liveDemoLink}` })}
+            />
+          )}
+          {githubHref && (
+            <FooterAction
+              ariaLabel={fillTemplate(copy.githubAriaLabel, { title: project.title })}
+              label={copy.githubLink}
+              icon={<GithubGlyph className="h-4 w-4" />}
+              onOpen={(anchor) => onOpenLink(anchor, { href: githubHref, label: `${project.title} ${copy.githubLink}` })}
+            />
+          )}
+          <button
+            type="button"
+            ref={registerButton}
+            onClick={() => onOpen(project)}
+            aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 ${
+              featured
+                ? 'bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-500'
+                : 'bg-white/60 text-indigo-700 ring-indigo-500/25 hover:bg-white dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20'
+            }`}
+          >
+            {copy.viewProjectButton}
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -400,6 +425,12 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
     if (selectedProject) focusCardId.current = selectedProject.id;
     rememberedView.selectedId = null;
     setSelectedId(null);
+  };
+
+  // Card and detail links share one confirmation popover.
+  const openLink = (anchor: HTMLButtonElement, link: { href: string; label: string }) => {
+    pendingLinkAnchorRef.current = anchor;
+    setPendingLink(link);
   };
 
   // Restore scroll positions whenever a view becomes visible (list after
@@ -580,6 +611,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                     cardButtonRefs.current.set(featuredProject.id, el);
                   }}
                   onOpen={openDetail}
+                  onOpenLink={openLink}
                 />
               </div>
             )}
@@ -598,6 +630,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                       cardButtonRefs.current.set(project.id, el);
                     }}
                     onOpen={openDetail}
+                    onOpenLink={openLink}
                   />
                 ))}
               </div>
@@ -641,7 +674,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                       {copy.flagshipLabel}
                     </span>
                   )}
-                  <StatusBadge status={selectedProject.status} />
+                  <StatusBadge status={resolveProjectStatus(selectedProject)} />
                 </div>
                 <h2 className="text-xl font-bold leading-tight">{selectedProject.title}</h2>
                 <p className="text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] dark:text-neutral-300">
@@ -725,10 +758,9 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                   ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
                   label={copy.viewLiveLink}
                   icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-                  onOpen={(anchor) => {
-                    pendingLinkAnchorRef.current = anchor;
-                    setPendingLink({ href: liveHref, label: `${selectedProject.title} ${copy.viewLiveLink}` });
-                  }}
+                  onOpen={(anchor) =>
+                    openLink(anchor, { href: liveHref, label: `${selectedProject.title} ${copy.viewLiveLink}` })
+                  }
                 />
               )}
               {githubHref && (
@@ -736,26 +768,28 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                   ariaLabel={fillTemplate(copy.githubAriaLabel, { title: selectedProject.title })}
                   label={copy.githubLink}
                   icon={<GithubGlyph className="h-4 w-4" />}
-                  onOpen={(anchor) => {
-                    pendingLinkAnchorRef.current = anchor;
-                    setPendingLink({ href: githubHref, label: `${selectedProject.title} ${copy.githubLink}` });
-                  }}
+                  onOpen={(anchor) =>
+                    openLink(anchor, { href: githubHref, label: `${selectedProject.title} ${copy.githubLink}` })
+                  }
                 />
               )}
             </footer>
           )}
-          {pendingLink && (
-            <ConfirmPopover
-              anchorRef={pendingLinkAnchorRef}
-              title={fillTemplate(content.copy.confirmPopover.titleVisit, { label: pendingLink.label })}
-              body={fillTemplate(content.copy.confirmPopover.bodyVisit, { destination: pendingLink.href })}
-              cancelLabel={content.copy.confirmPopover.cancel}
-              visitLabel={content.copy.confirmPopover.visit}
-              visitUrl={pendingLink.href}
-              onDismiss={() => setPendingLink(null)}
-            />
-          )}
         </section>
+      )}
+
+      {/* Shared by card and detail actions, so a link opened from the list
+          confirms too. */}
+      {pendingLink && (
+        <ConfirmPopover
+          anchorRef={pendingLinkAnchorRef}
+          title={fillTemplate(content.copy.confirmPopover.titleVisit, { label: pendingLink.label })}
+          body={fillTemplate(content.copy.confirmPopover.bodyVisit, { destination: pendingLink.href })}
+          cancelLabel={content.copy.confirmPopover.cancel}
+          visitLabel={content.copy.confirmPopover.visit}
+          visitUrl={pendingLink.href}
+          onDismiss={() => setPendingLink(null)}
+        />
       )}
     </div>
   );

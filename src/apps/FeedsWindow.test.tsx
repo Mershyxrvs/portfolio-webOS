@@ -426,6 +426,69 @@ describe('Feeds bookmark + next-post peek (v5-08)', () => {
   });
 });
 
+describe('Feeds post-card layout (v5 parity)', () => {
+  const cover = (name: RegExp) => screen.getByRole('img', { name });
+
+  it('renders a post card with the author row, caption, 16:9 cover, tags and footer actions', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'card-1',
+        cover: { kind: 'topic', title: 'Terraform state locking', subtitle: 'remote backend' },
+        caption: 'A card post',
+        date: '2026-02-02',
+        type: 'guides',
+        tags: ['Terraform', 'S3'],
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    const item = within(feedList()).getAllByRole('listitem')[0];
+
+    // Author row: 3D avatar, name, formatted date, type pill.
+    expect(item.querySelector(`img[src="${content.identity.avatar3dPath}"]`)).not.toBeNull();
+    expect(within(item).getByText(content.identity.name)).toBeInTheDocument();
+    expect(within(item).getByText('Feb 2, 2026')).toBeInTheDocument();
+    expect(within(item).getAllByText('Guide').length).toBeGreaterThan(0);
+
+    // Caption, 16:9 cover, tag chips.
+    expect(within(item).getByText('A card post')).toBeInTheDocument();
+    expect(cover(/A card post/)).toHaveClass('aspect-video');
+    expect(within(item).getByText('Terraform')).toBeInTheDocument();
+    expect(within(item).getByText('S3')).toBeInTheDocument();
+
+    // Footer: local Like, Share, bookmark, and no fabricated counts.
+    expect(within(item).getByRole('button', { name: /like post: A card post/i })).toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: /share post: A card post/i })).toBeInTheDocument();
+    expect(within(item).getByRole('button', { name: /bookmark post: A card post/i })).toBeInTheDocument();
+    // Honest state labels, never a global like/comment count.
+    expect(within(item).getByRole('button', { name: /like post: A card post/i }).textContent).toBe('Like');
+  });
+
+  it('keeps the 16:9 aspect for a supplied image cover', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'img-1',
+        cover: { kind: 'image', src: '/assets/mershy-3d.jpg' },
+        caption: 'Image post',
+        date: '2026-01-01',
+        type: 'activities',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    const img = cover(/Image post/);
+    expect(img).toHaveAttribute('src', '/assets/mershy-3d.jpg');
+    expect(img).toHaveClass('aspect-video');
+  });
+
+  it('stays keyboard reachable: the scroll region is focusable and the peek is a focusable button', () => {
+    render(<FeedsWindow posts={makePosts(6, 'keys')} />);
+    expect(scrollRegion()).toHaveAttribute('tabindex', '0');
+    const peek = screen.getByRole('button', { name: /load more posts/i });
+    peek.focus();
+    expect(peek).toHaveFocus();
+    expect(screen.getByRole('button', { name: /like post: keys fixture post 1/i })).toBeInTheDocument();
+  });
+});
+
 describe('Feeds content truth (v5-08)', () => {
   it('uses the supplied 3D avatar in the header', () => {
     render(<FeedsWindow posts={makePosts(1, 'av')} />);
@@ -452,6 +515,32 @@ describe('Feeds content truth (v5-08)', () => {
     expect(screen.getByRole('img', { name: /Terraform state locking/ })).toBeInTheDocument();
     expect(screen.getByText('remote backend')).toBeInTheDocument();
     expect(screen.queryByText('Feed')).not.toBeInTheDocument();
+  });
+
+  it('renders a supplied cover image as an image and falls back to the composed cover when absent', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'cover-image',
+        caption: 'Supplied cover',
+        date: '2026-02-03',
+        type: 'projects',
+        cover: { kind: 'image', src: '/assets/mershy-3d.jpg' },
+      },
+      {
+        id: 'cover-composed',
+        caption: 'Composed cover',
+        date: '2026-02-02',
+        type: 'projects',
+        cover: { kind: 'topic', title: 'Composed topic' },
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+
+    const imagePost = screen.getByText('Supplied cover').closest('article');
+    if (!imagePost) throw new Error('no article for the supplied-cover post');
+    expect(imagePost.querySelector(`img[src="/assets/mershy-3d.jpg"]`)).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Composed cover' })).toBeInTheDocument();
+    expect(screen.getByText('Composed topic')).toBeInTheDocument();
   });
 
   it('renders the demoexam launch post first', () => {
