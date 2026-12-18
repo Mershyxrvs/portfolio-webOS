@@ -12,12 +12,12 @@ import {
 } from './terminalShell';
 
 function makeSeams(overrides: Partial<TerminalSeams> = {}): TerminalSeams & {
-  opened: string[]; closed: string[]; themes: string[];
+  opened: string[]; openedProjects: string[]; closed: string[]; themes: string[];
 } {
-  const opened: string[] = []; const closed: string[] = []; const themes: string[] = [];
+  const opened: string[] = []; const openedProjects: string[] = []; const closed: string[] = []; const themes: string[] = [];
   let theme = 'light';
   return {
-    opened, closed, themes,
+    opened, openedProjects, closed, themes,
     apps: [
       { id: 'about-me', title: 'About Me' },
       { id: 'projects', title: 'Projects' },
@@ -27,6 +27,7 @@ function makeSeams(overrides: Partial<TerminalSeams> = {}): TerminalSeams & {
     getTheme: () => theme as 'light' | 'dark',
     setTheme: (t) => { theme = t; themes.push(t); },
     openApp: (id) => { opened.push(id); },
+    openProject: (id) => { openedProjects.push(id); },
     closeApp: (id) => { closed.push(id); },
     ...overrides,
   };
@@ -117,6 +118,24 @@ describe('executeCommand', () => {
     expect(bad.lines.join('\n')).toContain('nope-app');
     expect(bad.lines.join('\n')).toContain('projects');
     expect(executeCommand('open', seams, []).lines.join('\n').length).toBeGreaterThan(0);
+  });
+
+  it('demoexam opens the flagship project detail via the project seam', () => {
+    const seams = makeSeams();
+    const flagship = content.projects.find((p) => p.id === 'demoexam');
+    expect(flagship).toBeDefined();
+    const r = executeCommand('demoexam', seams, []);
+    expect(seams.openedProjects).toEqual(['demoexam']);
+    // The command targets the detail, not just the Projects list.
+    expect(seams.opened).toEqual([]);
+    expect(r.lines.join('\n')).toContain(flagship?.title as string);
+  });
+
+  it('demoexam falls back to opening Projects when no project seam is supplied', () => {
+    const seams = makeSeams({ openProject: undefined });
+    const r = executeCommand('demoexam', seams, []);
+    expect(seams.opened).toEqual(['projects']);
+    expect(r.lines.join('\n')).toContain('projects');
   });
 
   // v3 ticket 02: superseded — resume/certifications apps merged into Experience.
@@ -294,6 +313,7 @@ describe('completeInput', () => {
   it('single command match completes with a trailing space', () => {
     expect(completeInput('the', appIds)).toBe('theme ');
     expect(completeInput('neof', appIds)).toBe('neofetch ');
+    expect(completeInput('demo', appIds)).toBe('demoexam ');
   });
   it('multiple matches complete only the longest common prefix', () => {
     expect(completeInput('c', appIds)).toBe('c');
