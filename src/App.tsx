@@ -2,7 +2,13 @@ import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } 
 import { Power } from 'lucide-react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/registry';
-import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
+import {
+  RECRUITER_WIDGET_BESIDE_MIN_WIDTH,
+  reduceMobileSheet,
+  useIsMobileViewport,
+  useViewportWidth,
+  type MobileSheetState,
+} from './os/mobile';
 import { content } from './content/content';
 import { fillTemplate } from './os/copyTemplate';
 import {
@@ -54,10 +60,15 @@ const DEFAULT_APP_ID: AppId = 'about-me';
 
 export default function App() {
   const isMobile = useIsMobileViewport();
+  // The recruiter widget floats beside the centered About window only when
+  // there is room for both; narrower desktops stack it inside About instead
+  // of letting the card cover the window corner (v5-13 QA).
+  const viewportWidth = useViewportWidth();
   const isMobileRef = useRef(isMobile);
   useEffect(() => {
     isMobileRef.current = isMobile;
   }, [isMobile]);
+  const widgetBeside = !isMobile && viewportWidth >= RECRUITER_WIDGET_BESIDE_MIN_WIDTH;
   const [theme, setTheme] = useState<Theme>(() =>
     resolveTheme(readStoredTheme()),
   );
@@ -541,15 +552,21 @@ export default function App() {
 
             {/* Recruiter quick view (v5-05): floats beside the default-open
                 About Me window (never replacing it) and stays a fast path to
-                Projects, the résumé and Contact. Hidden on mobile, where the
-                same widget stacks inside the About sheet / home grid. */}
-            <motion.div variants={desktopItemVariants}>
-              <RecruiterWidget
-                onViewProjects={() => guardedOpenApp('projects')}
-                onContact={() => guardedOpenApp('contact')}
-                className="fixed right-4 top-12 z-[2] w-72"
-              />
-            </motion.div>
+                Projects, the résumé and Contact. Only when the viewport can
+                hold both (v5-13 QA): below 1280px it renders inside About
+                instead, so it can never cover the window corner. It also sits
+                below the right-hand GitHub/LinkedIn column, which it would
+                otherwise overlap. Hidden on mobile, where the same widget
+                stacks inside the About sheet / home grid. */}
+            {widgetBeside && (
+              <motion.div variants={desktopItemVariants}>
+                <RecruiterWidget
+                  onViewProjects={() => guardedOpenApp('projects')}
+                  onContact={() => guardedOpenApp('contact')}
+                  className="fixed right-4 top-[13.5rem] z-[2] max-h-[calc(100dvh-19rem)] w-72 overflow-y-auto"
+                />
+              </motion.div>
+            )}
 
             <AnimatePresence>
             {APPS.filter((app) => windowManagerState.windows[app.id]?.status === 'open').map((app) => {
@@ -571,6 +588,13 @@ export default function App() {
                   fadeCloseRequest={fadeClose?.appId === app.id ? fadeClose : null}
                   onFadeCloseSettled={clearFadeClose}
                 >
+                  {app.id === DEFAULT_APP_ID && !widgetBeside && (
+                    <RecruiterWidget
+                      onViewProjects={() => guardedOpenApp('projects')}
+                      onContact={() => guardedOpenApp('contact')}
+                      className="mx-4 mt-4"
+                    />
+                  )}
                   {renderAppContent(app)}
                 </WindowFrame>
               );
