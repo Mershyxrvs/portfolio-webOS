@@ -181,6 +181,20 @@ export interface ExperienceCopy {
  * components render these strings instead of hard-coding sentences/labels.
  * `{placeholder}` tokens are substituted at render time.
  */
+export interface RecruiterWidgetCopy {
+  /** Card aria-label (a landmark beside the About Me window). */
+  label: string;
+  openToWork: string;
+  viewProjects: string;
+  downloadResume: string;
+  contact: string;
+  actionsLabel: string;
+  nowLabel: string;
+  currentlyLearningHeading: string;
+  latestProjectHeading: string;
+  avatarAlt: string;
+}
+
 export interface UiCopy {
   aboutMe: {
     skillsHeading: string;
@@ -190,6 +204,8 @@ export interface UiCopy {
     languagesHeading: string;
     avatarAlt: string;
   };
+  /** Recruiter quick-view widget shown beside the default About Me (v5-05). */
+  recruiterWidget: RecruiterWidgetCopy;
   projects: {
     heading: string;
     subtitle: string;
@@ -827,6 +843,18 @@ export const content: PortfolioContent = {
       skillsGroupLabel: '{skillsHeading}: {heading}',
       toolsHeading: 'Tools',
       languagesHeading: 'Languages',
+      avatarAlt: '{name} avatar',
+    },
+    recruiterWidget: {
+      label: 'Recruiter quick view',
+      openToWork: 'Open to Junior DevOps roles',
+      viewProjects: 'View Projects',
+      downloadResume: 'Download Résumé',
+      contact: 'Contact',
+      actionsLabel: 'Quick actions',
+      nowLabel: 'Now',
+      currentlyLearningHeading: 'Currently learning',
+      latestProjectHeading: 'Latest project',
       avatarAlt: '{name} avatar',
     },
     projects: {

@@ -41,6 +41,7 @@ import { MenuBar } from './components/MenuBar';
 import { Dock } from './components/Dock';
 import { DesktopIcons } from './components/DesktopIcons';
 import { MobileShell } from './components/MobileShell';
+import { RecruiterWidget } from './components/RecruiterWidget';
 import { WindowFrame } from './components/WindowFrame';
 import { TerminalProvider } from './apps/terminalContext';
 import { AboutDialog } from './components/AboutDialog';
@@ -522,6 +523,18 @@ export default function App() {
             />
             <motion.div variants={desktopItemVariants}>
               <DesktopIcons onOpenApp={guardedOpenApp} />
+            </motion.div>
+
+            {/* Recruiter quick view (v5-05): floats beside the default-open
+                About Me window (never replacing it) and stays a fast path to
+                Projects, the résumé and Contact. Hidden on mobile, where the
+                same widget stacks inside the About sheet / home grid. */}
+            <motion.div variants={desktopItemVariants}>
+              <RecruiterWidget
+                onViewProjects={() => guardedOpenApp('projects')}
+                onContact={() => guardedOpenApp('contact')}
+                className="fixed right-4 top-12 z-[2] w-72"
+              />
             </motion.div>
 
             <AnimatePresence>
