@@ -5,6 +5,7 @@ import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import {
   clampWindowPosition,
+  DOCK_CLEARANCE,
   MENU_BAR_HEIGHT,
   type WindowState,
 } from '../os/windowManager';
@@ -146,15 +147,16 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
     ];
   }
 
-  // Window rect at committed geometry (maximized fills below the menu bar).
+  // Window rect at committed geometry (maximized fills the work area between
+  // the menu bar and the dock — v5-03 keeps the dock off window content).
   const rect = win.maximized
-    ? { x: 0, y: MENU_BAR_HEIGHT, width: typeof window !== 'undefined' ? window.innerWidth : win.geometry.width, height: typeof window !== 'undefined' ? window.innerHeight - MENU_BAR_HEIGHT : win.geometry.height }
+    ? { x: 0, y: MENU_BAR_HEIGHT, width: typeof window !== 'undefined' ? window.innerWidth : win.geometry.width, height: typeof window !== 'undefined' ? window.innerHeight - MENU_BAR_HEIGHT - DOCK_CLEARANCE : win.geometry.height }
     : win.geometry;
 
   const openOrigin = !motionDisabled ? originTransformFor(rect, originPoint ?? null) : null;
 
   const style = win.maximized
-    ? { left: 0, top: MENU_BAR_HEIGHT, width: '100%', height: `calc(100% - ${MENU_BAR_HEIGHT}px)`, zIndex: win.zIndex }
+    ? { left: 0, top: MENU_BAR_HEIGHT, width: '100%', height: `calc(100% - ${MENU_BAR_HEIGHT + DOCK_CLEARANCE}px)`, zIndex: win.zIndex }
     : { left: win.geometry.x, top: win.geometry.y, width: win.geometry.width, height: win.geometry.height, zIndex: win.zIndex };
 
   const spring = motionDisabled
@@ -309,7 +311,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
       animate={animate}
       exit={exit}
       transition={closeTransition}
-      className={`glass-window fixed flex flex-col overflow-hidden rounded-2xl ${travel || closing ? 'pointer-events-none' : ''}`}
+      className={`glass-window fixed flex flex-col overflow-hidden rounded-[var(--os-radius-lg)] ${travel || closing ? 'pointer-events-none' : ''}`}
       style={{ ...style, skewX, scaleX, scaleY }}
     >
       <div

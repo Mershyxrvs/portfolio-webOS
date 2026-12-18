@@ -32,7 +32,7 @@ async function renderApp(reducedMotion = true) {
 }
 
 function openLogoMenu() {
-  fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+  fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
 }
 
 afterEach(() => cleanup());

@@ -2,9 +2,11 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { motion } from 'framer-motion';
 import { APPS, type AppEntry, type AppId } from '../apps/registry';
 import { useMotionDisabled } from '../os/motion';
-import { content } from '../content/content';
+import { content, type SocialLink } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
-import { AppIcon } from './AppIcon';
+import { AppIcon, GlassSquircle } from './AppIcon';
+import { BRAND_SOCIAL_ICONS, isBrandSocialId, type BrandSocialId } from './BrandIcons';
+import { ConfirmPopover } from './ConfirmPopover';
 
 interface EntryProps {
   app: AppEntry;
@@ -112,12 +114,75 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
   );
 }
 
-export function DesktopIcons({ onOpenApp }: { onOpenApp: (id: AppId, source?: 'dock' | 'desktop') => void }) {
+type DesktopSocial = Omit<SocialLink, 'id'> & { id: BrandSocialId };
+
+/**
+ * Right-hand desktop social entry (v5-03): the same glass tile language as
+ * the dock, but the external-link confirmation is mandatory before opening
+ * GitHub/LinkedIn. Cancel returns focus to the tile and stays put.
+ */
+function DesktopSocialEntry({ social }: { social: DesktopSocial }) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const copy = content.copy.confirmPopover;
+  const icon = BRAND_SOCIAL_ICONS[social.id];
+  const Glyph = icon.Glyph;
   return (
-    <div className="fixed left-3 top-12 z-[1] flex flex-col gap-4" aria-label={content.copy.shell.desktopIconsLabel}>
-      {APPS.map((app) => (
-        <DesktopEntry key={app.id} app={app} onOpenApp={onOpenApp} />
-      ))}
+    <div className="flex w-[76px] flex-col items-center gap-1">
+      <button
+        ref={anchorRef}
+        type="button"
+        data-desktop-social={social.id}
+        aria-label={fillTemplate(copy.desktopSocialAriaLabel, { label: social.label })}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        <GlassSquircle gradient={`${icon.gradient} text-white`} className="h-12 w-12">
+          <Glyph className="relative h-6 w-6" />
+        </GlassSquircle>
+      </button>
+      <span className="rounded bg-black/45 px-1 text-[11px] font-medium leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+        {social.label}
+      </span>
+      {open && (
+        <ConfirmPopover
+          variant="confirm-visit"
+          anchorRef={anchorRef}
+          title={fillTemplate(copy.titleVisit, { label: social.label })}
+          body={fillTemplate(copy.bodyVisit, { destination: social.url })}
+          cancelLabel={copy.cancel}
+          visitLabel={copy.visit}
+          visitUrl={social.url}
+          onDismiss={() => setOpen(false)}
+        />
+      )}
     </div>
+  );
+}
+
+export function DesktopIcons({ onOpenApp }: { onOpenApp: (id: AppId, source?: 'dock' | 'desktop') => void }) {
+  const socials = content.identity.socials.filter(
+    (s): s is DesktopSocial => isBrandSocialId(s.id),
+  );
+  return (
+    <>
+      <div className="fixed left-3 top-12 z-[1] flex flex-col gap-4" aria-label={content.copy.shell.desktopIconsLabel}>
+        {APPS.map((app) => (
+          <DesktopEntry key={app.id} app={app} onOpenApp={onOpenApp} />
+        ))}
+      </div>
+      {socials.length > 0 && (
+        <div
+          className="fixed right-3 top-12 z-[1] flex flex-col gap-4"
+          aria-label={content.copy.shell.desktopSocialsLabel}
+        >
+          {socials.map((social) => (
+            <DesktopSocialEntry key={social.id} social={social} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

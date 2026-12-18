@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from './App';
 import { content, flattenSkillGroups } from './content/content';
+import { DOCK_CLEARANCE, MENU_BAR_HEIGHT } from './os/windowManager';
 
 function mockMatchMedia(prefersDark: boolean, reducedMotion = false) {
   Object.defineProperty(window, 'matchMedia', {
@@ -82,14 +83,15 @@ describe('desktop shell (public UI seam)', () => {
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
-    // maximize then restore: maximized fills the viewport below the menu bar
+    // maximize then restore: maximized fills the work area between the menu
+    // bar and the dock (v5-03: the dock never covers window content)
     fireEvent.click(screen.getByRole('button', { name: /maximize projects window/i }));
     const maximizedWin = screen.getByRole('dialog', { name: /projects/i });
     expect(maximizedWin.dataset.maximized).toBe('true');
     expect(maximizedWin.style.left).toBe('0px');
-    expect(maximizedWin.style.top).toBe('36px');
+    expect(maximizedWin.style.top).toBe(`${MENU_BAR_HEIGHT}px`);
     expect(maximizedWin.style.width).toBe('100%');
-    expect(maximizedWin.style.height).toBe('calc(100% - 36px)');
+    expect(maximizedWin.style.height).toBe(`calc(100% - ${MENU_BAR_HEIGHT + DOCK_CLEARANCE}px)`);
     fireEvent.click(screen.getByRole('button', { name: /restore projects window/i }));
     expect(screen.getByRole('dialog', { name: /projects/i }).dataset.maximized).toBe('false');
 

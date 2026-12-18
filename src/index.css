@@ -33,39 +33,105 @@ body {
 }
 
 /*
- * Glass alphas solidified for text contrast (ticket 07): worst-case
- * compositing over every wallpaper gradient stop (#5b8def / #9b6dd6 /
- * #f28bb4, incl. the white overlay circles) now keeps small text at
- * >= ~4.9:1 in both themes — e.g. neutral-600 on light glass was ~3.2:1
- * at the old 0.28 alpha end, neutral-400 on dark glass was ~3.0:1 at 0.58.
- * Windows were already near-opaque in dark; light window raised similarly.
+ * v5 depth scale: one set of radii and shadows shared by the menu bar,
+ * windows, dock, icons and popovers. Components reference these tokens
+ * instead of ad-hoc values, so a system tweak lands everywhere at once.
+ */
+:root {
+  --os-radius-sm: 10px;
+  --os-radius-md: 14px;
+  --os-radius-lg: 20px;
+  --os-radius-xl: 26px;
+  --os-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --os-shadow-2: 0 8px 28px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.1);
+  --os-shadow-3: 0 24px 70px rgba(15, 23, 42, 0.28), 0 8px 24px rgba(15, 23, 42, 0.16);
+  --os-glass-blur: 26px;
+  --os-glass-saturate: 185%;
+  --os-glass-highlight: rgba(255, 255, 255, 0.82);
+}
+
+.dark {
+  --os-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --os-shadow-2: 0 8px 28px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --os-shadow-3: 0 24px 70px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --os-glass-highlight: rgba(255, 255, 255, 0.22);
+}
+
+/*
+ * Clear refractive Liquid Glass (v5-03): a low-alpha tint plus edge
+ * highlights, an iridescent corner accent and strong saturation, rather
+ * than the old milky frost. Worst-case contrast over the brightest
+ * wallpaper (white clouds): dark menu text is >12:1 light / >5.5:1 dark
+ * with the alphas below. Long body text gets `glass-scrim` (or lives in a
+ * glass-window), which is where the stronger frost is allowed.
  */
 .glass {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.72));
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 26%, rgba(255, 255, 255, 0) 74%, rgba(255, 255, 255, 0.26) 100%),
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.5), transparent 56%),
+    radial-gradient(110% 90% at 92% 100%, rgba(126, 196, 255, 0.16), transparent 62%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.24) 48%, rgba(255, 255, 255, 0.34));
+  backdrop-filter: blur(var(--os-glass-blur)) saturate(var(--os-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--os-glass-blur)) saturate(var(--os-glass-saturate));
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    var(--os-shadow-2),
+    inset 0 1px 0 var(--os-glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .dark .glass {
-  background: linear-gradient(135deg, rgba(30, 30, 40, 0.9), rgba(24, 24, 32, 0.84));
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0) 72%, rgba(255, 255, 255, 0.08) 100%),
+    radial-gradient(120% 90% at 12% 0%, rgba(180, 214, 255, 0.14), transparent 58%),
+    radial-gradient(110% 90% at 92% 100%, rgba(120, 140, 255, 0.12), transparent 64%),
+    linear-gradient(135deg, rgba(24, 26, 36, 0.78), rgba(14, 16, 24, 0.72) 48%, rgba(30, 32, 44, 0.76));
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    var(--os-shadow-2),
+    inset 0 1px 0 var(--os-glass-highlight),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/*
+ * Stronger scrim only behind long body text (popovers, search, island).
+ * It paints as a background-color under the glass gradients, so it deepens
+ * contrast without flattening the refractive imagery.
+ */
+.glass-scrim {
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+.dark .glass-scrim {
+  background-color: rgba(10, 12, 20, 0.55);
 }
 
 .glass-window {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.78));
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 24px 70px rgba(31, 38, 135, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.58));
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    var(--os-shadow-3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .dark .glass-window {
-  background: linear-gradient(160deg, rgba(44, 44, 54, 0.9), rgba(28, 28, 36, 0.84));
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background:
+    linear-gradient(180deg, rgba(34, 36, 48, 0.88), rgba(22, 24, 32, 0.8));
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    var(--os-shadow-3),
+    inset 0 1px 0 var(--os-glass-highlight);
+}
+
+/* Icon tiles sit at the shallowest step of the same depth scale. */
+.os-icon-depth {
+  box-shadow:
+    var(--os-shadow-1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.22);
 }
 
 /*

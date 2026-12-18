@@ -20,6 +20,8 @@ export type AppId = 'about-me' | 'projects' | 'feeds' | 'experience' | 'contact'
 export interface AppEntry {
   id: AppId;
   title: string;
+  /** Short label for the menu-bar shortcut (defaults to `title`). */
+  menuLabel?: string;
   /**
    * App glyph rendered on glass tiles (dock/mobile/Spotlight/overview).
    * Lucide glyphs, except Feeds: lucide-react ships no Instagram brand
@@ -60,7 +62,7 @@ export interface AppEntry {
 // gold/amber (merged Resume+Certifications, v3-02), Contact green, Terminal
 // near-black with green `>_`. Folder entries carry a `folderVariant`.
 export const APPS: AppEntry[] = [
-  { id: 'about-me', title: 'About Me', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', Window: AboutMeWindow },
+  { id: 'about-me', title: 'About Me', menuLabel: 'About', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', Window: AboutMeWindow },
   { id: 'projects', title: 'Projects', icon: Briefcase, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', Window: ProjectsWindow },
   { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', desktopKind: 'app', windowPath: '~/feeds', Window: FeedsWindow },
   { id: 'experience', title: 'Experience', icon: Award, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', Window: ExperienceWindow },

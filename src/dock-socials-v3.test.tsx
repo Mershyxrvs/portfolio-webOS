@@ -90,6 +90,7 @@ function dockScale(title: string) {
 }
 const github = () => content.identity.socials.find((s) => s.id === 'github')!;
 const linkedin = () => content.identity.socials.find((s) => s.id === 'linkedin')!;
+const confirmTitle = (label: string) => content.copy.confirmPopover.titleVisit.replace('{label}', label);
 
 afterEach(() => { cleanup(); restoreRects(); document.documentElement.removeAttribute('data-low-power'); delete (window.navigator as any).hardwareConcurrency; });
 beforeEach(() => { localStorage.clear(); document.documentElement.className = ''; mockMatchMedia(); });
@@ -195,15 +196,15 @@ describe('dock socials + confirmation popover', () => {
     expect(dock.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('opens confirmation popover: destination text, Cancel focused first, Visit opens new tab with content URL', async () => {
+  it('opens confirmation popover: destination text, Cancel focused first, Open link opens new tab with content URL', async () => {
     await renderDesktop();
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(new RegExp(`Visit ${github().label}`, 'i'))).toBeInTheDocument();
+    expect(await screen.findByText(confirmTitle(github().label))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(github().url.replace(/\//g, '\\/')))).toBeInTheDocument();
-    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    const cancel = screen.getByRole('button', { name: content.copy.confirmPopover.cancel });
     expect(document.activeElement).toBe(cancel);
-    const visit = screen.getByRole('link', { name: 'Visit' }) as HTMLAnchorElement;
+    const visit = screen.getByRole('link', { name: content.copy.confirmPopover.visit }) as HTMLAnchorElement;
     expect(visit.href).toBe(github().url);
     expect(visit.target).toBe('_blank');
     expect(visit.rel).toContain('noopener');
@@ -213,10 +214,10 @@ describe('dock socials + confirmation popover', () => {
     await renderDesktop();
     const trigger = screen.getByRole('button', { name: /linkedin \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit linkedin/i)).toBeInTheDocument();
+    expect(await screen.findByText(confirmTitle(linkedin().label))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(linkedin().url.replace(/\//g, '\\/')))).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByText(/visit linkedin/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(confirmTitle(linkedin().label))).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -224,9 +225,9 @@ describe('dock socials + confirmation popover', () => {
     await renderDesktop();
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(confirmTitle(github().label))).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(confirmTitle(github().label))).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -234,9 +235,9 @@ describe('dock socials + confirmation popover', () => {
     await renderDesktop();
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(confirmTitle(github().label))).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(confirmTitle(github().label))).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -244,10 +245,10 @@ describe('dock socials + confirmation popover', () => {
     await renderDesktop({ reducedMotion: true });
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(confirmTitle(github().label))).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(confirmTitle(github().label))).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 });
@@ -283,7 +284,7 @@ describe('unavailable popover variant (shared component, for ticket 04)', () => 
     expect(screen.getByText(copy.unavailableBody)).toBeInTheDocument();
     const dismissBtn = screen.getByRole('button', { name: copy.unavailableDismiss });
     expect(document.activeElement).toBe(dismissBtn);
-    expect(screen.queryByRole('link', { name: 'Visit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: content.copy.confirmPopover.visit })).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByText(copy.unavailableTitle)).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
@@ -295,8 +296,8 @@ describe('mobile socials', () => {
     await renderMobile();
     const trigger = await screen.findByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
-    const popover = screen.getByRole('dialog', { name: /visit github/i }) as HTMLElement;
+    expect(await screen.findByText(confirmTitle(github().label))).toBeInTheDocument();
+    const popover = screen.getByRole('dialog', { name: confirmTitle(github().label) }) as HTMLElement;
     const left = parseFloat(popover.style.left || '0');
     expect(left).toBeGreaterThanOrEqual(8);
     expect(left).toBeLessThanOrEqual(375 - 8);
@@ -306,7 +307,7 @@ describe('mobile socials', () => {
     expect(dockScale('Projects')).toBe(1);
     // App tap still opens, without bounce.
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(confirmTitle(github().label))).not.toBeInTheDocument());
     const projectsBtn = screen.getByRole('button', { name: /projects.*dock/i }) as HTMLElement;
     fireEvent.click(projectsBtn);
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();

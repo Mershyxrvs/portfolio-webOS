@@ -145,7 +145,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
       role="dialog"
       aria-label={title}
       aria-describedby={bodyId}
-      className="glass w-[min(280px,calc(100vw-16px))] rounded-2xl p-4 text-neutral-900 shadow-xl dark:text-neutral-100"
+      className="glass glass-scrim w-[min(280px,calc(100vw-16px))] rounded-[var(--os-radius-lg)] p-4 text-neutral-900 dark:text-neutral-100"
       style={style}
       initial={motionDisabled ? false : { opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}

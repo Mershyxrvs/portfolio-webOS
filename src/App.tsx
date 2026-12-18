@@ -411,6 +411,7 @@ export default function App() {
               onActivities={toggleOverview}
               activitiesOpen={overviewOpen}
               onOpenApp={terminalOpenApp}
+              onSpotlight={() => setSpotlightOpen(true)}
               islandEnabled={powerPhase === 'desktop'}
               focusedAppTitle={
                 windowManagerState.focusedId &&

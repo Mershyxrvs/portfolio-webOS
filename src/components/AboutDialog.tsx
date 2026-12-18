@@ -38,7 +38,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label={content.copy.shell.aboutDialogHeading}
-        className="glass w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl"
+        className="glass glass-scrim w-full max-w-sm rounded-[var(--os-radius-lg)] p-6 text-center"
       >
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-indigo-400 to-pink-400 text-xl font-semibold text-white">
           {content.identity.avatarInitials}

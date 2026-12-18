@@ -8,6 +8,7 @@ import { resetWeatherCacheForTests } from './os/weather';
 import { resetProjectDetailViewStateForTests } from './apps/ProjectsWindow';
 import { clearFeedsScrollTargetForTests } from './apps/FeedsWindow';
 import { useClock } from './os/useClock';
+const githubConfirmTitle = () => content.copy.confirmPopover.titleVisit.replace('{label}', 'GitHub');
 
 /**
  * v4 ticket 06 — verification & release gate (public UI seam).
@@ -433,18 +434,18 @@ describe('v4 gate: accessible-name sweep with all v4 surfaces open', () => {
 
     const trigger = screen.getByRole('button', { name: /github \(dock\)/i });
     fireEvent.click(trigger);
-    expect(await screen.findByText(/visit github/i)).toBeInTheDocument();
+    expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
     expect(unnamedControls()).toEqual([]);
     // Popover Tab trap still holds with the island/windows behind it.
     const cancel = screen.getByRole('button', { name: 'Cancel' });
-    const visit = screen.getByRole('link', { name: 'Visit' });
+    const visit = screen.getByRole('link', { name: content.copy.confirmPopover.visit });
     expect(document.activeElement).toBe(cancel);
     fireEvent.keyDown(cancel, { key: 'Tab' });
     expect(document.activeElement).toBe(visit);
     fireEvent.keyDown(visit, { key: 'Tab' });
     expect(document.activeElement).toBe(cancel);
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(/visit github/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(githubConfirmTitle())).not.toBeInTheDocument());
     expect(document.activeElement).toBe(trigger);
   });
 });
@@ -482,15 +483,15 @@ describe('v4 code-review: menu-bar focused-app title', () => {
   it('shows About Me initially, Projects when focused, and falls back when the focused window is minimized', async () => {
     await renderApp();
     const banner = screen.getByRole('banner');
-    expect(within(banner).getByText('About Me')).toBeInTheDocument();
+    const focusedTitle = () => within(banner).getByTestId('focused-app-title').textContent;
+    expect(focusedTitle()).toBe('About Me');
     fireEvent.click(dockButton('Projects'));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
-    expect(within(banner).getByText('Projects')).toBeInTheDocument();
+    expect(focusedTitle()).toBe('Projects');
     fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
     // Sensible fallback: frontmost still-open window (About Me).
-    expect(within(banner).getByText('About Me')).toBeInTheDocument();
-    expect(within(banner).queryByText('Projects')).not.toBeInTheDocument();
+    expect(focusedTitle()).toBe('About Me');
   });
 });
 
@@ -512,7 +513,7 @@ describe('v4 gate: menu-bar clock duty cycle (perf construction)', () => {
 describe('v4 gate: shutdown -> power-on -> lock -> theme toggle chain', () => {
   it('menu Shut Down goes to the off screen; power-on returns through lock; unlock then theme toggle flips and persists', async () => {
     await renderApp();
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: content.copy.shell.osMenuLabel }));
     fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuShutdownItem }));
     const powerOn = await screen.findByRole('button', { name: content.copy.shell.powerOnLabel });
     fireEvent.click(powerOn);

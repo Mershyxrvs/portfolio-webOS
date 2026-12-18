@@ -73,7 +73,7 @@ export function Spotlight({ apps, onSelect, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={content.copy.shell.spotlightSearchLabel}
-        className="glass w-full max-w-md overflow-hidden rounded-2xl shadow-2xl"
+        className="glass glass-scrim w-full max-w-md overflow-hidden rounded-[var(--os-radius-lg)]"
       >
         <input
           ref={inputRef}

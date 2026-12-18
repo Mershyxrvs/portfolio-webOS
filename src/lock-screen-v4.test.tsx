@@ -62,7 +62,7 @@ async function getToDesktop() {
 }
 
 function openLogoMenu() {
-  fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+  fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
 }
 
 function runTerminal(input: HTMLInputElement, line: string) {

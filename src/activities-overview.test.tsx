@@ -90,7 +90,7 @@ describe('overview open triggers', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /activities/i })).not.toBeInTheDocument());
 
     // Neighbours still work: logo menu opens, desktop icon opens its app.
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     expect(screen.getByRole('menuitem', { name: /about this portfolio/i })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
@@ -273,7 +273,7 @@ describe('reduced motion and power gating', () => {
 
   it('Meta during shutdown does not open the overview', async () => {
     await renderDesktop(false);
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
     expect(screen.getByTestId('shutdown-log')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Meta' });
@@ -283,7 +283,7 @@ describe('reduced motion and power gating', () => {
 
   it('Meta while off does not open the overview', async () => {
     await renderDesktop(true);
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
     expect(await screen.findByRole('button', { name: /power on/i })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Meta' });

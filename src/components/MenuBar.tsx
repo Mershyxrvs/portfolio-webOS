@@ -4,8 +4,8 @@ import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useClock, formatClockText } from '../os/useClock';
 import { useIsland } from '../os/useIsland';
-import type { AppId } from '../apps/registry';
-import { Apple } from 'lucide-react';
+import { appById, type AppId } from '../apps/registry';
+import { Search } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { IslandPanel } from './IslandPanel';
 
@@ -22,6 +22,8 @@ interface Props {
   activitiesOpen?: boolean;
   /** Island app launcher (v4-04): opens an app via the existing WM seam. */
   onOpenApp?: (id: AppId) => void;
+  /** Spotlight opener (v5-03 menu-bar control); omitted = no search button. */
+  onSpotlight?: () => void;
   /** Island power-phase gate: only the desktop phase may open it. */
   islandEnabled?: boolean;
   /**
@@ -32,7 +34,10 @@ interface Props {
   focusedAppTitle?: string;
 }
 
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, islandEnabled = true, focusedAppTitle }: Props) {
+/** Typographic app shortcuts shown after the brand (mockup order, no Terminal). */
+const MENU_APP_IDS: AppId[] = ['about-me', 'projects', 'feeds', 'experience', 'contact'];
+
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, onSpotlight, islandEnabled = true, focusedAppTitle }: Props) {
   const now = useClock();
   const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -58,8 +63,10 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
     };
   }, [menuOpen]);
   const clockText = formatClockText(now);
+  const copy = content.copy.shell;
 
   const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/15';
+  const control = 'rounded-md px-2 py-0.5 leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15';
 
   // Selecting a menu item unmounts it; move focus back to the logo button
   // first so keyboard users never lose their place to <body>. (The About
@@ -72,50 +79,87 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
   }
 
   return (
-    <header className="glass fixed inset-x-0 top-0 z-[90] flex h-9 items-center justify-between px-3 text-[13px] text-neutral-800 dark:text-neutral-100">
-      <div ref={menuRef} className="relative flex items-center gap-3">
+    <header className="glass fixed inset-x-0 top-0 z-[90] flex h-9 items-center justify-between gap-3 px-3 text-[13px] text-neutral-800 dark:text-neutral-100">
+      <div ref={menuRef} className="relative flex min-w-0 items-center gap-2.5">
         <button
           ref={logoButtonRef}
           type="button"
-          aria-label={content.copy.shell.appleMenuLabel}
+          aria-label={copy.osMenuLabel}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
-          className="rounded-md px-2 py-0.5 text-base leading-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          className="flex h-6 w-6 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         >
-          {/* Apple-style logo mark (lucide glyph; no trademarked artwork) */}
-          <Apple aria-hidden="true" className="h-4 w-4" />
-        </button>
-        <span className="font-mono-os hidden sm:inline">{focusedAppTitle ?? content.identity.name}</span>
-        {onActivities && (
-          <button
-            type="button"
-            aria-expanded={activitiesOpen ?? false}
-            onClick={onActivities}
-            className="rounded-md px-2 py-0.5 font-medium leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15"
+          {/* Original M mark for Mershy OS (no trademarked artwork). */}
+          <span
+            aria-hidden="true"
+            className="flex h-5 w-5 items-center justify-center rounded-[7px] bg-gradient-to-br from-neutral-800 to-black text-[11px] font-black leading-none text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] dark:from-white dark:to-neutral-300 dark:text-neutral-900"
           >
-            {content.copy.shell.activitiesButton}
-          </button>
-        )}
+            M
+          </span>
+        </button>
+        <span className="shrink-0 font-semibold tracking-tight">{copy.osBrand}</span>
+        <nav aria-label={copy.menuNavLabel} className="hidden items-center gap-0.5 md:flex">
+          {MENU_APP_IDS.map((id) => {
+            const app = appById(id);
+            if (!app) return null;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onOpenApp?.(id)}
+                className="rounded-md px-2 py-0.5 font-medium leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15"
+              >
+                {app.menuLabel ?? app.title}
+              </button>
+            );
+          })}
+        </nav>
+        <span
+          data-testid="focused-app-title"
+          className="font-mono-os hidden min-w-0 truncate text-[12px] lg:inline"
+        >
+          {focusedAppTitle ?? content.identity.name}
+        </span>
         {menuOpen && (
-          <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-xl p-1.5" role="menu" aria-label={content.copy.shell.appleMenuItemsLabel}>
+          <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-[var(--os-radius-md)] p-1.5" role="menu" aria-label={copy.osMenuItemsLabel}>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>
-              {content.copy.shell.menuAboutItem}
+              {copy.menuAboutItem}
             </button>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onRestart)}>
-              {content.copy.shell.menuRestartItem}
+              {copy.menuRestartItem}
             </button>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onShutdown)}>
-              {content.copy.shell.menuShutdownItem}
+              {copy.menuShutdownItem}
             </button>
             {onLock && (
               <button type="button" role="menuitem" className={item} onClick={() => selectItem(onLock)}>
-                {content.copy.shell.menuLockItem}
+                {copy.menuLockItem}
               </button>
             )}
           </div>
         )}
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {onSpotlight && (
+          <button
+            type="button"
+            aria-label={copy.spotlightOpenLabel}
+            onClick={onSpotlight}
+            className={control}
+          >
+            <Search aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {onActivities && (
+          <button
+            type="button"
+            aria-expanded={activitiesOpen ?? false}
+            onClick={onActivities}
+            className={`${control} font-medium`}
+          >
+            {copy.activitiesButton}
+          </button>
+        )}
         <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} variant="compact" />
         <button
           ref={(el) => { pillRef.current = el; }}

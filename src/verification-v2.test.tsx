@@ -175,7 +175,7 @@ describe('ticket 07 keyboard-only pass: shutdown/power-on focus', () => {
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     const shutdownItem = screen.getByRole('menuitem', { name: /shut down/i });
     shutdownItem.focus();
     fireEvent.click(shutdownItem);
@@ -190,7 +190,7 @@ describe('ticket 07 keyboard-only pass: shutdown/power-on focus', () => {
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument();
     // Fresh-boot chrome is keyboard-reachable again (logo button focusable).
-    const logo = screen.getByRole('button', { name: /apple menu/i });
+    const logo = screen.getByRole('button', { name: /mershy os menu/i });
     logo.focus();
     expect(document.activeElement).toBe(logo);
   });
@@ -203,7 +203,7 @@ describe('ticket 07 low-power gaps: power pacing, overview, genie, bounce', () =
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /apple menu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: /shut down/i }));
     expect(screen.queryByTestId('shutdown-log')).not.toBeInTheDocument();
     const power = await screen.findByRole('button', { name: content.copy.shell.powerOnLabel });
