@@ -6,12 +6,11 @@ import { APPS, appById } from './apps/registry';
 import { InstagramGlyph } from './components/BrandIcons';
 
 /**
- * v4 ticket 03 pocket folders + recreated glyphs — v4 code-review rewrite.
- * Behavior/registry-data seam only: accessible names, registry
- * `folderVariant` data, and hover-dispatch behavior (the entry stays
- * named/usable and opens after hover). No class-name, SVG-structure
- * (rect/svg counts, motif text), or transform-value assertions: the peek
- * lift/stagger visual itself is manual-only (see README manual list).
+ * v5 parity desktop icons + recreated glyphs.
+ * Behavior/registry-data seam only: accessible names and hover-dispatch
+ * behavior (the entry stays named/usable and opens after hover). No
+ * class-name or SVG-structure assertions: the glass squircle treatment is
+ * visual/manual-only (see README manual list).
  */
 function mockMatchMedia(opts: { mobile?: boolean; reducedMotion?: boolean } = {}) {
   const { mobile = false, reducedMotion = true } = opts;
@@ -64,7 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe('v4-03 registry glyphs & folder variants (data seam)', () => {
+describe('registry glyphs (data seam)', () => {
   it('About Me glyph is the person silhouette (UserRound) on the blue gradient', () => {
     const about = appById('about-me')!;
     expect(about.icon).toBe(UserRound);
@@ -78,21 +77,14 @@ describe('v4-03 registry glyphs & folder variants (data seam)', () => {
     expect(feeds.gradient).toMatch(/pink/);
     expect(feeds.gradient).toMatch(/orange/);
   });
-
-  it('folderVariant is registry data: projects=code, experience=trophy, app entries none', () => {
-    expect(appById('projects')!.folderVariant).toBe('code');
-    expect(appById('experience')!.folderVariant).toBe('trophy');
-    for (const app of APPS) {
-      if (app.desktopKind !== 'folder') expect(app.folderVariant, app.id).toBeUndefined();
-    }
-  });
 });
 
-describe('desktop pocket folders (public UI seam)', () => {
-  it('every desktop entry is present by accessible name and folder entries open their apps', async () => {
+describe('desktop glass squircle icons (public UI seam)', () => {
+  it('every registry app renders as a named desktop entry with tile artwork and opens its app', async () => {
     await renderDesktop();
     for (const app of APPS) {
-      expect(screen.getByRole('button', { name: `Open ${app.title}` }), app.id).toBeInTheDocument();
+      const entry = screen.getByRole('button', { name: `Open ${app.title}` });
+      expect(entry.querySelector('svg'), `${app.id} tile artwork`).not.toBeNull();
     }
     fireEvent.click(screen.getByRole('button', { name: 'Open Projects' }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
@@ -102,8 +94,8 @@ describe('desktop pocket folders (public UI seam)', () => {
   });
 
   // Hover dispatch behavior only: mouse/touch hover must leave the entry
-  // named and able to open. The peek visual (lift/stagger) is manual-only.
-  it('mouse hover dispatched on Projects: entry still opens (peek visual is manual-only)', async () => {
+  // named and able to open. The lift/glow visual itself is manual-only.
+  it('mouse hover dispatched on Projects: entry still opens (lift visual is manual-only)', async () => {
     await renderDesktop({ reducedMotion: false });
     const entry = screen.getByRole('button', { name: 'Open Projects' }) as HTMLElement;
     pointer(entry, 'pointerenter', 'mouse');
@@ -122,7 +114,7 @@ describe('desktop pocket folders (public UI seam)', () => {
     expect(await screen.findByRole('dialog', { name: /experience/i })).toBeInTheDocument();
   });
 
-  it('reduced motion: hover dispatched, folder still opens', async () => {
+  it('reduced motion: hover dispatched, entry still opens', async () => {
     await renderDesktop({ reducedMotion: true });
     const entry = screen.getByRole('button', { name: 'Open Projects' }) as HTMLElement;
     pointer(entry, 'pointerenter', 'mouse');

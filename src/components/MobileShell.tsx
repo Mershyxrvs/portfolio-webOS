@@ -124,12 +124,12 @@ export function MobileShell({ theme, onToggleTheme, activeApp, onOpenApp, onClos
               <button
                 ref={(el) => { pillRef.current = el; }}
                 type="button"
-                aria-label={fillTemplate(content.copy.island.pillLabel, { clock: formatClockText(now) })}
+                aria-label={fillTemplate(content.copy.island.pillLabel, { clock: formatClockText(now, content.copy.shell.clockFormat) })}
                 aria-expanded={islandOpen}
                 onClick={toggleIsland}
                 className="min-h-11 rounded-full bg-black/60 px-3 font-mono-os text-sm font-medium tabular-nums text-white focus-visible:outline-2 focus-visible:outline-white"
               >
-                {formatClockText(now)}
+                {formatClockText(now, content.copy.shell.clockFormat)}
               </button>
               <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
             </div>

@@ -2,6 +2,8 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from './App';
 import { content } from './content/content';
+import { formatClockText } from './os/useClock';
+import { APPS } from './apps/registry';
 import { DOCK_CLEARANCE } from './os/windowManager';
 
 /**
@@ -55,22 +57,21 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe('menu bar: branding and typographic app shortcuts (v5-03)', () => {
-  it('shows the Mershy OS brand and About/Projects/Feeds/Experience/Contact shortcuts that open their apps', async () => {
+describe('menu bar: brand and controls (v5 parity)', () => {
+  it('shows only the M menu button and brand on the left: no app shortcuts, no focused-app title', async () => {
     const banner = await renderDesktop();
     expect(within(banner).getByText(content.copy.shell.osBrand)).toBeInTheDocument();
-    const nav = within(banner).getByRole('navigation', { name: content.copy.shell.menuNavLabel });
-    const targets: Array<[string, RegExp]> = [
-      ['About', /about me/i],
-      ['Projects', /projects/i],
-      ['Feeds', /feeds/i],
-      ['Experience', /experience/i],
-      ['Contact', /contact/i],
-    ];
-    for (const [label, dialogName] of targets) {
-      fireEvent.click(within(nav).getByRole('button', { name: label }));
-      expect(await screen.findByRole('dialog', { name: dialogName })).toBeInTheDocument();
-    }
+    expect(within(banner).getByRole('button', { name: content.copy.shell.osMenuLabel })).toBeInTheDocument();
+    expect(within(banner).queryByRole('navigation')).not.toBeInTheDocument();
+    expect(within(banner).queryByTestId('focused-app-title')).not.toBeInTheDocument();
+  });
+
+  it('renders the compact clock from the content copy format', () => {
+    const text = formatClockText(new Date(2026, 11, 18, 16, 4), content.copy.shell.clockFormat);
+    expect(text).not.toContain('{');
+    expect(text).toMatch(/\b18\b/);
+    expect(text).toMatch(/16:04/);
+    expect(text).not.toContain('·');
   });
 
   it('keeps the logo menu, island clock, theme toggle, Spotlight and Activities controls working', async () => {
@@ -139,6 +140,23 @@ describe('GitHub / LinkedIn confirmation on desktop and dock (v5-03)', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
       await waitFor(() => expect(screen.queryByRole('link', { name: content.copy.confirmPopover.visit })).not.toBeInTheDocument());
     }
+  });
+});
+
+describe('dock composition (v5 parity)', () => {
+  it('contains exactly the registry apps plus GitHub and LinkedIn, with no fake entries', async () => {
+    await renderDesktop();
+    const dock = screen.getByRole('navigation', { name: content.copy.shell.dockLabel });
+    const buttons = within(dock).getAllByRole('button');
+    expect(buttons.filter((el) => el.hasAttribute('data-dock-app')).map((el) => el.getAttribute('data-dock-app'))).toEqual(
+      APPS.map((app) => app.id),
+    );
+    expect(buttons.filter((el) => el.hasAttribute('data-dock-social')).map((el) => el.getAttribute('data-dock-social'))).toEqual([
+      'github',
+      'linkedin',
+    ]);
+    expect(buttons).toHaveLength(APPS.length + 2);
+    expect(within(dock).queryByRole('button', { name: /safari|settings|trash/i })).not.toBeInTheDocument();
   });
 });
 

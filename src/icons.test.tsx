@@ -90,25 +90,11 @@ describe('registry icon map (v2-05)', () => {
     expect(APPS.map((a) => a.id)).toContain('terminal');
   });
 
-  it('desktopKind data: folder only for Projects/Experience, app for the rest', () => {
-    const expected: Record<string, string> = {
-      'about-me': 'app',
-      projects: 'folder',
-      feeds: 'app',
-      experience: 'folder',
-      contact: 'app',
-      terminal: 'app',
-    };
-    for (const app of APPS) {
-      expect(app.desktopKind, app.id).toBe(expected[app.id]);
-    }
-  });
-
   it('Feeds glyph is the inline Instagram camera (v4-03 supersedes the lucide Camera glyph); Terminal keeps its near-black gradient', () => {
     const feeds = APPS.find((a) => a.id === 'feeds')!;
     expect(feeds.icon).toBe(InstagramGlyph);
     expect(feeds.icon).not.toBe(Camera);
-    // About Me person silhouette is covered in pocket-icons.test.tsx; assert
+    // About Me person silhouette is covered in desktop-icons.test.tsx; assert
     // the registry component identity here as the shared-data seam.
     expect(APPS.find((a) => a.id === 'about-me')!.icon).toBe(UserRound);
     const terminal = APPS.find((a) => a.id === 'terminal')!;
@@ -131,17 +117,6 @@ describe('registry icon map (v2-05)', () => {
       cleanup();
     }
   });
-
-  it('folder variant renders the pocket-folder artwork per app (v4-03 supersedes folder+badge)', () => {
-    for (const app of APPS) {
-      const { container } = render(<AppIcon app={app} variant="folder" />);
-      // Artwork presence only (v4 code-review: no rect/panel counts — the
-      // folder artwork itself is visual/manual; variant selection is pinned
-      // by registry `folderVariant` data in pocket-icons.test.tsx).
-      expect(container.querySelector('svg'), `${app.id} pocket folder`).not.toBeNull();
-      cleanup();
-    }
-  });
 });
 
 describe('icon surfaces preserve names and hit targets', () => {
@@ -152,9 +127,8 @@ describe('icon surfaces preserve names and hit targets', () => {
       expect(dock.querySelector('svg'), `${app.id} dock glyph`).not.toBeNull();
 
       const desktop = screen.getByRole('button', { name: `Open ${app.title}` });
-      // Artwork presence only (v4 code-review: no rect/SVG counts — entry
-      // kind/variant is registry data, pinned in pocket-icons.test.tsx; the
-      // accessible name above is the behavior seam).
+      // Artwork presence only (no rect/SVG counts): the accessible name
+      // above is the behavior seam; the squircle visual is manual-only.
       expect(desktop.querySelector('svg'), `${app.id} desktop artwork`).not.toBeNull();
     }
     // Menu-bar clock renders its time text (mono font feel is manual-only).

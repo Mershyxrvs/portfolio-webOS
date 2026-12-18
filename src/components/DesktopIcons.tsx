@@ -14,16 +14,13 @@ interface EntryProps {
 }
 
 /**
- * One desktop entry (v3-05): presentation kind comes from the registry
- * (`desktopKind`) — folder entries render the v4 pocket folder (front
- * document variant from registry `folderVariant`), app entries render the
- * squircle tile directly.
+ * One desktop entry (v5 parity): every registry app renders the same glass
+ * squircle tile, so the desktop icon language is uniform.
  *
  * Hover/press feedback is transform/opacity-only (lift + slight scale with
- * a spring settle on hover, press squash, and an opacity-driven glow halo;
- * pocket documents additionally peek up with a stagger on folder hover) and
- * is fully gated by `useMotionDisabled` (reduced-motion/low-power gives the
- * identical static layout). Hover is pointer-type gated: touch pointers
+ * a spring settle on hover, press squash, and an opacity-driven glow halo)
+ * and is fully gated by `useMotionDisabled` (reduced-motion/low-power gives
+ * the identical static layout). Hover is pointer-type gated: touch pointers
  * never trigger hover lift, so taps cannot leave a stuck hover state.
  */
 function DesktopEntry({ app, onOpenApp }: EntryProps) {
@@ -52,6 +49,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
       : hovered
         ? { y: -4, scale: 1.06 }
         : { y: 0, scale: 1 };
+
 
   return (
     <motion.button
@@ -100,11 +98,7 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
         }`}
       />
       <span className="relative">
-        {app.desktopKind === 'folder' ? (
-          <AppIcon app={app} variant="folder" peeked={!motionDisabled && hovered} />
-        ) : (
-          <AppIcon app={app} className="h-12 w-12" iconClassName="h-6 w-6" />
-        )}
+        <AppIcon app={app} className="h-14 w-14" iconClassName="h-7 w-7" />
       </span>
       {/* Dark pill keeps white label text legible over bright wallpaper areas. */}
       <span className="relative rounded bg-black/60 px-1 text-[11px] font-medium leading-tight [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
