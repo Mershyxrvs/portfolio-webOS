@@ -29,3 +29,52 @@ describe('AboutMeWindow (v5 review: availability + currently block)', () => {
     expect(screen.getByText(copy.inProgressLabel)).toBeInTheDocument();
   });
 });
+
+describe('AboutMeWindow identity card (v5 parity)', () => {
+  const { identity } = content;
+  const copy = content.copy.aboutMe;
+
+  it('shows the supplied 3D avatar from content, not an initials tile', () => {
+    render(<AboutMeWindow />);
+    const avatar = screen.getByRole('img', {
+      name: fillTemplate(copy.avatarAlt, { name: identity.name }),
+    });
+    expect(avatar).toHaveAttribute('src', identity.avatar3dPath);
+    expect(screen.queryByText(identity.avatarInitials)).not.toBeInTheDocument();
+  });
+
+  it('greets the visitor by name and renders the bio paragraphs', () => {
+    render(<AboutMeWindow />);
+    expect(
+      screen.getByRole('heading', {
+        name: fillTemplate(copy.greeting, { name: identity.name }),
+      }),
+    ).toBeInTheDocument();
+    for (const paragraph of identity.bio) {
+      expect(screen.getByText(paragraph)).toBeInTheDocument();
+    }
+    expect(screen.getByText(identity.location)).toBeInTheDocument();
+  });
+
+  it('derives skill chips from the real content skill groups', () => {
+    render(<AboutMeWindow />);
+    for (const group of identity.skills) {
+      expect(screen.getAllByText(group.heading).length).toBeGreaterThan(0);
+      for (const skill of group.skills) {
+        expect(screen.getAllByText(skill).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('shows truthful content-derived footer facts and no mockup-only claims', () => {
+    render(<AboutMeWindow />);
+    expect(
+      screen.getByText(fillTemplate(copy.footerExperience, { experience: identity.handsOnExperience })),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(fillTemplate(copy.footerFocus, { focus: identity.focusArea })),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/5\+\s*years/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/kubernetes|nginx/i)).not.toBeInTheDocument();
+  });
+});

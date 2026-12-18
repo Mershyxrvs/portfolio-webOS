@@ -99,6 +99,13 @@ export interface Identity {
   tagline: string;
   /** v4-01 additive: location line shown in About. */
   location: string;
+  /**
+   * v5 parity: the owner's real hands-on tenure and focus area, shown as
+   * About's footer facts. Kept as structured content (never parsed out of
+   * the bio prose) so the footer cannot drift from the truth.
+   */
+  handsOnExperience: string;
+  focusArea: string;
   bio: string[];
   avatarInitials: string;
   avatarPath: string;
@@ -197,6 +204,8 @@ export interface RecruiterWidgetCopy {
 
 export interface UiCopy {
   aboutMe: {
+    /** Identity-card greeting; `{name}` filled from identity at render. */
+    greeting: string;
     skillsHeading: string;
     /** Skills-group aria-label template; `{skillsHeading}`/`{heading}` filled at render. */
     skillsGroupLabel: string;
@@ -205,6 +214,9 @@ export interface UiCopy {
     avatarAlt: string;
     /** Open-to-work pill; `{location}` filled from identity at render. */
     availabilityPattern: string;
+    /** Footer fact templates; `{experience}`/`{focus}` filled from identity. */
+    footerExperience: string;
+    footerFocus: string;
     /** "Currently" block: what I am learning and the lead project. */
     currentlyHeading: string;
     currentlyLearningLabel: string;
@@ -613,6 +625,8 @@ export const content: PortfolioContent = {
     role: 'Junior DevOps / Cloud Engineer',
     tagline: 'Building serverless and containerized systems with Terraform, Docker, and CI/CD.',
     location: 'Bangkok',
+    handsOnExperience: '1.5 years',
+    focusArea: 'DevOps & Cloud',
     bio: [ownerBio],
     avatarInitials: 'M',
     avatarPath: '/assets/avatar.svg',
@@ -866,12 +880,15 @@ export const content: PortfolioContent = {
   contactFormEndpoint: '',
   copy: {
     aboutMe: {
+      greeting: "Hi, I'm {name}",
       skillsHeading: 'Skills',
       skillsGroupLabel: '{skillsHeading}: {heading}',
       toolsHeading: 'Tools',
       languagesHeading: 'Languages',
       avatarAlt: '{name} avatar',
       availabilityPattern: 'Open to Junior DevOps roles · {location}',
+      footerExperience: '{experience} hands-on experience',
+      footerFocus: 'Focus: {focus}',
       currentlyHeading: 'Currently',
       currentlyLearningLabel: 'Learning',
       latestProjectLabel: 'Latest project',
