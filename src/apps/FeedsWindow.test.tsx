@@ -305,7 +305,7 @@ describe('Feeds stream (v3-06: share)', () => {
     expect(share).toHaveBeenCalledWith({
       title: `Post by ${content.identity.name}`,
       text: 'share fixture post 1',
-      url: `${window.location.origin}/#feeds/share-1`,
+      url: `${window.location.origin}${window.location.pathname}?app=feeds&post=share-1`,
     });
     expect(writeText).not.toHaveBeenCalled();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
@@ -328,7 +328,7 @@ describe('Feeds stream (v3-06: share)', () => {
     fireEvent.click(screen.getByRole('button', { name: /share post: copy fixture post 1/i }));
     const toast = await screen.findByRole('status');
     expect(toast).toHaveTextContent('Link copied');
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/#feeds/copy-1`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}?app=feeds&post=copy-1`);
   });
 
   it('copy toast auto-dismisses after ~2s', async () => {
