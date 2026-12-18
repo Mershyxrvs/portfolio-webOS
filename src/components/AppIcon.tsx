@@ -1,21 +1,9 @@
 import type { ReactNode } from 'react';
 import type { AppEntry } from '../apps/registry';
-import { PocketFolder } from './PocketFolder';
 
 interface Props {
   app: AppEntry;
-  /**
-   * `folder`: the v4 frosted-blue pocket folder (desktop folder entries;
-   * front-document variant from registry `folderVariant`). `tile`: squircle
-   * tile with the app's registry gradient + white/green glyph (dock / mobile
-   * home grid / Spotlight / overview / desktop app entries) — sizing via
-   * `className`. Corner radius, layered sheen and glass depth are owned
-   * here so every surface matches.
-   */
-  variant?: 'folder' | 'tile';
-  /** Folder variant only: documents peek up (caller owns motion/pointer gating). */
-  peeked?: boolean;
-  /** Tile sizing classes (required for the `tile` variant); radius is squircle-fixed. */
+  /** Tile sizing classes; radius is squircle-fixed. */
   className?: string;
   iconClassName?: string;
 }
@@ -53,9 +41,9 @@ interface GlassSquircleProps {
 /**
  * Shared deep-glass squircle shell (v3-05): layered gradient body, inner
  * highlight/sheen, ring + inset/outer shadow depth. Used by every icon
- * surface — app tiles, folder badges, dock socials and the dock Home tile —
- * so a system tweak lands everywhere at once. Registry data still supplies
- * each app's gradient/glyph; this owns only the shared treatment.
+ * surface — app tiles and the dock Home tile / socials — so a system tweak
+ * lands everywhere at once. Registry data still supplies each app's
+ * gradient/glyph; this owns only the shared treatment.
  */
 export function GlassSquircle({ gradient, className = '', children }: GlassSquircleProps) {
   return (
@@ -69,15 +57,11 @@ export function GlassSquircle({ gradient, className = '', children }: GlassSquir
   );
 }
 
-export function AppIcon({ app, variant = 'tile', className = '', iconClassName = 'h-6 w-6', peeked = false }: Props) {
+/** One app tile: registry gradient body plus its glyph in white/green. */
+export function AppIcon({ app, className = '', iconClassName = 'h-6 w-6' }: Props) {
   const Glyph = app.icon;
   const glyphTone = app.glyphTone ?? 'white';
   const toneClass = glyphTone === 'green' ? 'text-green-400' : 'text-white';
-  if (variant === 'folder') {
-    // Pocket folder keeps the previous folder tile footprint (h-12 w-14);
-    // the variant (code/trophy) is registry data, defaulting to code.
-    return <PocketFolder variant={app.folderVariant ?? 'code'} peeked={peeked} />;
-  }
   return (
     <GlassSquircle gradient={app.gradient} className={className}>
       <Glyph className={`relative ${iconClassName} ${toneClass} drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]`} />

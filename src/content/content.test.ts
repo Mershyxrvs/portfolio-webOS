@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { content, assetPaths, flattenSkillGroups, isWellFormedUrl } from './content';
-import { APP_IDS, APPS } from '../apps/registry';
+import { APP_IDS } from '../apps/registry';
 
 function assertUnique(ids: string[], label: string) {
   expect(new Set(ids).size, `${label} ids unique`).toBe(ids.length);
@@ -346,6 +346,33 @@ describe('content contract', () => {
     }
   });
 
+  it('assetPaths lists optional covers only when supplied, so absent owner assets never fail the contract', () => {
+    const withoutOptional = {
+      ...content,
+      projects: [{ ...content.projects[0], thumbnailPath: undefined }],
+      feedPosts: [{ ...content.feedPosts[0], cover: { kind: 'topic' as const, title: 'Composed cover' } }],
+    };
+    const absent = assetPaths(withoutOptional);
+    expect(absent).not.toContain('/assets/project-demoexam.svg');
+
+    const withOptional = {
+      ...content,
+      projects: [{ ...content.projects[0], thumbnailPath: '/assets/project-demoexam.svg' }],
+      feedPosts: [{ ...content.feedPosts[0], cover: { kind: 'image' as const, src: '/assets/mershy-3d.jpg' } }],
+    };
+    const supplied = assetPaths(withOptional);
+    expect(supplied).toContain('/assets/project-demoexam.svg');
+    expect(supplied).toContain('/assets/mershy-3d.jpg');
+  });
+
+  it('résumé and favicon stay at their fixed asset paths (file swap needs no code change)', () => {
+    expect(content.identity.resumePath).toBe('/assets/resume.pdf');
+    expect(content.identity.faviconPath).toBe('/assets/favicon.svg');
+    for (const p of [content.identity.resumePath, content.identity.faviconPath]) {
+      expect(existsSync(join(process.cwd(), 'public', p.replace(/^\//, ''))), `asset exists: ${p}`).toBe(true);
+    }
+  });
+
   it('resume path and all referenced assets exist under public/', () => {
     expect(content.identity.resumePath).toMatch(/^\//);
     for (const p of assetPaths(content)) {
@@ -385,13 +412,16 @@ describe('content contract', () => {
     expect(copy.contact.mailtoStatus).toContain('{email}');
     expect(copy.feeds.postsCount).toContain('{count}');
     expect(copy.shell.versionLabel).toContain('{version}');
+    for (const token of ['{weekday}', '{day}', '{month}', '{time}']) {
+      expect(copy.shell.clockFormat).toContain(token);
+    }
     // Terminal unknown-app error template keeps its {app} placeholder.
     expect(copy.terminal.unknownAppLine).toContain('{app}');
     expect(copy.terminal.unknownAppLine.trim().length).toBeGreaterThan(0);
   });
 
   // v3-02 supersedes the seven-app assertion: Resume + Certifications merge
-  // into Experience, leaving six apps; Projects/Experience are desktop folders.
+  // into Experience, leaving six apps.
   it('registry ids cover exactly the six apps (Experience replaces resume+certifications) and include about-me', () => {
     assertUnique([...APP_IDS], 'app');
     expect([...APP_IDS].sort()).toEqual(
@@ -399,11 +429,5 @@ describe('content contract', () => {
     );
     expect(APP_IDS).not.toContain('resume');
     expect(APP_IDS).not.toContain('certifications');
-    // APPS imported above
-    for (const app of APPS) {
-      expect(app.desktopKind, app.id).toBe(
-        app.id === 'projects' || app.id === 'experience' ? 'folder' : 'app',
-      );
-    }
   });
 });

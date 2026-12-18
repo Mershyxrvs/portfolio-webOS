@@ -470,23 +470,6 @@ describe('v4 gate: reduced-motion / low-power end states', () => {
   });
 });
 
-describe('v4 code-review: menu-bar focused-app title', () => {
-  // Deterministic rule: focused open window's title if any, else identity name.
-  it('shows About Me initially, Projects when focused, and falls back when the focused window is minimized', async () => {
-    await renderApp();
-    const banner = screen.getByRole('banner');
-    const focusedTitle = () => within(banner).getByTestId('focused-app-title').textContent;
-    expect(focusedTitle()).toBe('About Me');
-    fireEvent.click(dockButton('Projects'));
-    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
-    expect(focusedTitle()).toBe('Projects');
-    fireEvent.click(screen.getByRole('button', { name: /minimize projects window/i }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
-    // Sensible fallback: frontmost still-open window (About Me).
-    expect(focusedTitle()).toBe('About Me');
-  });
-});
-
 describe('v4 gate: menu-bar clock duty cycle (perf construction)', () => {
   it('useClock (island pill) ticks at the next minute boundary, not every second', () => {
     vi.useFakeTimers();

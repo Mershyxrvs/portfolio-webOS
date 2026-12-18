@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import { Code2, Send, Terminal, Trophy, UserRound } from 'lucide-react';
 import { InstagramGlyph } from '../components/BrandIcons';
-import type { FolderVariant } from '../components/PocketFolder';
 import { AboutMeWindow } from './AboutMeWindow';
 import { ProjectsWindow } from './ProjectsWindow';
 import { FeedsWindow } from './FeedsWindow';
@@ -20,8 +19,6 @@ export type AppId = 'about-me' | 'projects' | 'feeds' | 'experience' | 'contact'
 export interface AppEntry {
   id: AppId;
   title: string;
-  /** Short label for the menu-bar shortcut (defaults to `title`). */
-  menuLabel?: string;
   /**
    * App glyph rendered on glass tiles (dock/mobile/Spotlight/overview).
    * Lucide glyphs, except Feeds: lucide-react ships no Instagram brand
@@ -35,17 +32,6 @@ export interface AppEntry {
    * green for its near-black `>_` treatment. One-entry registry tweak.
    */
   glyphTone?: 'white' | 'green';
-  /**
-   * Desktop presentation kind (v3-02): 'folder' for Projects/Experience
-   * (rendered as pocket folders, v4-03), 'app' otherwise (squircle tiles).
-   */
-  desktopKind: 'folder' | 'app';
-  /**
-   * Pocket-folder front-document variant (v4-03, folder entries only):
-   * Projects shows code lines, Experience shows a trophy seal. Selection is
-   * registry data here, never a component if-chain on the app id.
-   */
-  folderVariant?: FolderVariant;
   windowPath: string;
   /** Window (desktop) / sheet (mobile) content component for this app. */
   Window: ComponentType;
@@ -60,14 +46,14 @@ export interface AppEntry {
 // About blue with a person silhouette (UserRound, v4-03), Projects violet,
 // Feeds pink/orange with the Instagram camera glyph (v4-03), Experience
 // gold/amber (merged Resume+Certifications, v3-02), Contact green, Terminal
-// near-black with green `>_`. Folder entries carry a `folderVariant`.
+// near-black with green `>_`. Every surface renders the same squircle tile.
 export const APPS: AppEntry[] = [
-  { id: 'about-me', title: 'About Me', menuLabel: 'About', icon: UserRound, gradient: 'from-blue-400 to-blue-600', desktopKind: 'app', windowPath: '~/about-me', Window: AboutMeWindow },
-  { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', desktopKind: 'folder', folderVariant: 'code', windowPath: '~/projects', Window: ProjectsWindow },
-  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', desktopKind: 'app', windowPath: '~/feeds', Window: FeedsWindow },
-  { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', desktopKind: 'folder', folderVariant: 'trophy', windowPath: '~/experience', Window: ExperienceWindow },
-  { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', desktopKind: 'app', windowPath: '~/contact', Window: ContactWindow },
-  { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', desktopKind: 'app', windowPath: '~/terminal', Window: TerminalWindow },
+  { id: 'about-me', title: 'About Me', icon: UserRound, gradient: 'from-blue-400 to-blue-600', windowPath: '~/about-me', Window: AboutMeWindow },
+  { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', windowPath: '~/projects', Window: ProjectsWindow },
+  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', windowPath: '~/feeds', Window: FeedsWindow },
+  { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', windowPath: '~/experience', Window: ExperienceWindow },
+  { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', windowPath: '~/contact', Window: ContactWindow },
+  { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', windowPath: '~/terminal', Window: TerminalWindow },
 ];
 
 export const APP_IDS: AppId[] = APPS.map((a) => a.id);

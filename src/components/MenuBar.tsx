@@ -4,7 +4,7 @@ import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useClock, formatClockText } from '../os/useClock';
 import { useIsland } from '../os/useIsland';
-import { appById, type AppId } from '../apps/registry';
+import type { AppId } from '../apps/registry';
 import { Search } from 'lucide-react';
 import { ThemeToggleButton } from './ThemeToggleButton';
 import { IslandPanel } from './IslandPanel';
@@ -26,18 +26,9 @@ interface Props {
   onSpotlight?: () => void;
   /** Island power-phase gate: only the desktop phase may open it. */
   islandEnabled?: boolean;
-  /**
-   * Focused-app title beside the logo (v4 code-review #8). Deterministic
-   * rule: the focused open window's title when the WM reports one, else the
-   * identity name (today's fallback). Omitted = identity name.
-   */
-  focusedAppTitle?: string;
 }
 
-/** Typographic app shortcuts shown after the brand (mockup order, no Terminal). */
-const MENU_APP_IDS: AppId[] = ['about-me', 'projects', 'feeds', 'experience', 'contact'];
-
-export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, onSpotlight, islandEnabled = true, focusedAppTitle }: Props) {
+export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, onLock, onActivities, activitiesOpen, onOpenApp, onSpotlight, islandEnabled = true }: Props) {
   const now = useClock();
   const { islandOpen, closeIsland, toggleIsland, pillRef, panelRef } = useIsland({ enabled: islandEnabled });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -62,8 +53,8 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
-  const clockText = formatClockText(now);
   const copy = content.copy.shell;
+  const clockText = formatClockText(now, copy.clockFormat);
 
   const item = 'block w-full rounded-md px-3 py-1 text-left text-sm hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/15';
   const control = 'rounded-md px-2 py-0.5 leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15';
@@ -98,28 +89,6 @@ export function MenuBar({ theme, onToggleTheme, onAbout, onRestart, onShutdown, 
           </span>
         </button>
         <span className="shrink-0 font-semibold tracking-tight">{copy.osBrand}</span>
-        <nav aria-label={copy.menuNavLabel} className="hidden items-center gap-0.5 md:flex">
-          {MENU_APP_IDS.map((id) => {
-            const app = appById(id);
-            if (!app) return null;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onOpenApp?.(id)}
-                className="rounded-md px-2 py-0.5 font-medium leading-none hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:bg-white/15"
-              >
-                {app.menuLabel ?? app.title}
-              </button>
-            );
-          })}
-        </nav>
-        <span
-          data-testid="focused-app-title"
-          className="font-mono-os hidden min-w-0 truncate text-[12px] lg:inline"
-        >
-          {focusedAppTitle ?? content.identity.name}
-        </span>
         {menuOpen && (
           <div className="glass absolute left-0 top-10 z-[95] w-52 rounded-[var(--os-radius-md)] p-1.5" role="menu" aria-label={copy.osMenuItemsLabel}>
             <button type="button" role="menuitem" className={item} onClick={() => selectItem(onAbout)}>

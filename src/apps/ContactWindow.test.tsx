@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { ContactWindow } from './ContactWindow';
 import { content } from '../content/content';
 
@@ -54,6 +54,53 @@ describe('Contact window shortcuts', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: new RegExp(`open ${link.label}\\?`, 'i') })).not.toBeInTheDocument());
       expect(popover).not.toBeInTheDocument();
     }
+  });
+});
+
+describe('Contact split profile pane', () => {
+  it('shows the 3D avatar, identity, open-to-work, location and pitch from content', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    const { identity } = content;
+    const copy = content.copy.contact;
+
+    const avatar = screen.getByRole('img', { name: new RegExp(`${identity.name} avatar`, 'i') });
+    expect(avatar).toHaveAttribute('src', identity.avatar3dPath);
+    expect(screen.getByRole('heading', { name: identity.name })).toBeInTheDocument();
+    expect(screen.getByText(identity.role)).toBeInTheDocument();
+    expect(screen.getByText(identity.location)).toBeInTheDocument();
+    expect(screen.getByText(identity.tagline)).toBeInTheDocument();
+    expect(screen.getByText(copy.openToWork)).toBeInTheDocument();
+    expect(screen.getByText(copy.availability)).toBeInTheDocument();
+  });
+
+  it('stacks the shortcut rows with their full, untruncated values', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    const { identity } = content;
+    const shortcuts = screen.getByRole('group', { name: content.copy.contact.shortcutsLabel });
+
+    expect(within(shortcuts).getByText(identity.email)).toBeInTheDocument();
+    for (const social of identity.socials.filter((s) => s.id !== 'email')) {
+      const url = new URL(social.url);
+      const host = url.hostname.replace(/^www\./, '');
+      const fullValue = url.pathname === '/' ? host : `${host}${url.pathname}`;
+      expect(within(shortcuts).getByText(fullValue)).toBeInTheDocument();
+    }
+    // The design's short handles are never shipped as fake values.
+    expect(within(shortcuts).queryByText('github.com/mershy')).not.toBeInTheDocument();
+    expect(within(shortcuts).queryByText('linkedin.com/in/mershy')).not.toBeInTheDocument();
+  });
+
+  it('keeps the profile pane ahead of the form so the split stacks on mobile', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    const profile = screen.getByRole('complementary', { name: content.copy.contact.profileLabel });
+    const form = screen.getByRole('form', { name: content.copy.contact.heading });
+    expect(profile.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(form).getByRole('button', { name: content.copy.contact.sendButton })).toBeInTheDocument();
+  });
+
+  it('does not copy the mockup response-time claim', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    expect(screen.queryByText(/replies usually within 2 days/i)).not.toBeInTheDocument();
   });
 });
 
