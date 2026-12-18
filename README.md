@@ -170,7 +170,7 @@ Run `npm test` after editing — the content-contract suite checks ids are uniqu
 
 ## Swapping asset files (fixed paths under `public/assets/`)
 
-Replace the placeholder file at the same path and the site updates with zero code changes:
+Replace the placeholder file at the same path and the site updates with zero code changes (the full owner-supplied asset contract is in [docs/owner-assets.md](docs/owner-assets.md)):
 
 | File | What it is |
 |---|---|
