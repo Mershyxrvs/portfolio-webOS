@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronRight, Clock, Mail, Send } from 'lucide-react';
+import { ChevronRight, Code2, Mail, MapPin, Send } from 'lucide-react';
 import { content, safeHref, type SocialLink } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { ConfirmPopover } from '../components/ConfirmPopover';
@@ -52,6 +52,14 @@ function shortcutValue(link: SocialLink, email: string): string {
   }
 }
 
+/**
+ * Contact (v5 parity): the design page's split layout. The left profile pane
+ * carries the supplied 3D avatar, identity, availability and the full-value
+ * shortcut rows; the right pane is the message form. Both panes are one flex
+ * column on mobile (stacked) and side by side from `md`. Email opens directly;
+ * GitHub/LinkedIn keep the shared external-link confirmation. The form keeps
+ * its validation, endpoint-or-mailto fallback and announced statuses.
+ */
 export function ContactWindow(props: ContactWindowProps) {
   const { identity } = content;
   const copy = content.copy.contact;
@@ -160,18 +168,38 @@ export function ContactWindow(props: ContactWindowProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5 p-4 pb-24 text-neutral-800 dark:text-neutral-100 sm:p-6 sm:pb-6">
-      <div>
-        <h3 className="text-lg font-semibold">{copy.heading}</h3>
-        <p className="mt-1 text-sm opacity-80">
-          {copy.emailIntroPrefix} <span className="font-medium">{identity.email}</span>
-          {copy.emailIntroSuffix}
-        </p>
-        <div
-          role="group"
-          aria-label={copy.shortcutsLabel}
-          className="mt-3 grid gap-2 sm:grid-cols-3"
-        >
+    <div className="flex min-w-0 flex-col text-neutral-800 dark:text-neutral-100 md:flex-row md:items-stretch">
+      <aside
+        aria-label={copy.profileLabel}
+        className="flex min-w-0 flex-col gap-4 border-b border-black/10 bg-white/25 p-4 sm:p-6 md:w-80 md:shrink-0 md:border-b-0 md:border-r dark:border-white/15 dark:bg-white/5 lg:w-96"
+      >
+        <div className="flex min-w-0 items-start gap-4">
+          <img
+            src={identity.avatar3dPath}
+            alt={fillTemplate(copy.avatarAlt, { name: identity.name })}
+            className="h-24 w-24 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/60"
+          />
+          <div className="min-w-0">
+            <h3 className="text-2xl font-bold leading-tight">{identity.name}</h3>
+            <p className="text-sm font-medium text-indigo-600 dark:text-indigo-300">{identity.role}</p>
+            <p className="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-600/30 dark:text-emerald-200 dark:ring-emerald-300/40">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {copy.openToWork}
+            </p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm opacity-80">
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {identity.location}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm opacity-80">
+              <Code2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {copy.focus}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-sm leading-relaxed opacity-90">{identity.tagline}</p>
+
+        <div role="group" aria-label={copy.shortcutsLabel} className="flex flex-col gap-2">
           {shortcuts.map((link) => {
             const href = safeHref(link.url);
             const external = href?.startsWith('http') ?? false;
@@ -190,7 +218,7 @@ export function ContactWindow(props: ContactWindowProps) {
                 </span>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block text-sm font-semibold">{link.label}</span>
-                  <span className="block truncate text-xs opacity-75">
+                  <span className="block break-words text-xs opacity-75 [overflow-wrap:anywhere]">
                     {shortcutValue(link, identity.email)}
                   </span>
                 </span>
@@ -225,158 +253,163 @@ export function ContactWindow(props: ContactWindowProps) {
             );
           })}
         </div>
-      </div>
 
-      <form onSubmit={handleSubmit} noValidate aria-label={copy.heading} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <p className="mt-auto inline-flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          {copy.availability}
+        </p>
+      </aside>
+
+      <div className="min-w-0 flex-1 p-4 pb-24 sm:p-6">
+        <form onSubmit={handleSubmit} noValidate aria-label={copy.heading} className="flex flex-col gap-4">
+          <h3 className="text-lg font-semibold">{copy.heading}</h3>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="contact-name" className="mb-1 block text-sm font-medium">
+                {copy.nameLabel}
+              </label>
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                maxLength={NAME_MAX_LENGTH}
+                placeholder={copy.namePlaceholder}
+                value={values.name}
+                onChange={setField('name')}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'contact-name-error' : undefined}
+                className={inputClass}
+              />
+              {errors.name && (
+                <p id="contact-name-error" className={errorClass}>
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="contact-email" className="mb-1 block text-sm font-medium">
+                {copy.emailLabel}
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={EMAIL_MAX_LENGTH}
+                placeholder={copy.emailPlaceholder}
+                value={values.email}
+                onChange={setField('email')}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'contact-email-error' : undefined}
+                className={inputClass}
+              />
+              {errors.email && (
+                <p id="contact-email-error" className={errorClass}>
+                  {errors.email}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div>
-            <label htmlFor="contact-name" className="mb-1 block text-sm font-medium">
-              {copy.nameLabel}
+            <label htmlFor="contact-subject" className="mb-1 block text-sm font-medium">
+              {copy.subjectLabel}
             </label>
             <input
-              id="contact-name"
-              name="name"
+              id="contact-subject"
+              name="subject"
               type="text"
-              autoComplete="name"
-              maxLength={NAME_MAX_LENGTH}
-              placeholder={copy.namePlaceholder}
-              value={values.name}
-              onChange={setField('name')}
-              aria-invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? 'contact-name-error' : undefined}
+              maxLength={SUBJECT_MAX_LENGTH}
+              placeholder={copy.subjectPlaceholder}
+              value={values.subject}
+              onChange={setField('subject')}
+              aria-invalid={Boolean(errors.subject)}
+              aria-describedby={
+                [errors.subject ? 'contact-subject-error' : null, 'contact-subject-count']
+                  .filter(Boolean)
+                  .join(' ')
+              }
               className={inputClass}
             />
-            {errors.name && (
-              <p id="contact-name-error" className={errorClass}>
-                {errors.name}
-              </p>
-            )}
+            <div className="mt-1 flex items-start justify-between gap-2">
+              {errors.subject ? (
+                <p id="contact-subject-error" className={errorClass}>
+                  {errors.subject}
+                </p>
+              ) : (
+                <span />
+              )}
+              {counter('subject', values.subject, SUBJECT_MAX_LENGTH)}
+            </div>
           </div>
 
           <div>
-            <label htmlFor="contact-email" className="mb-1 block text-sm font-medium">
-              {copy.emailLabel}
+            <label htmlFor="contact-message" className="mb-1 block text-sm font-medium">
+              {copy.messageLabel}
             </label>
-            <input
-              id="contact-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              maxLength={EMAIL_MAX_LENGTH}
-              placeholder={copy.emailPlaceholder}
-              value={values.email}
-              onChange={setField('email')}
-              aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? 'contact-email-error' : undefined}
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={5}
+              maxLength={MESSAGE_MAX_LENGTH}
+              placeholder={copy.messagePlaceholder}
+              value={values.message}
+              onChange={setField('message')}
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={
+                [errors.message ? 'contact-message-error' : null, 'contact-message-count']
+                  .filter(Boolean)
+                  .join(' ')
+              }
               className={inputClass}
             />
-            {errors.email && (
-              <p id="contact-email-error" className={errorClass}>
-                {errors.email}
-              </p>
-            )}
+            <div className="mt-1 flex items-start justify-between gap-2">
+              {errors.message ? (
+                <p id="contact-message-error" className={errorClass}>
+                  {errors.message}
+                </p>
+              ) : (
+                <span />
+              )}
+              {counter('message', values.message, MESSAGE_MAX_LENGTH)}
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="contact-subject" className="mb-1 block text-sm font-medium">
-            {copy.subjectLabel}
-          </label>
-          <input
-            id="contact-subject"
-            name="subject"
-            type="text"
-            maxLength={SUBJECT_MAX_LENGTH}
-            placeholder={copy.subjectPlaceholder}
-            value={values.subject}
-            onChange={setField('subject')}
-            aria-invalid={Boolean(errors.subject)}
-            aria-describedby={
-              [errors.subject ? 'contact-subject-error' : null, 'contact-subject-count']
-                .filter(Boolean)
-                .join(' ')
-            }
-            className={inputClass}
-          />
-          <div className="mt-1 flex items-start justify-between gap-2">
-            {errors.subject ? (
-              <p id="contact-subject-error" className={errorClass}>
-                {errors.subject}
-              </p>
-            ) : (
-              <span />
-            )}
-            {counter('subject', values.subject, SUBJECT_MAX_LENGTH)}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-sky-400 disabled:opacity-60 max-md:min-h-11"
+            >
+              <Send aria-hidden="true" className="h-4 w-4" />
+              {pending ? copy.sendingButton : copy.sendButton}
+            </button>
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="contact-message" className="mb-1 block text-sm font-medium">
-            {copy.messageLabel}
-          </label>
-          <textarea
-            id="contact-message"
-            name="message"
-            rows={5}
-            maxLength={MESSAGE_MAX_LENGTH}
-            placeholder={copy.messagePlaceholder}
-            value={values.message}
-            onChange={setField('message')}
-            aria-invalid={Boolean(errors.message)}
-            aria-describedby={
-              [errors.message ? 'contact-message-error' : null, 'contact-message-count']
-                .filter(Boolean)
-                .join(' ')
-            }
-            className={inputClass}
-          />
-          <div className="mt-1 flex items-start justify-between gap-2">
-            {errors.message ? (
-              <p id="contact-message-error" className={errorClass}>
-                {errors.message}
-              </p>
-            ) : (
-              <span />
-            )}
-            {counter('message', values.message, MESSAGE_MAX_LENGTH)}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={pending}
-            className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-sky-400 disabled:opacity-60 max-md:min-h-11"
-          >
-            <Send aria-hidden="true" className="h-4 w-4" />
-            {pending ? copy.sendingButton : copy.sendButton}
-          </button>
-          <span className="inline-flex items-center gap-1.5 text-xs opacity-75">
-            <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-            {copy.repliesNote}
-          </span>
-        </div>
-
-        {status?.kind === 'mailto' && (
-          <p role="status" aria-atomic="true" className="text-sm text-neutral-700 dark:text-neutral-200">
-            {fillTemplate(copy.mailtoStatus, { email: identity.email })}
-          </p>
-        )}
-        {status?.kind === 'success' && (
-          <p
-            role="status"
-            aria-atomic="true"
-            className="text-sm font-medium text-emerald-800 dark:text-emerald-300"
-          >
-            {copy.successStatus}
-          </p>
-        )}
-        {status?.kind === 'failure' && (
-          <p role="alert" aria-atomic="true" className="text-sm font-medium text-red-700 dark:text-red-300">
-            {copy.failureStatus}
-          </p>
-        )}
-      </form>
+          {status?.kind === 'mailto' && (
+            <p role="status" aria-atomic="true" className="text-sm text-neutral-700 dark:text-neutral-200">
+              {fillTemplate(copy.mailtoStatus, { email: identity.email })}
+            </p>
+          )}
+          {status?.kind === 'success' && (
+            <p
+              role="status"
+              aria-atomic="true"
+              className="text-sm font-medium text-emerald-800 dark:text-emerald-300"
+            >
+              {copy.successStatus}
+            </p>
+          )}
+          {status?.kind === 'failure' && (
+            <p role="alert" aria-atomic="true" className="text-sm font-medium text-red-700 dark:text-red-300">
+              {copy.failureStatus}
+            </p>
+          )}
+        </form>
+      </div>
 
       {openShortcut && (
         <ConfirmPopover
