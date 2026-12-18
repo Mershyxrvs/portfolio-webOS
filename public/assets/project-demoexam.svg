@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img">
+  <rect width="800" height="600" fill="#f6f1e7"/>
+  <rect x="0" y="0" width="800" height="600" fill="none" stroke="#1c1917" stroke-width="8"/>
+  <text x="48" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="40" font-weight="700" fill="#1c1917">demoexam</text>
+  <text x="48" y="108" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" fill="#57534e">timed AWS mock exams · autosave/resume · category breakdown</text>
+
+  <!-- browser -->
+  <g>
+    <rect x="64" y="164" width="250" height="104" fill="#1c1917"/>
+    <rect x="56" y="156" width="250" height="104" fill="#fde68a" stroke="#1c1917" stroke-width="4"/>
+    <text x="76" y="192" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="#1c1917">Browser</text>
+    <text x="76" y="218" font-family="ui-monospace, monospace" font-size="15" fill="#1c1917">Vanilla JS</text>
+    <text x="76" y="240" font-family="ui-monospace, monospace" font-size="13" fill="#57534e">timed exam · shuffle · autosave</text>
+  </g>
+
+  <!-- api -->
+  <g>
+    <rect x="408" y="164" width="230" height="104" fill="#1c1917"/>
+    <rect x="400" y="156" width="230" height="104" fill="#bfdbfe" stroke="#1c1917" stroke-width="4"/>
+    <text x="420" y="192" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="#1c1917">Express API</text>
+    <text x="420" y="218" font-family="ui-monospace, monospace" font-size="15" fill="#1c1917">exam sessions · scoring</text>
+    <text x="420" y="240" font-family="ui-monospace, monospace" font-size="13" fill="#57534e">admin question bank</text>
+  </g>
+
+  <!-- db -->
+  <g>
+    <rect x="132" y="348" width="226" height="96" fill="#1c1917"/>
+    <rect x="124" y="340" width="226" height="96" fill="#bbf7d0" stroke="#1c1917" stroke-width="4"/>
+    <text x="144" y="376" font-family="ui-monospace, monospace" font-size="20" font-weight="700" fill="#1c1917">PostgreSQL</text>
+    <text x="144" y="402" font-family="ui-monospace, monospace" font-size="13" fill="#57534e">questions · attempts · answers</text>
+  </g>
+
+  <!-- delivery -->
+  <g>
+    <rect x="468" y="332" width="264" height="128" fill="#1c1917"/>
+    <rect x="460" y="324" width="264" height="128" fill="#fecaca" stroke="#1c1917" stroke-width="4"/>
+    <text x="480" y="360" font-family="ui-monospace, monospace" font-size="18" font-weight="700" fill="#1c1917">Delivery</text>
+    <text x="480" y="388" font-family="ui-monospace, monospace" font-size="14" fill="#1c1917">Docker</text>
+    <text x="480" y="410" font-family="ui-monospace, monospace" font-size="14" fill="#1c1917">GitHub Actions</text>
+    <text x="480" y="432" font-family="ui-monospace, monospace" font-size="14" fill="#1c1917">Caddy</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="#1c1917" stroke-width="4" fill="none">
+    <path d="M306 208 H396"/>
+    <path d="M400 240 C360 300 300 320 250 336"/>
+    <path d="M400 260 C460 290 500 300 540 320"/>
+  </g>
+  <g fill="#1c1917">
+    <path d="M396 200 l12 8 -12 8z"/>
+    <path d="M250 328 l-10 14 18 2z"/>
+    <path d="M532 312 l16 4 -10 14z"/>
+  </g>
+
+  <text x="48" y="548" font-family="ui-monospace, monospace" font-size="14" fill="#57534e">CASE STUDY · no public link shipped yet</text>
+</svg>
