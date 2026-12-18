@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { fillTemplate } from './copyTemplate';
 
 /**
  * Live clock shared by the menu-bar island pill and mobile header.
@@ -23,8 +24,16 @@ export function useClock(): Date {
   return now;
 }
 
-export function formatClockText(now: Date): string {
-  const dateStr = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const timeStr = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `${dateStr} · ${timeStr}`;
+/**
+ * Render the menu-bar clock from the content-owned template: `{weekday}`,
+ * `{day}`, `{month}` and `{time}` are locale-formatted and substituted.
+ * 24-hour time matches the design page ("Fri 18 Dec 16:04").
+ */
+export function formatClockText(now: Date, pattern: string): string {
+  return fillTemplate(pattern, {
+    weekday: now.toLocaleDateString(undefined, { weekday: 'short' }),
+    day: String(now.getDate()),
+    month: now.toLocaleDateString(undefined, { month: 'short' }),
+    time: now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  });
 }

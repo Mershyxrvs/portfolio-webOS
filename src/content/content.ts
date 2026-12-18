@@ -452,8 +452,11 @@ export interface UiCopy {
     osBrand: string;
     osMenuLabel: string;
     osMenuItemsLabel: string;
-    /** Accessible name of the typographic app-shortcut navigation. */
-    menuNavLabel: string;
+    /**
+     * Menu-bar clock template: `{weekday}`, `{day}`, `{month}` and `{time}`
+     * are substituted at render (design page: "Fri 18 Dec 16:04").
+     */
+    clockFormat: string;
     dockLabel: string;
     dockHomeLabel: string;
     /** Dock app accessible-name template; `{title}` = app title. */
@@ -1150,7 +1153,7 @@ export const content: PortfolioContent = {
       osBrand: 'Mershy OS',
       osMenuLabel: 'Mershy OS menu',
       osMenuItemsLabel: 'Mershy OS menu items',
-      menuNavLabel: 'Main menu',
+      clockFormat: '{weekday} {day} {month} {time}',
       dockLabel: 'Dock',
       dockHomeLabel: 'Home screen (dock)',
       dockAppLabel: '{title} (dock)',

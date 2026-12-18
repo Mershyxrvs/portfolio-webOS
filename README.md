@@ -9,7 +9,7 @@
 ![Framer Motion](https://img.shields.io/badge/Framer%20Motion-12-0055FF?logo=framer&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-522%20passing-brightgreen)
 
-A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar; the menu bar also shows the focused app's name beside the logo (identity name when no window is focused/open). The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
+A macOS-style "Liquid Glass" desktop portfolio — draggable windows, a glass dock and menu bar, and apps for About Me, Projects, Experience, Feeds, Contact, and Terminal. The boot log resolves into a **lock screen** (live clock, owner's name/role) over the already-mounted desktop; clicking anywhere or pressing Enter/Space unlocks into it, with About Me open. On phones (below ~768px) it becomes a home-screen-and-full-screen-sheets experience with the identical lock screen. The site opens in the **light** theme on a first visit (a stored explicit choice always wins) and can be toggled from the menu bar. The menu-bar clock is a Dynamic-Island-style pill opening calendar/weather/activities, GitHub/LinkedIn icons sit in the dock behind a confirmation popover, and Cmd/Ctrl+K opens Spotlight search. There is no server, database, or login — the built site is fully static (the island weather widget fetches keyless Open-Meteo data at runtime; see v4 below).
 
 Status: release-ready v5 (v1 tickets 01–08, the v2 motion round v2-01–v2-07, the v3 round v3-01–v3-08, the v4 round v4-01–v4-06, and the v5 redesign v5-01–v5-13 including the accessibility/states/performance QA gate). All six apps are fully wired to the content module, and identity content is the owner's real data (Mershy). Remaining owner swaps are outbound project URLs, the résumé PDF binary, and final cover artwork (see the handoff checklist below). Release QA findings are recorded in [`.scratch/os-portfolio-v5/13-qa-notes.md`](.scratch/os-portfolio-v5/13-qa-notes.md).
 
@@ -121,7 +121,7 @@ npm test         # all automated suites: window manager, content contract, theme
                  # contact fallback, desktop/mobile/Spotlight/accessibility UI tests,
                  # plus the v2 motion/power/overview/terminal/icons/mobile suites,
                  # the v3 dock-socials/project-detail/feeds/icons suites, the v4
-                 # identity/lock/pocket-icons/island/calendar/weather suites, and
+                 # identity/lock/desktop-icons/island/calendar/weather suites, and
                  # the v2/v3/v4 verification gates (tickets v2-07 / v3-08 / v4-06)
                  # and the v5 release gate (ticket v5-13)
 npm run build    # production build to dist/ (type-checks first)
@@ -256,7 +256,7 @@ Vite + React + TypeScript + Tailwind CSS + Framer Motion. Fully static; no backe
 src/
   content/     the whole site as data — identity, copy, projects, feeds, weather config
   apps/        the seven app windows (About, Projects, Experience, Feeds, Contact, Terminal)
-  components/  desktop shell pieces (dock, menu bar, island, lock screen, pocket folders…)
+  components/  desktop shell pieces (dock, menu bar, island, lock screen, glass icons…)
   os/          window manager, power phases (boot/lock/shutdown), theme, motion, calendar, weather
 public/assets/ images served as-is (avatar, wallpaper, résumé PDF, project/feed covers)
 Dockerfile     multi-stage build: Node builder -> slim Nginx runtime image

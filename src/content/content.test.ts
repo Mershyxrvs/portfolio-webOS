@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { content, assetPaths, flattenSkillGroups, isWellFormedUrl } from './content';
-import { APP_IDS, APPS } from '../apps/registry';
+import { APP_IDS } from '../apps/registry';
 
 function assertUnique(ids: string[], label: string) {
   expect(new Set(ids).size, `${label} ids unique`).toBe(ids.length);
@@ -375,13 +375,16 @@ describe('content contract', () => {
     expect(copy.contact.mailtoStatus).toContain('{email}');
     expect(copy.feeds.postsCount).toContain('{count}');
     expect(copy.shell.versionLabel).toContain('{version}');
+    for (const token of ['{weekday}', '{day}', '{month}', '{time}']) {
+      expect(copy.shell.clockFormat).toContain(token);
+    }
     // Terminal unknown-app error template keeps its {app} placeholder.
     expect(copy.terminal.unknownAppLine).toContain('{app}');
     expect(copy.terminal.unknownAppLine.trim().length).toBeGreaterThan(0);
   });
 
   // v3-02 supersedes the seven-app assertion: Resume + Certifications merge
-  // into Experience, leaving six apps; Projects/Experience are desktop folders.
+  // into Experience, leaving six apps.
   it('registry ids cover exactly the six apps (Experience replaces resume+certifications) and include about-me', () => {
     assertUnique([...APP_IDS], 'app');
     expect([...APP_IDS].sort()).toEqual(
@@ -389,11 +392,5 @@ describe('content contract', () => {
     );
     expect(APP_IDS).not.toContain('resume');
     expect(APP_IDS).not.toContain('certifications');
-    // APPS imported above
-    for (const app of APPS) {
-      expect(app.desktopKind, app.id).toBe(
-        app.id === 'projects' || app.id === 'experience' ? 'folder' : 'app',
-      );
-    }
   });
 });

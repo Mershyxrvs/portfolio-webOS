@@ -575,12 +575,6 @@ export default function App() {
               onOpenApp={terminalOpenApp}
               onSpotlight={() => setSpotlightOpen(true)}
               islandEnabled={powerPhase === 'desktop'}
-              focusedAppTitle={
-                windowManagerState.focusedId &&
-                windowManagerState.windows[windowManagerState.focusedId]?.status === 'open'
-                  ? appById(windowManagerState.focusedId)?.title
-                  : undefined
-              }
             />
           )}
         </motion.div>
