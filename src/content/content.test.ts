@@ -45,6 +45,16 @@ describe('content contract', () => {
     expect(content.experience).not.toHaveProperty('skills');
   });
 
+  it('identity footer facts are truthful and consistent with the bio and role (v5 parity)', () => {
+    const i = content.identity;
+    expect(i.handsOnExperience).toMatch(/^\d+(\.\d+)? years?$/);
+    expect(i.bio.join(' ')).toContain(i.handsOnExperience);
+    expect(i.focusArea.trim().length).toBeGreaterThan(0);
+    for (const part of i.focusArea.split(/\s*&\s*/)) {
+      expect(i.role).toContain(part);
+    }
+  });
+
   it('languages list Burmese/English/Japanese N4 (v4-01)', () => {
     expect(content.identity.languages).toEqual([
       { name: 'Burmese', proficiency: 'native' },
