@@ -5,21 +5,67 @@ import { content } from '../content/content';
 
 afterEach(() => cleanup());
 
-function fillForm(name: string, email: string, message: string) {
-  fireEvent.change(screen.getByLabelText(/name/i), { target: { value: name } });
-  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: email } });
-  fireEvent.change(screen.getByLabelText(/message/i), { target: { value: message } });
+function fillForm(name: string, email: string, message: string, subject?: string) {
+  fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: email } });
+  if (subject !== undefined) {
+    fireEvent.change(screen.getByLabelText(/^subject$/i), { target: { value: subject } });
+  }
+  fireEvent.change(screen.getByLabelText(/^message$/i), { target: { value: message } });
+}
+
+function social(id: string) {
+  const link = content.identity.socials.find((s) => s.id === id);
+  if (!link) throw new Error(`missing social ${id}`);
+  return link;
 }
 
 describe('Contact window shortcuts', () => {
-  it('shows social/email shortcuts from the content module', () => {
+  it('shows Email as a direct link and GitHub/LinkedIn as confirmation shortcuts above the form', () => {
     render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
-    for (const s of content.identity.socials) {
-      const link = screen.getByRole('link', { name: new RegExp(s.label, 'i') });
-      expect(link.getAttribute('href')).toBe(s.url);
+
+    const email = screen.getByRole('link', { name: new RegExp(social('email').label, 'i') });
+    expect(email.getAttribute('href')).toBe(social('email').url);
+
+    for (const id of ['github', 'linkedin']) {
+      expect(screen.getByRole('button', { name: new RegExp(social(id).label, 'i') })).toBeInTheDocument();
     }
-    // email address itself is visible/reachable from content
-    expect(screen.getByText(content.identity.email)).toBeInTheDocument();
+
+    // Shortcuts sit above the form, not beside/below it.
+    const form = screen.getByRole('button', { name: /send message/i }).closest('form');
+    expect(form).not.toBeNull();
+    for (const id of ['email', 'github', 'linkedin']) {
+      const shortcut =
+        id === 'email'
+          ? screen.getByRole('link', { name: new RegExp(social(id).label, 'i') })
+          : screen.getByRole('button', { name: new RegExp(social(id).label, 'i') });
+      expect(shortcut.compareDocumentPosition(form!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('confirms before opening GitHub/LinkedIn, with the real URL, and Cancel stays put', async () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    for (const id of ['github', 'linkedin']) {
+      const link = social(id);
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(link.label, 'i') }));
+      const popover = await screen.findByRole('dialog', { name: new RegExp(`open ${link.label}\\?`, 'i') });
+      expect(screen.getByRole('link', { name: /open link/i })).toHaveAttribute('href', link.url);
+      fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: new RegExp(`open ${link.label}\\?`, 'i') })).not.toBeInTheDocument());
+      expect(popover).not.toBeInTheDocument();
+    }
+  });
+});
+
+describe('Contact form fields', () => {
+  it('includes name, email, subject and message with a live message counter', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    for (const label of [/^name$/i, /^email$/i, /^subject$/i, /^message$/i]) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+    expect(screen.getByText('0 / 500')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^message$/i), { target: { value: 'Hello' } });
+    expect(screen.getByText('5 / 500')).toBeInTheDocument();
   });
 });
 
@@ -42,7 +88,18 @@ describe('Contact form mailto fallback (no endpoint configured)', () => {
     expect(body).toContain('jane@example.com');
     expect(body).toContain('Hello Alex, loved your portfolio!');
     // Honest feedback: mail app should open, not "message sent"
-    expect(screen.getByText(/mail app should open/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/mail app should open/i);
+  });
+
+  it('uses the typed subject in the mail draft when one is provided', () => {
+    const onMailto = vi.fn();
+    render(<ContactWindow onMailto={onMailto} fetchFn={vi.fn()} />);
+    fillForm('Jane Doe', 'jane@example.com', 'Hello there', 'Question about demoexam');
+    fireEvent.click(screen.getByRole('button', { name: /send message/i }));
+    const url = onMailto.mock.calls[0][0] as string;
+    const parsed = new URL(url.replace(/^mailto:/, 'https://mail.example/'));
+    expect(parsed.searchParams.get('subject')).toBe('Question about demoexam');
+    expect(parsed.searchParams.get('body')).toContain('Question about demoexam');
   });
 
   it('encodes CR/LF in the name so subject headers cannot be injected', () => {
@@ -68,17 +125,22 @@ describe('Contact form endpoint submission (endpoint configured)', () => {
     const onMailto = vi.fn();
     const fetchFn = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     render(<ContactWindow formEndpoint={endpoint} onMailto={onMailto} fetchFn={fetchFn} />);
-    fillForm('Jane Doe', 'jane@example.com', 'Hello there!');
+    fillForm('Jane Doe', 'jane@example.com', 'Hello there!', 'Deployment question');
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
-    expect(await screen.findByText(/message sent/i)).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(/message sent/i);
     expect(onMailto).not.toHaveBeenCalled();
     expect(fetchFn).toHaveBeenCalledTimes(1);
     const [url, init] = fetchFn.mock.calls[0];
     expect(url).toBe(endpoint);
     expect(init.method).toBe('POST');
     const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ name: 'Jane Doe', email: 'jane@example.com', message: 'Hello there!' });
+    expect(body).toMatchObject({
+      name: 'Jane Doe',
+      email: 'jane@example.com',
+      subject: 'Deployment question',
+      message: 'Hello there!',
+    });
   });
 
   it('shows failure feedback and preserves the typed message on non-2xx', async () => {
@@ -87,8 +149,8 @@ describe('Contact form endpoint submission (endpoint configured)', () => {
     fillForm('Jane Doe', 'jane@example.com', 'Please keep this text');
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
-    expect(await screen.findByText(/could not send|failed to send/i)).toBeInTheDocument();
-    expect((screen.getByLabelText(/message/i) as HTMLTextAreaElement).value).toBe('Please keep this text');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not send|failed to send/i);
+    expect((screen.getByLabelText(/^message$/i) as HTMLTextAreaElement).value).toBe('Please keep this text');
   });
 
   it('shows failure feedback and preserves the typed message on network error', async () => {
@@ -97,9 +159,9 @@ describe('Contact form endpoint submission (endpoint configured)', () => {
     fillForm('Jane Doe', 'jane@example.com', 'Still keep this');
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
-    expect(await screen.findByText(/could not send|failed to send/i)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not send|failed to send/i);
     await waitFor(() =>
-      expect((screen.getByLabelText(/message/i) as HTMLTextAreaElement).value).toBe('Still keep this'),
+      expect((screen.getByLabelText(/^message$/i) as HTMLTextAreaElement).value).toBe('Still keep this'),
     );
   });
 });

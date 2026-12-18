@@ -280,16 +280,26 @@ export interface UiCopy {
     heading: string;
     emailIntroPrefix: string;
     emailIntroSuffix: string;
+    shortcutsLabel: string;
+    shortcutHint: string;
     emailShortcutLabel: string;
     nameLabel: string;
+    namePlaceholder: string;
     emailLabel: string;
+    emailPlaceholder: string;
+    subjectLabel: string;
+    subjectPlaceholder: string;
     messageLabel: string;
+    messagePlaceholder: string;
+    counter: string;
+    counterLabel: string;
     sendButton: string;
     sendingButton: string;
+    repliesNote: string;
     mailtoStatus: string;
     successStatus: string;
     failureStatus: string;
-    validation: { name: string; email: string; message: string };
+    validation: { name: string; email: string; subject: string; message: string };
   };
   terminal: {
     prompt: string;
@@ -897,13 +907,25 @@ export const content: PortfolioContent = {
     contact: {
       heading: 'Get in touch',
       emailIntroPrefix: 'Email me at',
-      emailIntroSuffix: ', reach out via a social shortcut, or send a message below.',
+      emailIntroSuffix: ', reach out via a shortcut, or send a message below.',
+      shortcutsLabel: 'Direct links',
+      /** External shortcuts are buttons: the shared popover asks first. */
+      shortcutHint: 'Opens after confirmation',
       emailShortcutLabel: 'Email',
       nameLabel: 'Name',
+      namePlaceholder: 'Your name',
       emailLabel: 'Email',
+      emailPlaceholder: 'you@example.com',
+      subjectLabel: 'Subject',
+      subjectPlaceholder: 'How can I help?',
       messageLabel: 'Message',
+      messagePlaceholder: 'Tell me about your project, opportunity, or just say hello…',
+      /** `{count}` / `{max}` are numbers; used for both counter hints. */
+      counter: '{count} / {max}',
+      counterLabel: '{field}: {count} of {max} characters',
       sendButton: 'Send message',
       sendingButton: 'Sending…',
+      repliesNote: 'Replies usually within 2 days',
       mailtoStatus:
         'Your mail app should open with the message addressed to {email} — just press send there to deliver it.',
       successStatus: "Message sent — thank you, I'll get back to you soon.",
@@ -911,6 +933,7 @@ export const content: PortfolioContent = {
       validation: {
         name: 'Please enter your name.',
         email: 'Please enter a valid email address.',
+        subject: 'Please keep the subject under {max} characters.',
         message: 'Please enter a message.',
       },
     },
