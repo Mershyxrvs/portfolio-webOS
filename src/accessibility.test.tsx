@@ -163,9 +163,10 @@ describe('accessible names and visible focus on interactive chrome', () => {
     }
     expect(unnamed).toEqual([]);
     // Form fields are labelled, not just named by placeholder.
-    expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/message/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^name$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^subject$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^message$/i)).toBeInTheDocument();
   });
 
   it('interactive chrome is focusable and focus lands on it (visual focus ring is manual-only in jsdom)', async () => {

@@ -143,12 +143,17 @@ describe('Experience & Contact windows in the desktop shell', () => {
     unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open contact/i }));
     const dialog = await screen.findByRole('dialog', { name: /contact/i });
-    for (const s of content.identity.socials) {
-      expect(within(dialog).getByRole('link', { name: new RegExp(s.label, 'i') })).toBeInTheDocument();
+    // Email is a direct link; GitHub/LinkedIn go through the external-link
+    // confirmation (v5-10), so they are buttons, not links.
+    const email = content.identity.socials.find((s) => s.id === 'email');
+    if (email) expect(within(dialog).getByRole('link', { name: new RegExp(email.label, 'i') })).toBeInTheDocument();
+    for (const s of content.identity.socials.filter((social) => social.id !== 'email')) {
+      expect(within(dialog).getByRole('button', { name: new RegExp(s.label, 'i') })).toBeInTheDocument();
     }
-    expect(within(dialog).getByLabelText(/name/i)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/email/i)).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/message/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^name$/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^email$/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^subject$/i)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^message$/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /send message/i })).toBeInTheDocument();
   });
 });
