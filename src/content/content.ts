@@ -305,8 +305,14 @@ export interface UiCopy {
   };
   contact: {
     heading: string;
-    emailIntroPrefix: string;
-    emailIntroSuffix: string;
+    /** Landmark name of the left profile pane (v5 parity split layout). */
+    profileLabel: string;
+    avatarAlt: string;
+    openToWork: string;
+    /** Short focus line under the role, e.g. the disciplines the owner works in. */
+    focus: string;
+    /** Availability line at the foot of the profile pane. */
+    availability: string;
     shortcutsLabel: string;
     shortcutHint: string;
     emailShortcutLabel: string;
@@ -322,7 +328,6 @@ export interface UiCopy {
     counterLabel: string;
     sendButton: string;
     sendingButton: string;
-    repliesNote: string;
     mailtoStatus: string;
     successStatus: string;
     failureStatus: string;
@@ -956,9 +961,12 @@ export const content: PortfolioContent = {
       likesNote: 'Likes stay on this device.',
     },
     contact: {
-      heading: 'Get in touch',
-      emailIntroPrefix: 'Email me at',
-      emailIntroSuffix: ', reach out via a shortcut, or send a message below.',
+      heading: 'Send a message',
+      profileLabel: 'Profile and contact details',
+      avatarAlt: '{name} avatar',
+      openToWork: 'Open to work',
+      focus: 'DevOps & Cloud',
+      availability: 'Available for new opportunities',
       shortcutsLabel: 'Direct links',
       /** External shortcuts are buttons: the shared popover asks first. */
       shortcutHint: 'Opens after confirmation',
@@ -976,7 +984,6 @@ export const content: PortfolioContent = {
       counterLabel: '{field}: {count} of {max} characters',
       sendButton: 'Send message',
       sendingButton: 'Sending…',
-      repliesNote: 'Replies usually within 2 days',
       mailtoStatus:
         'Your mail app should open with the message addressed to {email} — just press send there to deliver it.',
       successStatus: "Message sent — thank you, I'll get back to you soon.",
@@ -1199,6 +1206,15 @@ export function safeHref(value: string | undefined): string | undefined {
   if (!trimmed) return undefined;
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
   return isWellFormedUrl(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Honest status for display (v5-parity): a project is only ever shown as Live
+ * when it actually supplies a well-formed live URL. A declared `live` status
+ * with no URL degrades to Case study, so the badge can never overclaim.
+ */
+export function resolveProjectStatus(project: Pick<Project, 'status' | 'liveUrl'>): ProjectStatus {
+  return project.status === 'live' && !safeHref(project.liveUrl) ? 'case-study' : project.status;
 }
 
 /** Flattened, de-duplicated skill names across all groups (terminal/count consumers). */

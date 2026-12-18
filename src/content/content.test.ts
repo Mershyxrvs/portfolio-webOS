@@ -336,6 +336,33 @@ describe('content contract', () => {
     }
   });
 
+  it('assetPaths lists optional covers only when supplied, so absent owner assets never fail the contract', () => {
+    const withoutOptional = {
+      ...content,
+      projects: [{ ...content.projects[0], thumbnailPath: undefined }],
+      feedPosts: [{ ...content.feedPosts[0], cover: { kind: 'topic' as const, title: 'Composed cover' } }],
+    };
+    const absent = assetPaths(withoutOptional);
+    expect(absent).not.toContain('/assets/project-demoexam.svg');
+
+    const withOptional = {
+      ...content,
+      projects: [{ ...content.projects[0], thumbnailPath: '/assets/project-demoexam.svg' }],
+      feedPosts: [{ ...content.feedPosts[0], cover: { kind: 'image' as const, src: '/assets/mershy-3d.jpg' } }],
+    };
+    const supplied = assetPaths(withOptional);
+    expect(supplied).toContain('/assets/project-demoexam.svg');
+    expect(supplied).toContain('/assets/mershy-3d.jpg');
+  });
+
+  it('résumé and favicon stay at their fixed asset paths (file swap needs no code change)', () => {
+    expect(content.identity.resumePath).toBe('/assets/resume.pdf');
+    expect(content.identity.faviconPath).toBe('/assets/favicon.svg');
+    for (const p of [content.identity.resumePath, content.identity.faviconPath]) {
+      expect(existsSync(join(process.cwd(), 'public', p.replace(/^\//, ''))), `asset exists: ${p}`).toBe(true);
+    }
+  });
+
   it('resume path and all referenced assets exist under public/', () => {
     expect(content.identity.resumePath).toMatch(/^\//);
     for (const p of assetPaths(content)) {

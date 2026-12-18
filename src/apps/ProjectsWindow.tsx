@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   content,
+  resolveProjectStatus,
   safeHref,
   type Project,
   type ProjectCategory,
@@ -27,7 +28,7 @@ import {
 } from '../os/scrollTargetSeam';
 
 const footerActionClass =
-  'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
+  'relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 type ProjectFilter = 'all' | ProjectCategory;
 
@@ -477,6 +478,8 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             {visibleProjects.map((project) => {
               const flagship = project.flagship === true;
+              const liveHref = safeHref(project.liveUrl);
+              const githubHref = safeHref(project.githubUrl);
               return (
                 <article
                   key={project.id}
@@ -498,7 +501,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                           {copy.flagshipLabel}
                         </span>
                       )}
-                      <StatusBadge status={project.status} />
+                      <StatusBadge status={resolveProjectStatus(project)} />
                     </div>
                     <h3 className="flex items-center gap-1.5 text-base font-semibold leading-snug text-neutral-800 dark:text-neutral-100">
                       {project.title}
@@ -515,23 +518,49 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                         label={fillTemplate(copy.technologiesLabel, { title: project.title })}
                       />
                     )}
-                    {/* Single control for the card: the button's stretched
+                    {/* One open control per card: the button's stretched
                         ::after covers the whole article, so a pointer click
                         anywhere opens the detail while keyboard users reach
-                        exactly one named control (no second onClick on the
-                        article itself). */}
-                    <button
-                      type="button"
-                      ref={(el) => {
-                        cardButtonRefs.current.set(project.id, el);
-                      }}
-                      onClick={() => openDetail(project)}
-                      aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
-                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition after:absolute after:inset-0 after:content-[''] hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
-                    >
-                      {copy.viewProjectButton}
-                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </button>
+                        exactly one named open control (no second onClick on
+                        the article itself). Owner-supplied live/GitHub URLs
+                        add their own actions above that overlay only when
+                        they actually exist. */}
+                    <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
+                      {liveHref && (
+                        <FooterAction
+                          ariaLabel={fillTemplate(copy.liveDemoAriaLabel, { title: project.title })}
+                          label={copy.liveDemoLink}
+                          icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+                          onOpen={(anchor) => {
+                            pendingLinkAnchorRef.current = anchor;
+                            setPendingLink({ href: liveHref, label: `${project.title} ${copy.liveDemoLink}` });
+                          }}
+                        />
+                      )}
+                      {githubHref && (
+                        <FooterAction
+                          ariaLabel={fillTemplate(copy.githubAriaLabel, { title: project.title })}
+                          label={copy.githubLink}
+                          icon={<GithubGlyph className="h-4 w-4" />}
+                          onOpen={(anchor) => {
+                            pendingLinkAnchorRef.current = anchor;
+                            setPendingLink({ href: githubHref, label: `${project.title} ${copy.githubLink}` });
+                          }}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        ref={(el) => {
+                          cardButtonRefs.current.set(project.id, el);
+                        }}
+                        onClick={() => openDetail(project)}
+                        aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition after:absolute after:inset-0 after:content-[''] hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
+                      >
+                        {copy.viewProjectButton}
+                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -575,7 +604,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                       {copy.flagshipLabel}
                     </span>
                   )}
-                  <StatusBadge status={selectedProject.status} />
+                  <StatusBadge status={resolveProjectStatus(selectedProject)} />
                 </div>
                 <h2 className="text-xl font-bold leading-tight">{selectedProject.title}</h2>
                 <p className="text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] dark:text-neutral-300">
