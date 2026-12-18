@@ -517,6 +517,32 @@ describe('Feeds content truth (v5-08)', () => {
     expect(screen.queryByText('Feed')).not.toBeInTheDocument();
   });
 
+  it('renders a supplied cover image as an image and falls back to the composed cover when absent', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'cover-image',
+        caption: 'Supplied cover',
+        date: '2026-02-03',
+        type: 'projects',
+        cover: { kind: 'image', src: '/assets/mershy-3d.jpg' },
+      },
+      {
+        id: 'cover-composed',
+        caption: 'Composed cover',
+        date: '2026-02-02',
+        type: 'projects',
+        cover: { kind: 'topic', title: 'Composed topic' },
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+
+    const imagePost = screen.getByText('Supplied cover').closest('article');
+    if (!imagePost) throw new Error('no article for the supplied-cover post');
+    expect(imagePost.querySelector(`img[src="/assets/mershy-3d.jpg"]`)).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Composed cover' })).toBeInTheDocument();
+    expect(screen.getByText('Composed topic')).toBeInTheDocument();
+  });
+
   it('renders the demoexam launch post first', () => {
     render(<FeedsWindow />);
     expect(content.feedPosts[0].id).toBe('demoexam-launch');
