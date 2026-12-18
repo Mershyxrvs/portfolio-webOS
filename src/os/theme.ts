@@ -17,6 +17,24 @@ export function toggleTheme(theme: Theme): Theme {
   return theme === 'dark' ? 'light' : 'dark';
 }
 
+/** v5: the static wallpaper variant that belongs to a resolved theme. */
+export type WallpaperVariant = 'day' | 'night';
+
+export function wallpaperVariantForTheme(theme: Theme): WallpaperVariant {
+  return theme === 'dark' ? 'night' : 'day';
+}
+
+/**
+ * v5: extend theme resolution to the wallpaper. Light = the alpine day
+ * artwork, dark = the same landscape at night; one toggle drives both.
+ */
+export function wallpaperPathForTheme(
+  theme: Theme,
+  wallpapers: Record<WallpaperVariant, string>,
+): string {
+  return wallpapers[wallpaperVariantForTheme(theme)];
+}
+
 export function readStoredTheme(storage: Pick<Storage, 'getItem'> | null = (() => {
   try { return window.localStorage; } catch { return null; }
 })()): Theme | null {
