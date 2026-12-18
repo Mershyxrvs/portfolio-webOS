@@ -46,7 +46,7 @@ afterEach(() => cleanup());
 // v3 ticket 02 supersedes the v2 "Resume" desktop test: Experience is the
 // single merged window (summary/timeline/education/certifications/skills+PDF).
 describe('Experience & Contact windows in the desktop shell', () => {
-  it('opening Experience from the desktop shows the merged document and Download PDF link', async () => {
+  it('opening Experience from the desktop shows the merged document and Download Résumé link', async () => {
     render(<App />);
     unlockLockIfPresent();
     fireEvent.click(screen.getByRole('button', { name: /open experience/i }));
@@ -55,7 +55,7 @@ describe('Experience & Contact windows in the desktop shell', () => {
     for (const cert of content.experience.certifications) {
       expect(within(dialog).getByRole('heading', { name: cert.title })).toBeInTheDocument();
     }
-    const download = within(dialog).getByRole('link', { name: /download pdf/i });
+    const download = within(dialog).getByRole('link', { name: /download résumé/i });
     expect(download.getAttribute('href')).toBe(content.identity.resumePath);
     expect(download).toHaveAttribute('download');
   });
@@ -121,7 +121,18 @@ describe('Experience & Contact windows in the desktop shell', () => {
     fireEvent.click(within(grid).getByRole('button', { name: /open experience/i }));
     const sheet = await screen.findByRole('dialog', { name: /experience/i });
     expect(within(sheet).getByText(content.experience.summary)).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: /download pdf/i })).toHaveAttribute(
+    // v5-09: at phone width (and 200% zoom on desktop, which resolves to the
+    // same narrow layout) every merged section and the résumé action remain
+    // reachable.
+    for (const heading of [
+      content.copy.experience.experienceHeading,
+      content.copy.experience.educationHeading,
+      content.copy.experience.certificationsHeading,
+      content.copy.experience.skillsHeading,
+    ]) {
+      expect(within(sheet).getByRole('region', { name: heading })).toBeInTheDocument();
+    }
+    expect(within(sheet).getByRole('link', { name: /download résumé/i })).toHaveAttribute(
       'href',
       content.identity.resumePath,
     );

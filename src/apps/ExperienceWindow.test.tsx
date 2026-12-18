@@ -52,11 +52,45 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
     }
   });
 
-  it('Download PDF button reuses identity.resumePath with a download attribute', () => {
+  it('Download Résumé button reuses identity.resumePath with a download attribute', () => {
     render(<ExperienceWindow />);
-    const link = screen.getByRole('link', { name: /download pdf/i });
+    const link = screen.getByRole('link', { name: /download résumé/i });
     expect(link.getAttribute('href')).toBe(content.identity.resumePath);
     expect(link).toHaveAttribute('download');
+  });
+
+  // v5-09: one coherent document, not four separate apps.
+  it('presents Work Experience, Education, Certifications and Skills as one merged document', () => {
+    render(<ExperienceWindow />);
+    for (const heading of [
+      content.copy.experience.experienceHeading,
+      content.copy.experience.educationHeading,
+      content.copy.experience.certificationsHeading,
+      content.copy.experience.skillsHeading,
+    ]) {
+      expect(screen.getByRole('region', { name: heading })).toBeInTheDocument();
+    }
+  });
+
+  // v5-09: the mockups invent credentials and education years; content is truth.
+  it('renders exactly the content certifications and education, never mockup-invented entries', () => {
+    render(<ExperienceWindow />);
+    for (const cert of content.experience.certifications) {
+      expect(screen.getByRole('heading', { name: cert.title })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Docker Certified Associate/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Certified Kubernetes Application Developer/i)).not.toBeInTheDocument();
+    for (const edu of content.experience.education) {
+      expect(screen.getByText(edu.institution)).toBeInTheDocument();
+      expect(screen.getByText(edu.period)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('2021 — 2025')).not.toBeInTheDocument();
+  });
+
+  // v5-09: readability at narrow widths / 200% zoom means no clipped text.
+  it('never truncates document text', () => {
+    const { container } = render(<ExperienceWindow />);
+    expect(container.querySelector('.truncate, .line-clamp-1, .line-clamp-2, .line-clamp-3')).toBeNull();
   });
 
   // v4-01 supersedes the shipped-content verify assertion: neither shipped
@@ -104,7 +138,7 @@ describe('Experience window (merged Resume + Certifications, v3 ticket 02)', () 
   it('empty sections render gracefully: header + PDF remain, no cards, certifications empty state shown', () => {
     const empty: ExperienceContent = { summary: '', experience: [], education: [], certifications: [] };
     render(<ExperienceWindow experience={empty} skills={[]} />);
-    expect(screen.getByRole('link', { name: /download pdf/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /download résumé/i })).toBeInTheDocument();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
     expect(screen.getByText(/no certifications/i)).toBeInTheDocument();
   });
