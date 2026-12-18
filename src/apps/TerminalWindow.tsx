@@ -169,7 +169,7 @@ export function TerminalWindow() {
       {/* Prompt+input row is pinned below the scrolling output (not inside
           it), so it stays visible/reachable in a mobile sheet when the soft
           keyboard opens; output autoscrolls to the newest line above. */}
-      <form onSubmit={submit} className="flex shrink-0 items-baseline gap-2 px-3 pb-3 pt-1">
+      <form onSubmit={submit} className="flex min-h-11 shrink-0 items-baseline gap-2 px-3 pb-3 pt-1 max-md:items-center">
         <span aria-hidden="true" className="shrink-0 select-none text-green-400">{copy.prompt}</span>
         <input
           ref={inputRef}
@@ -189,7 +189,7 @@ export function TerminalWindow() {
           autoCapitalize="none"
           enterKeyHint="go"
           spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-[16px] text-neutral-100 caret-green-300 outline-none md:text-[13px]"
+          className="min-w-0 flex-1 bg-transparent text-[16px] text-neutral-100 caret-green-300 outline-none max-md:min-h-11 md:text-[13px]"
         />
       </form>
     </div>

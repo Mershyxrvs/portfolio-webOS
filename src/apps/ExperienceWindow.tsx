@@ -80,7 +80,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
           <a
             href={safeHref(identity.resumePath)}
             download
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 max-md:min-h-11"
           >
             <Download aria-hidden="true" className="h-4 w-4" />
             {copy.downloadPdf}
@@ -217,7 +217,7 @@ export function ExperienceWindow({ experience = content.experience, skills = con
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={fillTemplate(copy.verifyAriaLabel, { title: cert.title })}
-                            className="inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+                            className="inline-flex items-center rounded-full bg-white/60 px-3 py-1 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
                           >
                             {copy.verifyLink}
                           </a>

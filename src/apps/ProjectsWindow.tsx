@@ -25,7 +25,7 @@ import {
 } from '../os/scrollTargetSeam';
 
 const footerActionClass =
-  'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
+  'inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 type ProjectFilter = 'all' | ProjectCategory;
 
@@ -407,7 +407,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(entry.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition focus-visible:outline-2 focus-visible:outline-blue-500 ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 max-md:min-w-11 ${
                   active
                     ? 'bg-indigo-600 text-white ring-indigo-600'
                     : 'bg-white/50 text-neutral-700 ring-black/10 hover:bg-white/80 dark:bg-white/10 dark:text-neutral-200 dark:ring-white/20 dark:hover:bg-white/20'
@@ -477,7 +477,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                         openDetail(project);
                       }}
                       aria-label={fillTemplate(copy.viewProjectLabel, { title: project.title })}
-                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
+                      className="mt-auto inline-flex cursor-pointer items-center gap-1 self-end rounded-full bg-white/60 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-indigo-500/25 transition hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:text-indigo-200 dark:ring-white/20 dark:hover:bg-white/20"
                     >
                       {copy.viewProjectButton}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -507,7 +507,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 type="button"
                 ref={backButtonRef}
                 onClick={dismissDetail}
-                className="self-start rounded-full bg-white/50 px-3 py-1.5 text-sm font-medium ring-1 ring-black/10 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+                className="self-start rounded-full bg-white/50 px-3 py-1.5 text-sm font-medium ring-1 ring-black/10 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
               >
                 <span className="inline-flex items-center gap-1">
                   <ArrowLeft aria-hidden="true" className="h-4 w-4" />

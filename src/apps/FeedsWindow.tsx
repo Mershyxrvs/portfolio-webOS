@@ -455,7 +455,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
               type="button"
               aria-pressed={filter === f}
               onClick={() => selectFilter(f)}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 ${
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 max-md:min-w-11 ${
                 filter === f
                   ? 'bg-neutral-900 text-white ring-neutral-900 dark:bg-white dark:text-neutral-900 dark:ring-white'
                   : 'bg-white/40 text-neutral-700 ring-black/10 hover:bg-white/60 dark:bg-white/10 dark:text-neutral-200 dark:ring-white/20'
@@ -540,7 +540,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           aria-pressed={liked}
                           aria-label={fillTemplate(liked ? copy.likedLabel : copy.likeLabel, { caption: subject })}
                           onClick={() => setLiked(post.id, !liked)}
-                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
+                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:hover:ring-white/20"
                         >
                           <Heart
                             className={liked ? 'h-5 w-5 text-rose-500' : 'h-5 w-5 text-neutral-600 dark:text-neutral-300'}
@@ -553,7 +553,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           type="button"
                           aria-label={fillTemplate(copy.shareLabel, { caption: subject })}
                           onClick={() => void handleShare(post)}
-                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20"
+                          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:hover:ring-white/20"
                         >
                           <Share2 className="h-5 w-5" aria-hidden="true" />
                           <span>{copy.shareButton}</span>
@@ -564,7 +564,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                           aria-label={fillTemplate(bookmarked ? copy.bookmarkedLabel : copy.bookmarkLabel, { caption: subject })}
                           title={bookmarked ? copy.bookmarkedButton : copy.bookmarkButton}
                           onClick={() => toggleBookmark(post.id)}
-                          className={`ml-auto rounded-full p-1.5 ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:ring-white/20 ${
+                          className={`ml-auto rounded-full p-1.5 ring-1 ring-transparent transition hover:ring-black/10 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 max-md:min-w-11 dark:hover:ring-white/20 ${
                             bookmarked ? 'text-indigo-600 dark:text-indigo-300' : 'text-neutral-600 dark:text-neutral-300'
                           }`}
                         >
@@ -601,7 +601,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                 type="button"
                 onClick={loadMore}
                 aria-label={copy.loadMore}
-                className="group relative block w-full overflow-hidden rounded-2xl border border-dashed border-black/15 bg-white/20 text-left transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10"
+                className="group relative block w-full shrink-0 overflow-hidden rounded-2xl border border-dashed border-black/15 bg-white/20 text-left transition hover:bg-white/35 focus-visible:outline-2 focus-visible:outline-blue-500 dark:border-white/20 dark:bg-white/5 dark:hover:bg-white/10"
               >
                 <span aria-hidden="true" className="block max-h-24 overflow-hidden px-3 pt-3 opacity-60">
                   <span className="flex items-center gap-2 text-xs font-semibold">

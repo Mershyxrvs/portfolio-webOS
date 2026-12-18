@@ -159,7 +159,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             type="button"
             ref={primaryRef}
             onClick={() => dismiss(true)}
-            className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 transition hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
+            className="rounded-full bg-white/60 px-4 py-1.5 text-sm font-medium ring-1 ring-black/10 transition hover:bg-white/90 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20"
           >
             {props.cancelLabel}
           </button>
@@ -169,7 +169,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => dismiss(false)}
-              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
+              className="inline-flex items-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11"
             >
               {props.visitLabel}
             </a>
@@ -177,7 +177,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             <button
               type="button"
               disabled
-              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white opacity-50"
+              className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white opacity-50 max-md:min-h-11"
             >
               {props.visitLabel}
             </button>
@@ -189,7 +189,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
             type="button"
             ref={primaryRef}
             onClick={() => dismiss(true)}
-            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500"
+            className="rounded-full bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-500 active:scale-95 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11"
           >
             {props.dismissLabel}
           </button>

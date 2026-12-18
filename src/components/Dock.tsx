@@ -191,7 +191,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
   return (
     <nav
       aria-label={content.copy.shell.dockLabel}
-      className="glass fixed bottom-3 left-1/2 z-[90] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-end gap-2 rounded-[var(--os-radius-xl)] px-3 pb-2 pt-2"
+      className="glass fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[90] flex w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 items-end gap-2 rounded-[var(--os-radius-xl)] px-3 pb-2 pt-2 max-md:flex-wrap max-md:content-center max-md:justify-center max-md:gap-1 max-md:px-2"
       onMouseEnter={onNavMouseEnter}
       onMouseMove={onNavMouseMove}
       onMouseLeave={onNavMouseLeave}
@@ -205,7 +205,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
         >
           <GlassSquircle
             gradient="from-neutral-200/80 to-neutral-400/70 text-white dark:from-neutral-600/80 dark:to-neutral-800/70"
-            className="h-12 w-12 max-md:h-10 max-md:w-10"
+            className="h-12 w-12 max-md:h-11 max-md:w-11"
           >
             <Home className="relative h-6 w-6 max-md:h-5 max-md:w-5" />
           </GlassSquircle>
@@ -237,7 +237,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
             >
               <AppIcon
                 app={app}
-                className="h-12 w-12 max-md:h-10 max-md:w-10"
+                className="h-12 w-12 max-md:h-11 max-md:w-11"
                 iconClassName="h-6 w-6 max-md:h-5 max-md:w-5"
               />
             </span>
@@ -276,7 +276,7 @@ export function Dock({ windowManagerState, onOpenApp, activeAppId, onHome, isMob
           >
             <GlassSquircle
               gradient={`${icon.gradient} text-white`}
-              className="h-12 w-12 max-md:h-10 max-md:w-10"
+              className="h-12 w-12 max-md:h-11 max-md:w-11"
             >
               <Glyph className="relative h-6 w-6 max-md:h-5 max-md:w-5" />
             </GlassSquircle>

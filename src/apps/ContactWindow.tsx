@@ -26,7 +26,7 @@ export interface ContactWindowProps {
 }
 
 const inputClass =
-  'w-full rounded-xl bg-white/70 px-3 py-2 text-sm ring-1 ring-black/15 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-sky-500 dark:bg-white/10 dark:ring-white/20 dark:placeholder:text-neutral-400';
+  'w-full rounded-xl bg-white/70 px-3 py-2 text-sm ring-1 ring-black/15 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-sky-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:placeholder:text-neutral-400';
 
 const errorClass = 'mt-1 text-xs font-medium text-red-700 dark:text-red-300';
 
@@ -153,7 +153,7 @@ export function ContactWindow(props: ContactWindowProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5 p-6 pb-24 text-neutral-800 dark:text-neutral-100 sm:pb-6">
+    <div className="flex flex-col gap-5 p-4 pb-24 text-neutral-800 dark:text-neutral-100 sm:p-6 sm:pb-6">
       <div>
         <h3 className="text-lg font-semibold">{copy.heading}</h3>
         <p className="mt-1 text-sm opacity-80">
@@ -339,7 +339,7 @@ export function ContactWindow(props: ContactWindowProps) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-sky-400 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-sky-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-sky-500 focus-visible:outline-2 focus-visible:outline-sky-400 disabled:opacity-60 max-md:min-h-11"
           >
             <Send aria-hidden="true" className="h-4 w-4" />
             {pending ? copy.sendingButton : copy.sendButton}
