@@ -130,6 +130,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       id: 'fixture-both-links', title: 'Both Links Fixture', description: 'Fixture with both URLs.',
       thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
       githubUrl: 'https://github.com/example/both-links', liveUrl: 'https://example.com/both-links',
+      status: 'live', categories: ['devops'],
     };
     render(<ProjectsWindow projects={[bothLinks]} />);
     openDetail(bothLinks.title);
@@ -155,6 +156,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
       thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
       githubUrl: 'https://github.com/example/github-only',
+      status: 'in-progress', categories: ['aws'],
     };
     render(<ProjectsWindow projects={[githubOnly]} />);
     openDetail(githubOnly.title);
@@ -183,6 +185,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
       thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
       liveUrl: 'https://example.com/live-only',
+      status: 'live', categories: ['devops'],
     };
     render(<ProjectsWindow projects={[liveOnly]} />);
     openDetail(liveOnly.title);
@@ -216,6 +219,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
         description: 'Has neither link and no cover file.',
         thumbnailPath: '',
         technologies: [],
+        status: 'case-study',
+        categories: ['devops'],
         // no overview / highlights / architecture at all
       },
       {
@@ -228,6 +233,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
         highlights: [],
         architecture: [],
         liveUrl: 'https://example.com/empty-detail',
+        status: 'live',
+        categories: ['aws'],
       },
     ];
     render(<ProjectsWindow projects={fixture} />);

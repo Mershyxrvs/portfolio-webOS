@@ -311,13 +311,13 @@ class MockIntersectionObserver {
   disconnect() {}
 }
 
-function makePosts(n: number, prefix = 'gate', baseLikes = 10): FeedPost[] {
+function makePosts(n: number, prefix = 'gate'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
     imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-${String(12 - i).padStart(2, '0')}-15`,
-    likes: baseLikes + i * 7,
+    type: 'activities',
   }));
 }
 
@@ -329,7 +329,7 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     });
   });
 
-  it('focused like button toggles count; focused share button copies link + toasts; like survives a remount (reload)', async () => {
+  it('focused like button toggles local state; focused share button copies link + toasts; like survives a remount (reload)', async () => {
     reducedMotionFlag = true;
     mockMatchMedia();
     const writeText = vi.fn(() => Promise.resolve());
@@ -341,7 +341,7 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     expect(document.activeElement).toBe(like);
     fireEvent.click(like);
     expect(like).toHaveAttribute('aria-pressed', 'true');
-    expect(like.textContent).toContain('11'); // base 10 + 1
+    expect(like.textContent).toBe('Liked'); // local state only, no global count
 
     const shareBtn = screen.getByRole('button', { name: /share post: gate fixture post 1/i });
     shareBtn.focus();
@@ -356,7 +356,7 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     render(<FeedsWindow posts={makePosts(9)} />);
     const reliked = screen.getByRole('button', { name: /liked post: gate fixture post 1/i });
     expect(reliked).toHaveAttribute('aria-pressed', 'true');
-    expect(reliked.textContent).toContain('11');
+    expect(reliked.textContent).toBe('Liked');
     // Per-post isolation: post 2 was never liked.
     expect(screen.getByRole('button', { name: /like post: gate fixture post 2/i })).toHaveAttribute('aria-pressed', 'false');
   });
@@ -384,7 +384,7 @@ describe('ticket 08 gate: feeds keyboard like/share, reload persistence, skeleto
     setLowPower();
     reducedMotionFlag = false;
     mockMatchMedia();
-    render(<FeedsWindow posts={makePosts(1, 'lpburst', 5)} />);
+    render(<FeedsWindow posts={makePosts(1, 'lpburst')} />);
     fireEvent.doubleClick(screen.getByRole('img', { name: /lpburst fixture post 1/i }));
     expect(screen.queryByRole('img', { name: new RegExp(`^${escapeRe(content.copy.feeds.heartBurstLabel)}$`, 'i') })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /liked post: lpburst fixture post 1/i })).toHaveAttribute('aria-pressed', 'true');

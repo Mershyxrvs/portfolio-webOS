@@ -12,6 +12,11 @@ export interface ProjectArchitectureStep {
   tech?: string;
 }
 
+/** Honest project state (v5-01): never "Live" without a verified live URL. */
+export type ProjectStatus = 'live' | 'in-progress' | 'case-study';
+/** Filter-chip categories (v5-01): All / AWS / DevOps / AI. */
+export type ProjectCategory = 'aws' | 'devops' | 'ai';
+
 export interface Project {
   id: string;
   title: string;
@@ -20,6 +25,10 @@ export interface Project {
   technologies: string[];
   githubUrl?: string;
   liveUrl?: string;
+  /** Declared honestly in content (v5-01); rendered as a badge. */
+  status: ProjectStatus;
+  /** Declared per project (v5-01); the Projects filter chips match these. */
+  categories: ProjectCategory[];
   /** Detail-document fields (v3 ticket 04, additive). Missing/empty = section omitted. */
   overview?: string;
   highlights?: string[];
@@ -53,13 +62,17 @@ export interface Language {
   proficiency: string;
 }
 
+/** Feed filter type (v5-01): All / Activities / Guides / Projects. */
+export type FeedPostType = 'activities' | 'guides' | 'projects';
+
 export interface FeedPost {
   id: string;
   imagePath: string;
   caption: string;
   date: string;
-  /** Base like count from content; the viewer's own like adds 1 on top. */
-  likes: number;
+  /** Declared post type (v5-01); drives the Feeds filter chips and tag. */
+  type: FeedPostType;
+  // No global like count: likes are per-visitor and localStorage-only.
 }
 
 export interface Identity {
@@ -196,6 +209,9 @@ export interface UiCopy {
     /** `{caption}` = caption, or the formatted date when the caption is empty. */
     likeLabel: string;
     likedLabel: string;
+    /** Visible heart-button text (v5-01): local state only, never a count. */
+    likeButton: string;
+    likedButton: string;
     shareLabel: string;
     shareButton: string;
     shareTitle: string;
@@ -480,7 +496,7 @@ export const content: PortfolioContent = {
     faviconPath: '/assets/favicon.svg',
     wallpaperPath: '/assets/wallpaper.svg',
     resumePath: '/assets/resume.pdf',
-    email: 'iforgetmyemail001@gmail.com',
+    email: 'soymershy101@gmail.com',
     skills: [
       {
         heading: 'Cloud',
@@ -503,22 +519,50 @@ export const content: PortfolioContent = {
     // v4-01: no separate tools list shipped — skills groups above are the
     // single source; the legacy tools section renders only when non-empty.
     tools: [],
-    // GitHub/LinkedIn/Twitter URLs are pre-existing placeholders kept
-    // intentionally (owner handles unknown; flagged for ticket 06/README).
+    // v5-01: real profiles. No Twitter/X entry ships without a real handle.
     socials: [
-      { id: 'github', label: 'GitHub', url: 'https://github.com/alex-morgan' },
-      { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/alex-morgan' },
-      { id: 'twitter', label: 'Twitter / X', url: 'https://x.com/alexmorgan_dev' },
-      { id: 'email', label: 'Email', url: 'mailto:iforgetmyemail001@gmail.com' },
+      { id: 'github', label: 'GitHub', url: 'https://github.com/Mershyxrvs' },
+      { id: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/kaung-khant-thaw-694134339' },
+      { id: 'email', label: 'Email', url: 'mailto:soymershy101@gmail.com' },
     ],
   },
   projects: [
+    {
+      id: 'demoexam',
+      title: 'demoexam',
+      description:
+        'A timed AWS mock-exam platform: shuffled question sets, autosave and resume, category breakdowns, and an admin question-bank UI.',
+      thumbnailPath: '/assets/project-demoexam.svg',
+      technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
+      // Flagship Case study this round: no invented live/GitHub URLs and no
+      // screenshot. Real links and a screenshot arrive later via content.
+      status: 'case-study',
+      categories: ['devops'],
+      overview:
+        'demoexam is a web app for practising AWS certification exams under real time pressure. It serves timed mock exams with shuffled question sets, saves progress so a sitting can resume after a refresh, breaks results down by exam category, and gives admins a question-bank UI for maintaining the content.',
+      highlights: [
+        'Timed exam sessions with a countdown and a clear submit path.',
+        'Shuffled questions on every attempt, so repeated practice never memorises order.',
+        'Autosave and resume: in-progress answers survive a refresh or reconnect.',
+        'Results broken down by category to show where knowledge is weakest.',
+        'Admin question-bank UI for creating and editing exam questions.',
+      ],
+      architecture: [
+        { title: 'Browser client', description: 'A Vanilla JS front end runs the timed exam, shuffles questions, autosaves answers, and renders the category breakdown.', tech: 'Vanilla JS' },
+        { title: 'API server', description: 'An Express service handles exam sessions, answer autosave/resume, scoring, and the admin question-bank endpoints.', tech: 'Express' },
+        { title: 'Data store', description: 'PostgreSQL holds the question bank, exam attempts, saved answers, and per-category results.', tech: 'PostgreSQL' },
+        { title: 'Admin surface', description: 'An authenticated admin UI edits the question bank that drives the mock exams.', tech: 'Express · Vanilla JS' },
+        { title: 'Delivery', description: 'The app ships as a Docker container, built and deployed by GitHub Actions, and served behind Caddy.', tech: 'Docker · GitHub Actions · Caddy' },
+      ],
+    },
     {
       id: 'serverless-url-shortener',
       title: 'Serverless URL Shortener',
       description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
       thumbnailPath: '/assets/project-1.svg',
       technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci'],
+      status: 'in-progress',
+      categories: ['aws', 'devops'],
       // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
         'A serverless URL shortener built end-to-end on AWS: API Gateway (REST and HTTP v2) fronts Lambda functions backed by DynamoDB with Streams, with S3, CloudFront, and Route53 serving the edge. Cognito handles auth, and the whole stack — security, delivery pipeline, and observability included — is defined in Terraform and runs reproducibly in a local floci lab.',
@@ -543,6 +587,8 @@ export const content: PortfolioContent = {
       description: 'A serverless news aggregator: RSS ingestion flows through API Gateway and Lambda into a styled frontend, all defined in Terraform on floci.',
       thumbnailPath: '/assets/project-2.svg',
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci'],
+      status: 'in-progress',
+      categories: ['aws', 'devops'],
       // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
         'A serverless news aggregator that pulls articles from RSS feeds through API Gateway and Lambda functions and presents them in a styled frontend. CloudWatch provides observability over the ingestion flow, and the infrastructure is declared in Terraform so the whole system runs on floci locally.',
@@ -566,6 +612,8 @@ export const content: PortfolioContent = {
       description: 'A RAG document Q&A app: upload PDFs and get cited, hallucination-resistant answers — Next.js + FastAPI, packaged in Docker.',
       thumbnailPath: '/assets/project-3.svg',
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker'],
+      status: 'in-progress',
+      categories: ['ai', 'aws'],
       // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
         'askmydoc is a retrieval-augmented generation app for asking questions over your own PDFs. Uploaded documents are stored in S3, embedded with AWS Bedrock Titan embeddings, and indexed for retrieval (FAISS/pgvector via LangChain); answers are generated with Claude on Bedrock and returned with citations so responses stay grounded in the source material rather than hallucinated. The Next.js frontend talks to a FastAPI backend, and the whole system is packaged with Docker.',
@@ -590,6 +638,8 @@ export const content: PortfolioContent = {
       description: 'This OS-style portfolio — React, TypeScript, and Tailwind, containerized with Docker and deployed through GitHub Actions CI/CD.',
       thumbnailPath: '/assets/project-4.svg',
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
+      status: 'in-progress',
+      categories: ['devops'],
       // No githubUrl/liveUrl supplied yet: detail footer shows the unavailable popovers.
       overview:
         'This portfolio site doubles as a DevOps practice project: a React + TypeScript + Tailwind app styled as a desktop OS, containerized with Docker, and deployed through a GitHub Actions CI/CD pipeline.',
@@ -612,63 +662,63 @@ export const content: PortfolioContent = {
       imagePath: '/assets/feed-1.svg',
       caption: 'Terraform lab day — the full serverless stack came up on floci with one apply.',
       date: '2026-11-02',
-      likes: 128,
+      type: 'projects',
     },
     {
       id: 'feed-shipped-v2',
       imagePath: '/assets/feed-2.svg',
       caption: 'Docker Compose debugging: service dependencies finally behaving after a networking fix.',
       date: '2026-09-18',
-      likes: 84,
+      type: 'activities',
     },
     {
       id: 'feed-conference',
       imagePath: '/assets/feed-3.svg',
       caption: 'Grafana dashboard wired to Prometheus — booking-flow latency visible at a glance.',
       date: '2026-07-27',
-      likes: 46,
+      type: 'activities',
     },
     {
       id: 'feed-weekend-trail',
       imagePath: '/assets/feed-4.svg',
       caption: 'CI/CD pipeline green: GitHub Actions shipped the portfolio site end to end.',
       date: '2026-06-21',
-      likes: 58,
+      type: 'projects',
     },
     {
       id: 'feed-studio-session',
       imagePath: '/assets/feed-5.svg',
       caption: 'Containerized the FastAPI backend with Docker Compose for local runs.',
       date: '2026-05-17',
-      likes: 91,
+      type: 'activities',
     },
     {
       id: 'feed-city-lights',
       imagePath: '/assets/feed-6.svg',
       caption: 'AWS lab notes: Lambda + API Gateway + DynamoDB Streams, locked down with least-privilege IAM.',
       date: '2026-04-09',
-      likes: 17,
+      type: 'guides',
     },
     {
       id: 'feed-workshop-day',
       imagePath: '/assets/feed-7.svg',
       caption: 'Internship week: rolled back a release the calm way — pipeline, logs, done.',
       date: '2026-03-02',
-      likes: 73,
+      type: 'activities',
     },
     {
       id: 'feed-morning-routine',
       imagePath: '/assets/feed-8.svg',
       caption: 'CloudWatch alarms tuned — the dashboard only pings when it actually matters.',
       date: '2026-02-08',
-      likes: 26,
+      type: 'guides',
     },
     {
       id: 'feed-year-kickoff',
       imagePath: '/assets/feed-9.svg',
       caption: '2026 goals: ship more infrastructure as code, and keep every pipeline green.',
       date: '2026-01-12',
-      likes: 0,
+      type: 'activities',
     },
   ],
   resume: resumeData,
@@ -713,6 +763,8 @@ export const content: PortfolioContent = {
       avatarAlt: '{name} avatar',
       likeLabel: 'Like post: {caption}',
       likedLabel: 'Liked post: {caption}',
+      likeButton: 'Like',
+      likedButton: 'Liked',
       shareLabel: 'Share post: {caption}',
       shareButton: 'Share',
       shareTitle: 'Post by {name}',

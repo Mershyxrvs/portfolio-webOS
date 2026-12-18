@@ -21,7 +21,7 @@ describe('content contract', () => {
     expect(i.role).toBe('Junior DevOps / Cloud Engineer');
     expect(i.location).toBe('Bangkok');
     expect(i.avatarInitials).toBe('M');
-    expect(i.email).toBe('iforgetmyemail001@gmail.com');
+    expect(i.email).toBe('soymershy101@gmail.com');
     expect(i.bio.join(' ')).toContain('ICT graduate with 1.5 years of hands-on cloud and DevOps practice');
     expect(i.bio.join(' ')).toContain('production flight-ticket booking platform');
     expect(i.skills.length).toBeGreaterThan(0);
@@ -53,13 +53,40 @@ describe('content contract', () => {
     ]);
   });
 
-  it('socials have unique ids, labels and well-formed https urls', () => {
+  // v5-01: the placeholder person is gone for good. This contract fails the
+  // moment a stale handle/email/social returns anywhere in the content tree.
+  it('contains no placeholder identity values (v5-01)', () => {
+    const serialized = JSON.stringify(content);
+    for (const forbidden of [/alex-morgan/i, /alexmorgan/i, /iforgetmyemail001/i, /twitter/i, /x\.com/i]) {
+      expect(serialized, `placeholder ${forbidden} absent`).not.toMatch(forbidden);
+    }
+  });
+
+  it('socials are GitHub, LinkedIn and Email with the real URLs (v5-01)', () => {
     assertUnique(content.identity.socials.map((s) => s.id), 'social');
     for (const s of content.identity.socials) {
       expect(s.label.trim()).toBeTruthy();
       expect(isWellFormedUrl(s.url)).toBe(true);
     }
-    expect(content.identity.socials.length).toBeGreaterThan(0);
+    expect(content.identity.socials.map((s) => s.id)).toEqual(['github', 'linkedin', 'email']);
+    expect(content.identity.socials.find((s) => s.id === 'github')?.url).toBe('https://github.com/Mershyxrvs');
+    expect(content.identity.socials.find((s) => s.id === 'linkedin')?.url).toBe(
+      'https://www.linkedin.com/in/kaung-khant-thaw-694134339',
+    );
+    expect(content.identity.socials.find((s) => s.id === 'email')?.url).toBe(
+      'mailto:soymershy101@gmail.com',
+    );
+  });
+
+  // v5-01: the shipped avatar and résumé asset must not carry the old
+  // placeholder person either (avatar initials, PDF title line).
+  it('shipped identity assets carry Mershy, not placeholder initials or name (v5-01)', () => {
+    const avatar = readFileSync(join(process.cwd(), 'public', content.identity.avatarPath.replace(/^\//, '')), 'utf8');
+    expect(avatar).not.toMatch(/>\s*AM\s*</);
+    expect(avatar).toMatch(/>\s*M\s*</);
+    const resume = readFileSync(join(process.cwd(), 'public', content.identity.resumePath.replace(/^\//, '')), 'latin1');
+    expect(resume).not.toMatch(/Alex Morgan/i);
+    expect(resume).toMatch(/Mershy/);
   });
 
   it('projects/certs/feeds have unique ids and required fields', () => {
@@ -109,9 +136,10 @@ describe('content contract', () => {
       expect(f.imagePath).toMatch(/^\//);
       expect(f.caption.trim()).toBeTruthy();
       expect(f.date.trim()).toBeTruthy();
-      // v3-06: every post ships a base like count (integer >= 0).
-      expect(Number.isInteger(f.likes), `feed ${f.id} likes integer`).toBe(true);
-      expect(f.likes, `feed ${f.id} likes >= 0`).toBeGreaterThanOrEqual(0);
+      // v5-01: posts declare their type; likes are per-visitor only, so no
+      // fabricated global count is stored in content.
+      expect(['activities', 'guides', 'projects'], `feed ${f.id} type`).toContain(f.type);
+      expect(f, `feed ${f.id} has no global likes`).not.toHaveProperty('likes');
     }
     // Enough placeholders to demo pagination (initial 4 + at least one more batch).
     expect(content.feedPosts.length).toBeGreaterThan(8);
@@ -193,29 +221,41 @@ describe('content contract', () => {
     expect(edu.period).toBe('2026');
   });
 
-  // v4-01 supersedes the placeholder project set: four real projects with
-  // authored detail content and NO outbound URLs (popover paths cover them).
-  it('projects are the four real slugs with detail content and no URLs (v4-01)', () => {
+  // v5-01 supersedes the v4 project set: demoexam leads as an honest Case
+  // study, every project declares a status + filter categories, and no
+  // project can claim "Live" without a verified live URL.
+  it('projects are the five v5 slugs, demoexam first as a Case study (v5-01)', () => {
     expect(content.projects.map((p) => p.id)).toEqual([
-      'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
+      'demoexam', 'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
     ]);
+    const demo = content.projects[0];
+    expect(demo.title).toBe('demoexam');
+    expect(demo.status).toBe('case-study');
+    expect(demo.liveUrl).toBeUndefined();
+    expect(demo.githubUrl).toBeUndefined();
+    expect(demo.technologies).toEqual(
+      expect.arrayContaining(['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy']),
+    );
     for (const p of content.projects) {
-      expect(p.githubUrl, `${p.id} githubUrl absent`).toBeUndefined();
-      expect(p.liveUrl, `${p.id} liveUrl absent`).toBeUndefined();
+      expect(['live', 'in-progress', 'case-study'], `${p.id} status`).toContain(p.status);
+      expect(p.categories.length, `${p.id} categories`).toBeGreaterThan(0);
+      for (const category of p.categories) expect(['aws', 'devops', 'ai']).toContain(category);
+      // Honest URL-or-status contract: a project without a verified live URL
+      // is never labeled Live (an explicit status is always declared).
+      if (!p.liveUrl) expect(p.status, `${p.id} not Live without a URL`).not.toBe('live');
+      expect(p.thumbnailPath).toMatch(/^\//);
       expect(p.overview?.trim()).toBeTruthy();
       expect(p.highlights?.length).toBeGreaterThan(0);
       expect(p.architecture?.length).toBeGreaterThan(0);
       expect(p.technologies.length).toBeGreaterThan(0);
     }
-    expect(content.projects[0].technologies).toContain('Terraform');
-    expect(content.projects[2].title).toBe('askmydoc');
+    expect(content.projects.filter((p) => p.categories.includes('ai')).map((p) => p.id)).toEqual(['askmydoc']);
   });
 
-  // v4-01 supersedes placeholder feed copy: DevOps captions, 2026 dates,
-  // base likes preserved per post position.
-  it('feed posts are DevOps-recaptioned with 2026 dates and preserved likes (v4-01)', () => {
+  // v5-01 supersedes the v4 like-count assertion: posts keep their DevOps
+  // captions and 2026 dates, but no fabricated global like count ships.
+  it('feed posts keep 2026 DevOps captions without global like counts (v5-01)', () => {
     expect(content.feedPosts).toHaveLength(9);
-    expect(content.feedPosts.map((f) => f.likes)).toEqual([128, 84, 46, 58, 91, 17, 73, 26, 0]);
     for (const f of content.feedPosts) {
       expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
     }

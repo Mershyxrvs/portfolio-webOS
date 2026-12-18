@@ -113,13 +113,13 @@ describe('popover first-frame position (item 11)', () => {
   });
 });
 
-function makePosts(n: number, prefix = 'tap', baseLikes = 20): FeedPost[] {
+function makePosts(n: number, prefix = 'tap'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
     imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-12-15`,
-    likes: baseLikes + i,
+    type: 'activities',
   }));
 }
 
@@ -135,23 +135,23 @@ describe('feeds mobile double-tap (item 10)', () => {
     expect(screen.getByRole('img', { name: /^liked$/i })).toBeInTheDocument();
     const liked = screen.getByRole('button', { name: /liked post: tap fixture post 1/i });
     expect(liked).toHaveAttribute('aria-pressed', 'true');
-    expect(liked.textContent).toContain('21'); // base 20 + 1 max
+    expect(liked.textContent).toBe('Liked'); // local state only, no global count
 
     // Synthesized dblclick right after the touch pair must not double-toggle.
     fireEvent.doubleClick(screen.getByRole('img', { name: /tap fixture post 1/i }));
     const still = screen.getByRole('button', { name: /liked post: tap fixture post 1/i });
     expect(still).toHaveAttribute('aria-pressed', 'true');
-    expect(still.textContent).toContain('21');
+    expect(still.textContent).toBe('Liked');
   });
 
-  it('mouse double-click still likes once (idempotent, count +1 max)', () => {
-    render(<FeedsWindow posts={makePosts(1, 'mouse', 5)} />);
+  it('mouse double-click still likes once (idempotent)', () => {
+    render(<FeedsWindow posts={makePosts(1, 'mouse')} />);
     fireEvent.doubleClick(screen.getByRole('img', { name: /mouse fixture post 1/i }));
     const liked = screen.getByRole('button', { name: /liked post: mouse fixture post 1/i });
-    expect(liked.textContent).toContain('6');
+    expect(liked.textContent).toBe('Liked');
     fireEvent.doubleClick(screen.getByRole('img', { name: /mouse fixture post 1/i }));
     const still = screen.getByRole('button', { name: /liked post: mouse fixture post 1/i });
     expect(still).toHaveAttribute('aria-pressed', 'true');
-    expect(still.textContent).toContain('6');
+    expect(still.textContent).toBe('Liked');
   });
 });

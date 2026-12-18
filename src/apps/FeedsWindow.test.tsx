@@ -46,13 +46,13 @@ function triggerSentinel() {
   act(() => ioCallback?.([{ isIntersecting: true }]));
 }
 
-function makePosts(n: number, prefix = 'p', baseLikes = 10): FeedPost[] {
+function makePosts(n: number, prefix = 'p'): FeedPost[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${prefix}-${i + 1}`,
     imagePath: `/assets/feed-${(i % 3) + 1}.svg`,
     caption: `${prefix} fixture post ${i + 1}`,
     date: `2025-${String(12 - i).padStart(2, '0')}-15`,
-    likes: baseLikes + i * 7,
+    type: 'activities',
   }));
 }
 
@@ -192,20 +192,19 @@ describe('Feeds stream (v3-06: pagination)', () => {
 });
 
 describe('Feeds stream (v3-06: like)', () => {
-  it('heart button toggles liked state and count = base + (liked ? 1 : 0), isolated per post', () => {
-    render(<FeedsWindow posts={makePosts(3, 'like', 12)} />);
+  it('heart button toggles local liked state with no fabricated count, isolated per post', () => {
+    render(<FeedsWindow posts={makePosts(3, 'like')} />);
     const likeFirst = screen.getByRole('button', { name: /like post: like fixture post 1/i });
     const likeSecond = screen.getByRole('button', { name: /like post: like fixture post 2/i });
     expect(likeFirst).toHaveAttribute('aria-pressed', 'false');
-    expect(likeFirst.textContent).toContain('12');
-    expect(likeSecond.textContent).toContain('19');
+    // v5-01: the heart reports the visitor's own state, never a global number.
+    expect(likeFirst.textContent).toBe('Like');
+    expect(likeSecond.textContent).toBe('Like');
 
     fireEvent.click(likeFirst);
-    expect(screen.getByRole('button', { name: /liked post: like fixture post 1/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /liked post: like fixture post 1/i }).textContent).toContain('13');
+    const likedFirst = screen.getByRole('button', { name: /liked post: like fixture post 1/i });
+    expect(likedFirst).toHaveAttribute('aria-pressed', 'true');
+    expect(likedFirst.textContent).toBe('Liked');
     // Isolation: the other post is untouched.
     expect(screen.getByRole('button', { name: /like post: like fixture post 2/i })).toHaveAttribute(
       'aria-pressed',
@@ -215,19 +214,19 @@ describe('Feeds stream (v3-06: like)', () => {
     fireEvent.click(screen.getByRole('button', { name: /liked post: like fixture post 1/i }));
     const backAgain = screen.getByRole('button', { name: /like post: like fixture post 1/i });
     expect(backAgain).toHaveAttribute('aria-pressed', 'false');
-    expect(backAgain.textContent).toContain('12');
+    expect(backAgain.textContent).toBe('Like');
   });
 
   it('likes persist across remount via localStorage', () => {
-    render(<FeedsWindow posts={makePosts(2, 'persist', 30)} />);
+    render(<FeedsWindow posts={makePosts(2, 'persist')} />);
     fireEvent.click(screen.getByRole('button', { name: /like post: persist fixture post 2/i }));
     expect(JSON.parse(localStorage.getItem(FEED_LIKES_STORAGE_KEY) ?? 'null')).toEqual(['persist-2']);
 
     cleanup();
-    render(<FeedsWindow posts={makePosts(2, 'persist', 30)} />);
+    render(<FeedsWindow posts={makePosts(2, 'persist')} />);
     const liked = screen.getByRole('button', { name: /liked post: persist fixture post 2/i });
     expect(liked).toHaveAttribute('aria-pressed', 'true');
-    expect(liked.textContent).toContain('38'); // base 37 + 1
+    expect(liked.textContent).toBe('Liked');
     expect(screen.getByRole('button', { name: /like post: persist fixture post 1/i })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -236,14 +235,14 @@ describe('Feeds stream (v3-06: like)', () => {
 
   it('corrupted or absent stored likes degrade to unliked', () => {
     localStorage.setItem(FEED_LIKES_STORAGE_KEY, 'not-json{{{');
-    render(<FeedsWindow posts={makePosts(1, 'corrupt', 5)} />);
+    render(<FeedsWindow posts={makePosts(1, 'corrupt')} />);
     expect(screen.getByRole('button', { name: /like post: corrupt fixture post 1/i })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
     cleanup();
     localStorage.setItem(FEED_LIKES_STORAGE_KEY, JSON.stringify({ liked: 'persist-2' }));
-    render(<FeedsWindow posts={makePosts(1, 'corrupt', 5)} />);
+    render(<FeedsWindow posts={makePosts(1, 'corrupt')} />);
     expect(screen.getByRole('button', { name: /like post: corrupt fixture post 1/i })).toHaveAttribute(
       'aria-pressed',
       'false',
@@ -254,7 +253,7 @@ describe('Feeds stream (v3-06: like)', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });
-    render(<FeedsWindow posts={makePosts(1, 'privmode', 5)} />);
+    render(<FeedsWindow posts={makePosts(1, 'privmode')} />);
     expect(screen.getByRole('button', { name: /like post: privmode fixture post 1/i })).toBeInTheDocument();
     // Toggling still works in-memory even though persistence fails.
     fireEvent.click(screen.getByRole('button', { name: /like post: privmode fixture post 1/i }));
@@ -268,7 +267,7 @@ describe('Feeds stream (v3-06: like)', () => {
     reducedMotion = false;
     mockMatchMedia();
     vi.useFakeTimers();
-    render(<FeedsWindow posts={makePosts(2, 'burst', 20)} />);
+    render(<FeedsWindow posts={makePosts(2, 'burst')} />);
     const img = screen.getByRole('img', { name: /burst fixture post 1/i });
     fireEvent.doubleClick(img);
     expect(screen.getByRole('img', { name: /^liked$/i })).toBeInTheDocument();
@@ -282,11 +281,11 @@ describe('Feeds stream (v3-06: like)', () => {
     fireEvent.doubleClick(screen.getByRole('img', { name: /burst fixture post 1/i }));
     const still = screen.getByRole('button', { name: /liked post: burst fixture post 1/i });
     expect(still).toHaveAttribute('aria-pressed', 'true');
-    expect(still.textContent).toContain('21'); // base 20 + 1, never unliked, never double-counted
+    expect(still.textContent).toBe('Liked'); // never unliked, never double-counted
   });
 
   it('with reduced motion the burst is gated off but double-click still likes', () => {
-    render(<FeedsWindow posts={makePosts(1, 'calm', 3)} />);
+    render(<FeedsWindow posts={makePosts(1, 'calm')} />);
     fireEvent.doubleClick(screen.getByRole('img', { name: /calm fixture post 1/i }));
     expect(screen.queryByRole('img', { name: /^liked$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /liked post: calm fixture post 1/i })).toHaveAttribute(
@@ -351,7 +350,7 @@ describe('Feeds stream (v3-06: share)', () => {
 
 describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   it('empty caption and missing image render the gradient fallback, date, and named like/share actions', () => {
-    const posts: FeedPost[] = [{ id: 'edge-empty', imagePath: '', caption: '', date: '2025-01-05', likes: 0 }];
+    const posts: FeedPost[] = [{ id: 'edge-empty', imagePath: '', caption: '', date: '2025-01-05', type: 'activities' }];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText('Jan 5, 2025')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /feed post image/i })).toBeInTheDocument();
@@ -363,7 +362,7 @@ describe('Feeds stream (v3-06: edge cases + scroll preservation)', () => {
   it('very long caption renders in full in the stream', () => {
     const longCaption = `Long update ${'with-an-unbroken-token-'.repeat(30)}${'word '.repeat(60)}end.`;
     const posts: FeedPost[] = [
-      { id: 'edge-long', imagePath: '/assets/feed-3.svg', caption: longCaption, date: '2025-06-15', likes: 9 },
+      { id: 'edge-long', imagePath: '/assets/feed-3.svg', caption: longCaption, date: '2025-06-15', type: 'activities' },
     ];
     render(<FeedsWindow posts={posts} />);
     expect(screen.getByText(longCaption)).toBeInTheDocument();

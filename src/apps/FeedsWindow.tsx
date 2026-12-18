@@ -411,7 +411,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                             fill={liked ? 'currentColor' : 'none'}
                             aria-hidden="true"
                           />
-                          <span>{post.likes + (liked ? 1 : 0)}</span>
+                          <span>{liked ? copy.likedButton : copy.likeButton}</span>
                         </button>
                         <button
                           type="button"
