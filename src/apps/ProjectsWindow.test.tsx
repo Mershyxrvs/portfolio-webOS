@@ -8,7 +8,6 @@ beforeEach(() => resetProjectDetailViewStateForTests());
 afterEach(() => cleanup());
 
 const copy = content.copy.projects;
-const unavailable = content.copy.confirmPopover;
 
 function cardFor(title: string): HTMLElement {
   const heading = screen.getByRole('heading', { name: title });
@@ -49,8 +48,12 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       for (const tech of project.technologies) {
         expect(within(card).getByText(tech)).toBeInTheDocument();
       }
-      const cover = within(card).getByRole('img', { name: new RegExp(`${project.title} cover`) });
-      expect(cover).toHaveAttribute('src', project.thumbnailPath);
+      const cover = within(card).getByRole('img', { name: new RegExp(`${project.title}.*cover`, 'i') });
+      if (project.thumbnailPath) {
+        expect(cover).toHaveAttribute('src', project.thumbnailPath);
+      } else {
+        expect(cover.getAttribute('aria-label')).toMatch(/architecture cover|topic cover/i);
+      }
       // v3 Q8 ruling: card-level GitHub/live buttons are gone from cards.
       expect(within(card).queryByRole('link')).not.toBeInTheDocument();
       expect(within(card).getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title: project.title }) })).toBeInTheDocument();
@@ -67,7 +70,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
 
     const detail = detailSection(project.title);
     // Cover banner + title/description/tags.
-    expect(within(detail).getByRole('img', { name: new RegExp(`${project.title} cover`) })).toHaveAttribute('src', project.thumbnailPath);
+    expect(within(detail).getByRole('img', { name: new RegExp(`${project.title}.*cover`, 'i') })).toBeInTheDocument();
     expect(within(detail).getByRole('heading', { name: project.title, level: 2 })).toBeInTheDocument();
     expect(within(detail).getByText(project.description)).toBeInTheDocument();
     // Overview.
@@ -95,9 +98,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     for (const h of project.highlights!) {
       expect(within(detail).getByText(h)).toBeInTheDocument();
     }
-    // Tech chips render once (under the title); the duplicate bottom
-    // "Tech stack" section was removed as redundant (polish pass).
-    expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
+    // Tech chips render in the explicit Tech stack section (v5-07).
+    expect(within(detail).getByRole('heading', { name: copy.techStackHeading })).toBeInTheDocument();
     for (const tech of project.technologies) {
       expect(within(detail).getAllByText(tech).length).toBeGreaterThan(0);
     }
@@ -151,7 +153,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(github.querySelector('svg')).not.toBeNull();
   });
 
-  it('missing live URL: View Live button is always rendered and shows the unavailable popover (focus-safe, Esc returns focus)', async () => {
+  it('missing live URL: no dead View Live control is rendered; the existing GitHub link still works', () => {
     const githubOnly: Project = {
       id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
       thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
@@ -162,25 +164,15 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     openDetail(githubOnly.title);
     const detail = detailSection(githubOnly.title);
 
-    const liveBtn = within(detail).getByRole('button', { name: new RegExp(`view live.*${githubOnly.title}`, 'i') });
+    expect(within(detail).queryByRole('button', { name: /view live/i })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link', { name: /view live/i })).not.toBeInTheDocument();
     // GitHub side is a real link here.
     expect(within(detail).getByRole('link', { name: new RegExp(`github.*${githubOnly.title}`, 'i') })).toHaveAttribute('href', githubOnly.githubUrl);
 
-    fireEvent.click(liveBtn);
-    expect(await screen.findByText(unavailable.unavailableTitle)).toBeInTheDocument();
-    expect(screen.getByText(unavailable.unavailableBody)).toBeInTheDocument();
-    const dismiss = screen.getByRole('button', { name: unavailable.unavailableDismiss });
-    expect(document.activeElement).toBe(dismiss);
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(unavailable.unavailableTitle)).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(liveBtn);
-
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
   });
 
-  it('missing github URL: GitHub button shows the unavailable popover, dismissed by its OK button', async () => {
+  it('missing github URL: no dead GitHub control is rendered; the existing live link still works', () => {
     const liveOnly: Project = {
       id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
       thumbnailPath: '/assets/project-1.svg', technologies: ['TypeScript'],
@@ -192,21 +184,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     const detail = detailSection(liveOnly.title);
 
     expect(within(detail).getByRole('link', { name: new RegExp(`view live.*${liveOnly.title}`, 'i') })).toHaveAttribute('href', liveOnly.liveUrl);
-    const githubBtn = within(detail).getByRole('button', { name: new RegExp(`github.*${liveOnly.title}`, 'i') });
+    expect(within(detail).queryByRole('button', { name: /github/i })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link', { name: /github/i })).not.toBeInTheDocument();
-
-    fireEvent.click(githubBtn);
-    expect(await screen.findByText(unavailable.unavailableTitle)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: unavailable.unavailableDismiss }));
-    await waitFor(() => expect(screen.queryByText(unavailable.unavailableTitle)).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(githubBtn);
-
-    // Reopen and dismiss via outside click.
-    fireEvent.click(githubBtn);
-    expect(await screen.findByText(unavailable.unavailableTitle)).toBeInTheDocument();
-    fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(screen.queryByText(unavailable.unavailableTitle)).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(githubBtn);
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
   });
@@ -240,25 +219,22 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     render(<ProjectsWindow projects={fixture} />);
 
     const bareCard = cardFor('Bare Fixture Project');
-    expect(within(bareCard).queryByRole('img')).not.toBeInTheDocument();
+    // No supplied image, but a composed topic cover from the project's own title.
+    expect(bareCard.querySelector('img')).toBeNull();
+    expect(within(bareCard).getByRole('img', { name: /Bare Fixture Project topic cover/i })).toBeInTheDocument();
     expect(within(bareCard).queryByRole('link')).not.toBeInTheDocument();
 
     openDetail('Bare Fixture Project');
     let detail = detailSection('Bare Fixture Project');
-    expect(within(detail).queryByRole('img')).not.toBeInTheDocument();
+    expect(detail.querySelector('img')).toBeNull();
+    expect(within(detail).getByRole('img', { name: /Bare Fixture Project topic cover/i })).toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.overviewHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.highlightsHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
-    // Both footer buttons always rendered; missing URLs pop the unavailable variant.
-    const liveBtn = within(detail).getByRole('button', { name: /view live.*Bare Fixture Project/i });
-    const githubBtn = within(detail).getByRole('button', { name: /github.*Bare Fixture Project/i });
-    fireEvent.click(liveBtn);
-    expect(await screen.findByText(unavailable.unavailableTitle)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: unavailable.unavailableDismiss }));
-    fireEvent.click(githubBtn);
-    expect(await screen.findByText(unavailable.unavailableTitle)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: unavailable.unavailableDismiss }));
+    // No dead-link controls: the footer only exists for URLs that exist.
+    expect(within(detail).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
+    expect(within(detail).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
 
     openDetail('Empty Detail Fixture');
@@ -266,9 +242,10 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).queryByRole('heading', { name: copy.overviewHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.highlightsHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
-    expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
+    // Technologies are still present, so the Tech stack section renders.
+    expect(within(detail).getByRole('heading', { name: copy.techStackHeading })).toBeInTheDocument();
     expect(within(detail).getByRole('link', { name: /view live.*Empty Detail Fixture/i })).toHaveAttribute('href', 'https://example.com/empty-detail');
-    expect(within(detail).getByRole('button', { name: /github.*Empty Detail Fixture/i })).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: /github.*Empty Detail Fixture/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });

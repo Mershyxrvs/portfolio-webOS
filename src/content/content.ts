@@ -21,7 +21,12 @@ export interface Project {
   id: string;
   title: string;
   description: string;
-  thumbnailPath: string;
+  /**
+   * Supplied screenshot/cover asset (v5-07). Optional: projects without one
+   * render a composed architecture/topic cover from their own data instead
+   * of a generic gradient placeholder.
+   */
+  thumbnailPath?: string;
   technologies: string[];
   githubUrl?: string;
   liveUrl?: string;
@@ -29,6 +34,8 @@ export interface Project {
   status: ProjectStatus;
   /** Declared per project (v5-01); the Projects filter chips match these. */
   categories: ProjectCategory[];
+  /** The lead project, styled and ordered first in Projects (v5-07). */
+  flagship?: boolean;
   /** Detail-document fields (v3 ticket 04, additive). Missing/empty = section omitted. */
   overview?: string;
   highlights?: string[];
@@ -180,16 +187,35 @@ export interface UiCopy {
     avatarAlt: string;
   };
   projects: {
+    heading: string;
+    subtitle: string;
+    /** Total-count pill template; `{count}` filled at render. */
+    projectsCount: string;
+    filtersLabel: string;
+    filterAll: string;
+    filterAws: string;
+    filterDevops: string;
+    filterAi: string;
+    /** Shown when the selected filter matches no project. */
+    filterEmpty: string;
+    flagshipLabel: string;
+    statusLive: string;
+    statusInProgress: string;
+    statusCaseStudy: string;
     emptyState: string;
     githubLink: string;
     liveDemoLink: string;
     coverAlt: string;
+    /** Composed cover aria-label templates for projects without a screenshot. */
+    architectureCoverAlt: string;
+    topicCoverAlt: string;
     technologiesLabel: string;
     githubAriaLabel: string;
     liveDemoAriaLabel: string;
     /** Project-detail document copy (v3 ticket 04). */
     backLabel: string;
     viewProjectLabel: string;
+    viewProjectButton: string;
     detailLabel: string;
     overviewHeading: string;
     highlightsHeading: string;
@@ -575,6 +601,7 @@ export const content: PortfolioContent = {
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
       // Flagship Case study this round: no invented live/GitHub URLs and no
       // screenshot. Real links and a screenshot arrive later via content.
+      flagship: true,
       status: 'case-study',
       categories: ['devops'],
       overview:
@@ -598,7 +625,6 @@ export const content: PortfolioContent = {
       id: 'serverless-url-shortener',
       title: 'Serverless URL Shortener',
       description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
-      thumbnailPath: '/assets/project-1.svg',
       technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -624,7 +650,6 @@ export const content: PortfolioContent = {
       id: 'news-aggregator',
       title: 'News Aggregator',
       description: 'A serverless news aggregator: RSS ingestion flows through API Gateway and Lambda into a styled frontend, all defined in Terraform on floci.',
-      thumbnailPath: '/assets/project-2.svg',
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -649,7 +674,6 @@ export const content: PortfolioContent = {
       id: 'askmydoc',
       title: 'askmydoc',
       description: 'A RAG document Q&A app: upload PDFs and get cited, hallucination-resistant answers — Next.js + FastAPI, packaged in Docker.',
-      thumbnailPath: '/assets/project-3.svg',
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker'],
       status: 'in-progress',
       categories: ['ai', 'aws'],
@@ -675,7 +699,6 @@ export const content: PortfolioContent = {
       id: 'portfolio-site',
       title: 'Portfolio & DevOps Practice Site',
       description: 'This OS-style portfolio — React, TypeScript, and Tailwind, containerized with Docker and deployed through GitHub Actions CI/CD.',
-      thumbnailPath: '/assets/project-4.svg',
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
       status: 'in-progress',
       categories: ['devops'],
@@ -791,15 +814,31 @@ export const content: PortfolioContent = {
       avatarAlt: '{name} avatar',
     },
     projects: {
+      heading: 'My Projects',
+      subtitle: 'Selected work in DevOps, cloud, and full-stack — built, containerized, and deployed.',
+      projectsCount: '{count} projects',
+      filtersLabel: 'Filter projects',
+      filterAll: 'All',
+      filterAws: 'AWS',
+      filterDevops: 'DevOps',
+      filterAi: 'AI',
+      filterEmpty: 'No projects in this category yet. Try another filter.',
+      flagshipLabel: 'Flagship',
+      statusLive: 'Live',
+      statusInProgress: 'In progress',
+      statusCaseStudy: 'Case study',
       emptyState: 'No projects yet. Add an entry to the content module and a card appears here.',
       githubLink: 'GitHub',
       liveDemoLink: 'Live demo',
       coverAlt: '{title} cover',
+      architectureCoverAlt: '{title} architecture cover',
+      topicCoverAlt: '{title} topic cover',
       technologiesLabel: '{title} technologies',
       githubAriaLabel: 'GitHub repository for {title}',
       liveDemoAriaLabel: 'Live demo for {title}',
       backLabel: '← Back to projects',
       viewProjectLabel: 'View project: {title}',
+      viewProjectButton: 'View project',
       detailLabel: '{title} project detail',
       overviewHeading: 'Overview',
       highlightsHeading: 'Highlights',
@@ -1148,7 +1187,7 @@ export function assetPaths(c: PortfolioContent = content): string[] {
     c.identity.wallpaperDayPath,
     c.identity.wallpaperNightPath,
     c.identity.resumePath,
-    ...c.projects.map((p) => p.thumbnailPath),
+    ...c.projects.flatMap((p) => (p.thumbnailPath ? [p.thumbnailPath] : [])),
     ...c.feedPosts.flatMap((f) => (f.imagePath ? [f.imagePath] : [])),
   ];
 }

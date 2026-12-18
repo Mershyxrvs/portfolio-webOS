@@ -108,8 +108,8 @@ describe('mobile home-screen shell (public UI seam)', () => {
       expect(sheet).toBeInTheDocument();
       // Sheet content is reachable: titled header + a closable control whose
       // activation returns to the grid (visual scroll styling is manual-only).
-      // Level 2 = the sheet's titled header (v3-02: Experience content also has an "Experience" section heading).
-      expect(within(sheet).getByRole('heading', { name: new RegExp(app.title, 'i'), level: 2 })).toBeInTheDocument();
+      // Level 2 = the sheet's titled header (v3-02: Experience content also has an "Experience" section heading; v5-07 adds "My Projects").
+      expect(within(sheet).getAllByRole('heading', { name: new RegExp(app.title, 'i'), level: 2 }).length).toBeGreaterThan(0);
       const closeBtn = within(sheet).getByRole('button', { name: new RegExp(`close ${app.title}`, 'i') });
       closeBtn.focus();
       expect(document.activeElement).toBe(closeBtn);

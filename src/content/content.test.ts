@@ -96,8 +96,10 @@ describe('content contract', () => {
     for (const p of content.projects) {
       expect(p.title.trim()).toBeTruthy();
       expect(p.description.trim()).toBeTruthy();
-      expect(p.thumbnailPath).toMatch(/^\//);
-      expect(p.thumbnailPath.trim()).toBe(p.thumbnailPath);
+      if (p.thumbnailPath !== undefined) {
+        expect(p.thumbnailPath).toMatch(/^\//);
+        expect(p.thumbnailPath.trim()).toBe(p.thumbnailPath);
+      }
       for (const tech of p.technologies) expect(tech.trim()).toBeTruthy();
       // Optional links: absent is canonical; empty string is invalid.
       if (p.githubUrl !== undefined) {
@@ -246,7 +248,9 @@ describe('content contract', () => {
       // Honest URL-or-status contract: a project without a verified live URL
       // is never labeled Live (an explicit status is always declared).
       if (!p.liveUrl) expect(p.status, `${p.id} not Live without a URL`).not.toBe('live');
-      expect(p.thumbnailPath).toMatch(/^\//);
+      // v5-07: a supplied cover asset is optional; without one the app
+      // composes an architecture/topic cover from this same project data.
+      if (p.thumbnailPath !== undefined) expect(p.thumbnailPath).toMatch(/^\//);
       expect(p.overview?.trim()).toBeTruthy();
       expect(p.highlights?.length).toBeGreaterThan(0);
       expect(p.architecture?.length).toBeGreaterThan(0);
