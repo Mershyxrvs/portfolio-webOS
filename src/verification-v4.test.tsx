@@ -212,8 +212,8 @@ describe('v4 gate: Experience (flyqm, trophy certs, AWS in-progress, OCI, PDF)',
   });
 });
 
-describe('v4 gate: Projects detail architecture + dead-link popover trap + Back focus', () => {
-  it('askmydoc detail shows architecture steps in content order; GitHub dead button pops unavailable variant, Tab trapped, Esc returns focus; Back returns focus to card', async () => {
+describe('v4 gate: Projects detail architecture + Back focus', () => {
+  it('askmydoc detail shows architecture steps in content order without dead-link controls; Back returns focus to card', async () => {
     await renderApp();
     fireEvent.click(dockButton('Projects'));
     const dialog = await screen.findByRole('dialog', { name: /projects/i });
@@ -232,17 +232,9 @@ describe('v4 gate: Projects detail architecture + dead-link popover trap + Back 
       lastIdx = idx;
     }
 
-    const githubBtn = within(dialog).getByRole('button', { name: new RegExp(`github.*${escapeRe(project.title)}`, 'i') });
-    fireEvent.click(githubBtn);
-    const pop = content.copy.confirmPopover;
-    expect(await screen.findByText(pop.unavailableTitle)).toBeInTheDocument();
-    const ok = screen.getByRole('button', { name: pop.unavailableDismiss });
-    expect(document.activeElement).toBe(ok);
-    fireEvent.keyDown(ok, { key: 'Tab' });
-    expect(document.activeElement).toBe(ok); // single-button trap wraps onto itself
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText(pop.unavailableTitle)).not.toBeInTheDocument());
-    expect(document.activeElement).toBe(githubBtn);
+    // v5-07: no URL shipped, so no dead GitHub/live control exists.
+    expect(within(dialog).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
 
     back.focus();
     fireEvent.click(back);

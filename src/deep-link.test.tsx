@@ -56,6 +56,10 @@ describe('deep-link router (shell integration)', () => {
       await screen.findByRole('region', { name: `${project.title} project detail` }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument();
+    // The deep link focuses the opened detail so keyboard users land there.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /back to projects/i })),
+    );
   });
 
   it('a feeds link opens Feeds at the named post, loading past the first batch', async () => {
