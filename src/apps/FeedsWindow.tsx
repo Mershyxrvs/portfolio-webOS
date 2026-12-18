@@ -187,7 +187,7 @@ function PostCover({ post }: { post: FeedPost }) {
         src={cover.src}
         alt={alt}
         draggable={false}
-        className="aspect-[16/10] w-full object-cover"
+        className="aspect-video w-full object-cover"
       />
     );
   }
@@ -195,7 +195,7 @@ function PostCover({ post }: { post: FeedPost }) {
     <div
       role="img"
       aria-label={alt}
-      className={`relative flex aspect-[16/10] w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${POST_TYPE_STYLES[post.type].cover}`}
+      className={`relative flex aspect-video w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${POST_TYPE_STYLES[post.type].cover}`}
     >
       <span
         aria-hidden="true"
@@ -503,19 +503,21 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                 return (
                   <li key={post.id} className="min-w-0" data-feed-post-id={post.id}>
                     <article className={`overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20 ${highlightedPostId === post.id ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}>
-                      <div className="flex items-center gap-2 px-3 pt-3">
+                      <div className="flex items-center gap-2.5 px-3 pt-3">
                         <img
                           src={identity.avatar3dPath}
                           alt=""
-                          className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/20"
+                          className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/20"
                         />
-                        <span className="text-sm font-semibold">{identity.name}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${POST_TYPE_STYLES[post.type].pill}`}>
+                        <div className="min-w-0">
+                          <span className="block truncate text-sm font-semibold leading-tight">{identity.name}</span>
+                          <time dateTime={post.date} className="block text-[11px] text-neutral-600 dark:text-neutral-400">
+                            {formatFeedDate(post.date)}
+                          </time>
+                        </div>
+                        <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${POST_TYPE_STYLES[post.type].pill}`}>
                           {copy.typeLabels[post.type]}
                         </span>
-                        <time dateTime={post.date} className="ml-auto text-[11px] text-neutral-600 dark:text-neutral-400">
-                          {formatFeedDate(post.date)}
-                        </time>
                       </div>
 
                       {post.caption.trim() && (
@@ -609,7 +611,7 @@ export function FeedsWindow({ posts = content.feedPosts, identity = content.iden
                     aria-hidden="true"
                     className={`overflow-hidden rounded-2xl bg-white/40 ring-1 ring-black/10 dark:bg-white/10 dark:ring-white/20 ${motionDisabled ? '' : 'animate-pulse'}`}
                   >
-                    <div className="aspect-[16/10] w-full bg-neutral-300/50 dark:bg-neutral-600/40" />
+                    <div className="aspect-video w-full bg-neutral-300/50 dark:bg-neutral-600/40" />
                     <div className="space-y-2 p-3">
                       <div className="h-3 w-2/5 rounded bg-neutral-300/60 dark:bg-neutral-600/50" />
                       <div className="h-3 w-3/4 rounded bg-neutral-300/60 dark:bg-neutral-600/50" />

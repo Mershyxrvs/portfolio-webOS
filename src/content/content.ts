@@ -1198,6 +1198,15 @@ export function safeHref(value: string | undefined): string | undefined {
   return isWellFormedUrl(trimmed) ? trimmed : undefined;
 }
 
+/**
+ * Honest status for display (v5-parity): a project is only ever shown as Live
+ * when it actually supplies a well-formed live URL. A declared `live` status
+ * with no URL degrades to Case study, so the badge can never overclaim.
+ */
+export function resolveProjectStatus(project: Pick<Project, 'status' | 'liveUrl'>): ProjectStatus {
+  return project.status === 'live' && !safeHref(project.liveUrl) ? 'case-study' : project.status;
+}
+
 /** Flattened, de-duplicated skill names across all groups (terminal/count consumers). */
 export function flattenSkillGroups(groups: SkillGroup[]): string[] {
   const seen = new Set<string>();

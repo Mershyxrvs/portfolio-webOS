@@ -156,6 +156,56 @@ describe('Projects v5 (ticket 07)', () => {
     expect(cards()).toHaveLength(content.projects.length);
   });
 
+  it('shows live/GitHub card actions only for the URLs a project actually supplies', () => {
+    const withLinks: Project = {
+      id: 'fixture-card-both-links',
+      title: 'Card Both Links Fixture',
+      description: 'Has both URLs, so both card actions exist.',
+      technologies: ['TypeScript'],
+      liveUrl: 'https://example.com/card-live',
+      githubUrl: 'https://github.com/example/card-repo',
+      status: 'live',
+      categories: ['devops'],
+    };
+    const withoutLinks: Project = {
+      id: 'fixture-card-no-links',
+      title: 'Card No Links Fixture',
+      description: 'Has no URLs, so no card actions exist.',
+      technologies: ['TypeScript'],
+      status: 'case-study',
+      categories: ['devops'],
+    };
+    render(<ProjectsWindow projects={[withLinks, withoutLinks]} />);
+
+    const linked = cardFor(withLinks.title);
+    expect(
+      within(linked).getByRole('button', { name: fillTemplate(copy.liveDemoAriaLabel, { title: withLinks.title }) }),
+    ).toBeInTheDocument();
+    expect(
+      within(linked).getByRole('button', { name: fillTemplate(copy.githubAriaLabel, { title: withLinks.title }) }),
+    ).toBeInTheDocument();
+
+    const bare = cardFor(withoutLinks.title);
+    expect(within(bare).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
+    expect(within(bare).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+  });
+
+  it('never labels a project Live without a verified live URL', () => {
+    const overclaimed: Project = {
+      id: 'fixture-overclaimed-live',
+      title: 'Overclaimed Live Fixture',
+      description: 'Declares Live but supplies no live URL.',
+      technologies: ['TypeScript'],
+      status: 'live',
+      categories: ['devops'],
+    };
+    render(<ProjectsWindow projects={[overclaimed]} />);
+
+    const card = cardFor(overclaimed.title);
+    expect(within(card).getByText(copy.statusCaseStudy)).toBeInTheDocument();
+    expect(within(card).queryByText(copy.statusLive)).not.toBeInTheDocument();
+  });
+
   it("demoexam's detail ends as an honest case study: no live/GitHub controls when no URL exists", () => {
     render(<ProjectsWindow />);
     fireEvent.click(openControlFor('demoexam'));
