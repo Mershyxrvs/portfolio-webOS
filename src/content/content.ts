@@ -85,7 +85,9 @@ export interface Identity {
   avatarInitials: string;
   avatarPath: string;
   faviconPath: string;
-  wallpaperPath: string;
+  /** v5: final static alpine wallpaper; the resolved theme picks day or night. */
+  wallpaperDayPath: string;
+  wallpaperNightPath: string;
   resumePath: string;
   email: string;
   /** v4-01: grouped skills (single source; About + Experience + terminal reuse). */
@@ -494,7 +496,8 @@ export const content: PortfolioContent = {
     avatarInitials: 'M',
     avatarPath: '/assets/avatar.svg',
     faviconPath: '/assets/favicon.svg',
-    wallpaperPath: '/assets/wallpaper.svg',
+    wallpaperDayPath: '/assets/wallpaper-day.webp',
+    wallpaperNightPath: '/assets/wallpaper-night.webp',
     resumePath: '/assets/resume.pdf',
     email: 'soymershy101@gmail.com',
     skills: [
@@ -1048,7 +1051,8 @@ export function assetPaths(c: PortfolioContent = content): string[] {
   return [
     c.identity.avatarPath,
     c.identity.faviconPath,
-    c.identity.wallpaperPath,
+    c.identity.wallpaperDayPath,
+    c.identity.wallpaperNightPath,
     c.identity.resumePath,
     ...c.projects.map((p) => p.thumbnailPath),
     ...c.feedPosts.map((f) => f.imagePath),

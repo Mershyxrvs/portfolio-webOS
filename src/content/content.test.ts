@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { content, assetPaths, flattenSkillGroups, isWellFormedUrl } from './content';
 import { APP_IDS, APPS } from '../apps/registry';
@@ -317,6 +317,24 @@ describe('content contract', () => {
       const rel = p.replace(/^\//, '');
       expect(existsSync(join(process.cwd(), 'public', rel)), `asset exists: ${p}`).toBe(true);
     }
+  });
+
+  it('ships one day and one night alpine wallpaper within the v5 size budget', () => {
+    const { wallpaperDayPath, wallpaperNightPath } = content.identity;
+    expect(wallpaperDayPath).toBe('/assets/wallpaper-day.webp');
+    expect(wallpaperNightPath).toBe('/assets/wallpaper-night.webp');
+    expect(wallpaperDayPath).not.toBe(wallpaperNightPath);
+    let totalBytes = 0;
+    for (const p of [wallpaperDayPath, wallpaperNightPath]) {
+      const file = join(process.cwd(), 'public', p.replace(/^\//, ''));
+      expect(existsSync(file), `wallpaper exists: ${p}`).toBe(true);
+      const bytes = readFileSync(file);
+      expect(bytes.subarray(0, 4).toString('ascii'), `${p} is RIFF`).toBe('RIFF');
+      expect(bytes.subarray(8, 12).toString('ascii'), `${p} is WEBP`).toBe('WEBP');
+      totalBytes += statSync(file).size;
+    }
+    // Roughly 1.5 MB combined budget (small headroom for format overhead).
+    expect(totalBytes).toBeLessThanOrEqual(1_600_000);
   });
 
   it('ui copy is present for every window/shell section and templates keep their placeholders', () => {

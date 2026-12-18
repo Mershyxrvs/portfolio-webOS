@@ -20,6 +20,19 @@ body {
 }
 
 /*
+ * v5 static wallpaper layer. `cover` on the full-viewport layer center-crops
+ * the same 16:9 artwork to whatever shape the viewport is — on a portrait
+ * phone that is the portrait center-crop, with no separate mobile asset.
+ * It is a background (not an <img>), so loading never shifts layout, and it
+ * has no animation to disable under reduced motion or on low-power devices.
+ */
+.os-wallpaper {
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/*
  * Glass alphas solidified for text contrast (ticket 07): worst-case
  * compositing over every wallpaper gradient stop (#5b8def / #9b6dd6 /
  * #f28bb4, incl. the white overlay circles) now keeps small text at
