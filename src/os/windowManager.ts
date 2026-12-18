@@ -198,7 +198,7 @@ export interface HomeLayout {
 /** Left inset that clears the desktop icon column (12px inset + 76px tile + label padding). */
 export const HOME_LEFT_INSET = 112;
 /** Vertical space kept free for the recruiter widget above the primary window. */
-export const HOME_WIDGET_RESERVE = 200;
+export const HOME_WIDGET_RESERVE = 212;
 /** Gap between the side-by-side home windows. */
 export const HOME_WINDOW_GAP = 24;
 /** Projects sits lower than About in the design page. */
@@ -231,12 +231,20 @@ export function homeGeometry(
   const area = workArea(viewport);
   const primarySize = windowSizeFor(sizes, layout.primaryId).defaultSize;
   const secondarySize = windowSizeFor(sizes, layout.secondaryId).defaultSize;
+  const primaryTop = area.y + HOME_WIDGET_RESERVE;
+  // On short viewports (1280x720) the widget reserve plus the default height
+  // would not fit above the dock, and clamping alone would slide the window up
+  // under the widget's title-bar band. Shrink the primary instead so it stays
+  // between the widget and the dock.
   const primary = clampGeometryToViewport(
     {
       x: HOME_LEFT_INSET,
-      y: area.y + HOME_WIDGET_RESERVE,
+      y: primaryTop,
       width: primarySize.width,
-      height: primarySize.height,
+      height: Math.min(
+        primarySize.height,
+        Math.max(TITLEBAR_HEIGHT, area.y + area.height - primaryTop),
+      ),
     },
     viewport,
   );

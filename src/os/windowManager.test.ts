@@ -12,6 +12,7 @@ import {
   homeGeometry,
   homeLayoutFitsSideBySide,
   HOME_LEFT_INSET,
+  HOME_WIDGET_RESERVE,
   MENU_BAR_HEIGHT,
   MIN_VISIBLE_WIDTH,
   TITLEBAR_HEIGHT,
@@ -268,6 +269,15 @@ describe('home composition layout (v5 parity 10)', () => {
     ).toBe(true);
     const area = workArea(narrow);
     expect(secondary.y + secondary.height).toBeLessThanOrEqual(area.y + area.height);
+  });
+
+  it('keeps the primary window below the widget reserve and above the dock at 1280x720', () => {
+    const short = { width: 1280, height: 720 };
+    const { primary } = homeGeometry(short, SIZES, HOME);
+    const area = workArea(short);
+    // The recruiter widget owns the top-left band; About's title bar must stay clear.
+    expect(primary.y).toBeGreaterThanOrEqual(area.y + HOME_WIDGET_RESERVE);
+    expect(primary.y + primary.height).toBeLessThanOrEqual(area.y + area.height);
   });
 
   it('createInitialWindowState opens both home apps with the primary focused in front', () => {
