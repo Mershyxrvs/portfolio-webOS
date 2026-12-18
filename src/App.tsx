@@ -5,7 +5,15 @@ import { APPS, APP_IDS, appById, type AppEntry, type AppId } from './apps/regist
 import { reduceMobileSheet, useIsMobileViewport, type MobileSheetState } from './os/mobile';
 import { content } from './content/content';
 import { fillTemplate } from './os/copyTemplate';
-import { persistTheme, readStoredTheme, resolveTheme, toggleTheme, type Theme } from './os/theme';
+import {
+  persistTheme,
+  readStoredTheme,
+  resolveTheme,
+  toggleTheme,
+  wallpaperPathForTheme,
+  wallpaperVariantForTheme,
+  type Theme,
+} from './os/theme';
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { useWindowManager } from './os/useWindowManager';
 import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
@@ -355,11 +363,22 @@ export default function App() {
       sessionStatus={terminalSessionStatus}
     >
     <div className="relative h-full w-full overflow-hidden text-neutral-900 dark:text-neutral-100">
-      {/* Generated wallpaper: asset file, also a CSS gradient fallback underneath. */}
+      {/* v5 static wallpaper: the alpine landscape by day (light) or night
+          (dark), selected by the same persisted theme as the glass palette.
+          A plain background layer paints no box, so loading cannot shift
+          layout, and there is no parallax/video/WebGL to disable under
+          reduced motion or on low-powered devices. */}
       <div
+        data-testid="desktop-wallpaper"
+        data-wallpaper={wallpaperVariantForTheme(theme)}
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#5b8def] via-[#9b6dd6] to-[#f28bb4]"
-        style={{ backgroundImage: `url(${content.identity.wallpaperPath})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
+        className="os-wallpaper absolute inset-0 bg-neutral-200 dark:bg-neutral-900"
+        style={{
+          backgroundImage: `url(${wallpaperPathForTheme(theme, {
+            day: content.identity.wallpaperDayPath,
+            night: content.identity.wallpaperNightPath,
+          })})`,
+        }}
       />
 
       <motion.div

@@ -140,6 +140,41 @@ describe('desktop shell (public UI seam)', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
+  it('one theme toggle switches glass and wallpaper together: day by default, night after toggle (v5)', async () => {
+    await renderAndSkipBoot();
+    const dayWall = screen.getByTestId('desktop-wallpaper');
+    expect(dayWall.dataset.wallpaper).toBe('day');
+    expect(dayWall.style.backgroundImage).toContain(content.identity.wallpaperDayPath);
+
+    fireEvent.click(screen.getByRole('button', { name: /dark mode|switch to dark|toggle.*theme|theme/i }));
+
+    const nightWall = screen.getByTestId('desktop-wallpaper');
+    expect(nightWall.dataset.wallpaper).toBe('night');
+    expect(nightWall.style.backgroundImage).toContain(content.identity.wallpaperNightPath);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem('pf-theme')).toBe('dark');
+  });
+
+  it('a persisted dark theme restores the night wallpaper on reload (v5)', async () => {
+    localStorage.setItem('pf-theme', 'dark');
+    mockMatchMedia(false, true);
+    await renderAndSkipBoot();
+    const wall = screen.getByTestId('desktop-wallpaper');
+    expect(wall.dataset.wallpaper).toBe('night');
+    expect(wall.style.backgroundImage).toContain(content.identity.wallpaperNightPath);
+  });
+
+  it('wallpaper paints as a background layer and stays static under reduced motion / low power (v5)', async () => {
+    // beforeEach already forces prefers-reduced-motion: true.
+    await renderAndSkipBoot();
+    const wall = screen.getByTestId('desktop-wallpaper');
+    expect(wall.tagName).toBe('DIV');
+    expect(wall.querySelector('img')).toBeNull();
+    expect(wall.style.backgroundImage).not.toBe('');
+    // No parallax/video/WebGL layers this round.
+    expect(document.querySelector('video, canvas')).toBeNull();
+  });
+
   it('boot splash is click-skippable and disappears', async () => {
     mockMatchMedia(false, false);
     render(<App />);

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme, toggleTheme, THEME_STORAGE_KEY, parseStoredTheme } from './theme';
+import {
+  resolveTheme,
+  toggleTheme,
+  THEME_STORAGE_KEY,
+  parseStoredTheme,
+  wallpaperPathForTheme,
+  wallpaperVariantForTheme,
+} from './theme';
 
 describe('theme resolution', () => {
   it('defaults to light when nothing stored', () => {
@@ -20,5 +27,19 @@ describe('theme resolution', () => {
   });
   it('storage key is stable', () => {
     expect(THEME_STORAGE_KEY).toBe('pf-theme');
+  });
+});
+
+describe('wallpaper follows the resolved theme (v5)', () => {
+  const wallpapers = {
+    day: '/assets/wallpaper-day.webp',
+    night: '/assets/wallpaper-night.webp',
+  };
+
+  it('light theme selects the day artwork, dark theme the night artwork', () => {
+    expect(wallpaperVariantForTheme('light')).toBe('day');
+    expect(wallpaperVariantForTheme('dark')).toBe('night');
+    expect(wallpaperPathForTheme('light', wallpapers)).toBe(wallpapers.day);
+    expect(wallpaperPathForTheme('dark', wallpapers)).toBe(wallpapers.night);
   });
 });

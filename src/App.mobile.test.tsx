@@ -163,6 +163,25 @@ describe('mobile home-screen shell (public UI seam)', () => {
     expect(localStorage.getItem('pf-theme')).toBe('light');
   });
 
+  it('mobile paints the same day/night wallpaper as desktop (portrait crop, no mobile-only artwork)', async () => {
+    render(<App />);
+    unlockLockIfPresent();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /about me/i })).getByRole('button', { name: /close about me/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const wall = screen.getByTestId('desktop-wallpaper');
+    expect(wall.dataset.wallpaper).toBe('day');
+    expect(wall.style.backgroundImage).toContain(content.identity.wallpaperDayPath);
+    // The crop is CSS on the shared layer; there is no mobile-only asset.
+    expect(wall.className).toContain('os-wallpaper');
+
+    fireEvent.click(screen.getByRole('button', { name: /toggle theme/i }));
+    expect(screen.getByTestId('desktop-wallpaper').dataset.wallpaper).toBe('night');
+    expect(screen.getByTestId('desktop-wallpaper').style.backgroundImage).toContain(
+      content.identity.wallpaperNightPath,
+    );
+  });
+
   it('resize across the breakpoint preserves desktop window state underneath', async () => {
     mockViewport(1280);
     render(<App />);
