@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from './App';
 import { DOCK_CLEARANCE, MENU_BAR_HEIGHT } from './os/windowManager';
+import { APP_WINDOW_SIZES } from './apps/registry';
 import { resetAppLocationForTests } from './os/appLocation';
 
 /**
@@ -132,8 +133,9 @@ describe('window geometry and resizing (v5 parity 01)', () => {
     fireEvent.pointerUp(handle, { pointerId: 1 });
 
     const after = windowRect(screen.getByRole('dialog', { name: /about me/i }));
-    expect(after.width).toBe(420);
-    expect(after.height).toBe(340);
+    const { minSize } = APP_WINDOW_SIZES['about-me'];
+    expect(after.width).toBe(minSize.width);
+    expect(after.height).toBe(minSize.height);
   });
 
   it('keeps window geometry for this session only: a remount resets it', async () => {

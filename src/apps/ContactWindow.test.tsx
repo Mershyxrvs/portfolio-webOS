@@ -98,6 +98,14 @@ describe('Contact split profile pane', () => {
     expect(within(form).getByRole('button', { name: content.copy.contact.sendButton })).toBeInTheDocument();
   });
 
+  it('offers a content-driven Download Résumé action in the profile pane', () => {
+    render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
+    const profile = screen.getByRole('complementary', { name: content.copy.contact.profileLabel });
+    const link = within(profile).getByRole('link', { name: content.copy.resume.downloadPdf });
+    expect(link).toHaveAttribute('href', content.identity.resumePath);
+    expect(link).toHaveAttribute('download');
+  });
+
   it('does not copy the mockup response-time claim', () => {
     render(<ContactWindow onMailto={vi.fn()} fetchFn={vi.fn()} />);
     expect(screen.queryByText(/replies usually within 2 days/i)).not.toBeInTheDocument();

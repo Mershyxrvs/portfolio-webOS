@@ -88,12 +88,42 @@ const TOKEN_NAMES = {
   bodyText: '--os-window-text',
 } as const;
 
+/**
+ * Declarations inside the first rule whose selector text matches, brace-aware
+ * so nested blocks (`@media`, `@supports`) are walked correctly. Shared by the
+ * token reader here and the legibility test's fallback-rule checks.
+ */
+export function extractRuleBody(css: string, selector: string): string | null {
+  let from = 0;
+  while (from < css.length) {
+    const index = css.indexOf(selector, from);
+    if (index === -1) return null;
+    const open = css.indexOf('{', index);
+    if (open === -1) return null;
+    // Reject a hit that is not a rule selector: between it and the next `{`
+    // there must be no declaration terminator (e.g. `.dark` inside
+    // `@custom-variant dark (&:where(.dark, .dark *));`).
+    if (!/[;}]/.test(css.slice(index + selector.length, open))) {
+      let depth = 0;
+      for (let i = open; i < css.length; i++) {
+        if (css[i] === '{') depth++;
+        if (css[i] === '}') {
+          depth--;
+          if (depth === 0) return css.slice(open + 1, i);
+        }
+      }
+      return null;
+    }
+    from = index + selector.length;
+  }
+  return null;
+}
+
 /** Declarations of the first top-level rule with this exact selector. */
 function themeDeclarations(css: string, selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(css);
-  if (!match) throw new Error(`index.css is missing the ${selector} block`);
-  return match[1];
+  const body = extractRuleBody(css, selector);
+  if (body === null) throw new Error(`index.css is missing the ${selector} block`);
+  return body;
 }
 
 function readToken(block: string, name: string, theme: string): Rgba {

@@ -21,7 +21,12 @@ import {
 } from './os/theme';
 import { currentDeviceIsLowPower } from './os/lowPower';
 import { useWindowManager } from './os/useWindowManager';
-import { HOME_LEFT_INSET, MENU_BAR_HEIGHT, type HomeLayout } from './os/windowManager';
+import {
+  HOME_LEFT_INSET,
+  MENU_BAR_HEIGHT,
+  RECRUITER_WIDGET_CARD_MIN_HEIGHT,
+  type HomeLayout,
+} from './os/windowManager';
 import { usePowerSequence, type PowerPhase } from './os/usePowerSequence';
 import { useTerminalSeams } from './os/useTerminalSeams';
 import { useActivitiesOverview } from './os/useActivitiesOverview';
@@ -67,9 +72,6 @@ const DEFAULT_APP_ID: AppId = 'about-me';
  * and mobile keep their own single-target landing.
  */
 const HOME_LAYOUT: HomeLayout = { primaryId: DEFAULT_APP_ID, secondaryId: 'projects' };
-
-/** Below this viewport height the widget uses its compact row so it never covers About's title bar. */
-const RECRUITER_WIDGET_CARD_MIN_HEIGHT = 900;
 
 /** The app the address bar should describe right now, if any. */
 function resolveActiveAppId(args: {

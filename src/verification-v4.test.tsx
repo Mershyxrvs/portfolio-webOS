@@ -4,6 +4,7 @@ import App from './App';
 import { MenuBar } from './components/MenuBar';
 import { IslandPanel } from './components/IslandPanel';
 import { content } from './content/content';
+import { fillTemplate } from './os/copyTemplate';
 import { resetWeatherCacheForTests } from './os/weather';
 import { resetProjectDetailViewStateForTests } from './apps/ProjectsWindow';
 import { clearFeedsScrollTargetForTests } from './apps/FeedsWindow';
@@ -161,7 +162,9 @@ describe('v4 gate: boot log -> lock (mocked clock) -> Enter unlock -> About iden
     const about = await screen.findByRole('dialog', { name: /about me/i });
     await waitFor(() => expect(document.activeElement).toBe(within(about).getByRole('button', { name: /close about me window/i })));
 
-    expect(within(about).getByText(content.identity.name)).toBeInTheDocument();
+    expect(
+      within(about).getByText(fillTemplate(content.copy.aboutMe.greeting, { name: content.identity.name })),
+    ).toBeInTheDocument();
     expect(within(about).getByText(content.identity.role)).toBeInTheDocument();
     expect(within(about).getByText(content.identity.location)).toBeInTheDocument();
     for (const group of content.identity.skills) {

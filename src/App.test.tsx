@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
 import App from './App';
 import { content, flattenSkillGroups } from './content/content';
 import { DOCK_CLEARANCE, MENU_BAR_HEIGHT } from './os/windowManager';
+import { fillTemplate } from './os/copyTemplate';
 
 function mockMatchMedia(prefersDark: boolean, reducedMotion = false) {
   Object.defineProperty(window, 'matchMedia', {
@@ -50,7 +51,9 @@ describe('desktop shell (public UI seam)', () => {
   it('shows About Me content from the content module, auto-opened', async () => {
     await renderAndSkipBoot();
     const dialog = await screen.findByRole('dialog', { name: /about me/i });
-    expect(within(dialog).getByText(content.identity.name)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(fillTemplate(content.copy.aboutMe.greeting, { name: content.identity.name })),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText(content.identity.tagline)).toBeInTheDocument();
     expect(within(dialog).getByText(content.identity.role)).toBeInTheDocument();
     for (const s of content.identity.socials) {

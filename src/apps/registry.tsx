@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Code2, Send, Terminal, Trophy, UserRound } from 'lucide-react';
 import { InstagramGlyph } from '../components/BrandIcons';
-import type { WindowSizeSpec } from '../os/windowManager';
+import type { WindowSize, WindowSizeSpec } from '../os/windowManager';
 import { AboutMeWindow } from './AboutMeWindow';
 import { ProjectsWindow } from './ProjectsWindow';
 import { FeedsWindow } from './FeedsWindow';
@@ -35,9 +35,9 @@ export interface AppEntry {
   glyphTone?: 'white' | 'green';
   windowPath: string;
   /** Desktop window default size (px), chosen from this app's content. */
-  defaultSize: { width: number; height: number };
+  defaultSize: WindowSize;
   /** Desktop window minimum size (px) enforced while resizing. */
-  minSize: { width: number; height: number };
+  minSize: WindowSize;
   /** Window (desktop) / sheet (mobile) content component for this app. */
   Window: ComponentType;
 }
@@ -59,7 +59,9 @@ export interface AppEntry {
 export const APPS: AppEntry[] = [
   { id: 'about-me', title: 'About Me', icon: UserRound, gradient: 'from-blue-400 to-blue-600', windowPath: '~/about-me', defaultSize: { width: 640, height: 520 }, minSize: { width: 420, height: 340 }, Window: AboutMeWindow },
   { id: 'projects', title: 'Projects', icon: Code2, gradient: 'from-violet-400 to-purple-600', windowPath: '~/projects', defaultSize: { width: 1040, height: 640 }, minSize: { width: 600, height: 420 }, Window: ProjectsWindow },
-  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', windowPath: '~/feeds', defaultSize: { width: 1000, height: 640 }, minSize: { width: 560, height: 420 }, Window: FeedsWindow },
+  // Feeds asks for the full work-area height (clamped per viewport): the tall
+  // 16:9 stream needs it for the next-post peek to clear the fold at 1920x1080.
+  { id: 'feeds', title: 'Feeds', icon: InstagramGlyph, gradient: 'from-pink-400 to-orange-400', windowPath: '~/feeds', defaultSize: { width: 1000, height: 960 }, minSize: { width: 560, height: 420 }, Window: FeedsWindow },
   { id: 'experience', title: 'Experience', icon: Trophy, gradient: 'from-amber-400 to-amber-600', windowPath: '~/experience', defaultSize: { width: 980, height: 620 }, minSize: { width: 540, height: 400 }, Window: ExperienceWindow },
   { id: 'contact', title: 'Contact', icon: Send, gradient: 'from-green-400 to-emerald-600', windowPath: '~/contact', defaultSize: { width: 980, height: 640 }, minSize: { width: 560, height: 420 }, Window: ContactWindow },
   { id: 'terminal', title: 'Terminal', icon: Terminal, gradient: 'from-neutral-800 to-black', glyphTone: 'green', windowPath: '~/terminal', defaultSize: { width: 760, height: 500 }, minSize: { width: 420, height: 300 }, Window: TerminalWindow },

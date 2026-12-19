@@ -56,6 +56,13 @@ describe('AboutMeWindow identity card (v5 parity)', () => {
     expect(screen.getByText(identity.location)).toBeInTheDocument();
   });
 
+  it('offers a content-driven Download Résumé action', () => {
+    render(<AboutMeWindow />);
+    const link = screen.getByRole('link', { name: content.copy.resume.downloadPdf });
+    expect(link).toHaveAttribute('href', identity.resumePath);
+    expect(link).toHaveAttribute('download');
+  });
+
   it('derives skill chips from the real content skill groups', () => {
     render(<AboutMeWindow />);
     for (const group of identity.skills) {

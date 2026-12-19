@@ -195,7 +195,11 @@ export interface HomeLayout {
   secondaryId: string;
 }
 
-/** Left inset that clears the desktop icon column (12px inset + 76px tile + label padding). */
+/**
+ * Left inset that clears the desktop icon column: 12px column inset + the
+ * 76px desktop entry (a 56px squircle inside a 76px labelled column) + 24px
+ * breathing room before the window/widget edge.
+ */
 export const HOME_LEFT_INSET = 112;
 /** Vertical space kept free for the recruiter widget above the primary window. */
 export const HOME_WIDGET_RESERVE = 212;
@@ -203,8 +207,12 @@ export const HOME_WIDGET_RESERVE = 212;
 export const HOME_WINDOW_GAP = 24;
 /** Projects sits lower than About in the design page. */
 export const HOME_SECONDARY_OFFSET_Y = 96;
-/** Cascade offset below the side-by-side threshold. */
-export const HOME_CASCADE_STEP = 36;
+/**
+ * Below this viewport height the recruiter widget uses its compact row so it
+ * never covers the primary window's title bar. Part of the home geometry
+ * contract, so it lives here with the other layout constants.
+ */
+export const RECRUITER_WIDGET_CARD_MIN_HEIGHT = 900;
 
 /** True when both home windows fit side by side at their default widths. */
 export function homeLayoutFitsSideBySide(
@@ -251,8 +259,8 @@ export function homeGeometry(
   const sideBySide = homeLayoutFitsSideBySide(viewport, sizes, layout);
   const secondary = clampGeometryToViewport(
     {
-      x: primary.x + (sideBySide ? primary.width + HOME_WINDOW_GAP : HOME_CASCADE_STEP),
-      y: primary.y + (sideBySide ? HOME_SECONDARY_OFFSET_Y : HOME_CASCADE_STEP),
+      x: primary.x + (sideBySide ? primary.width + HOME_WINDOW_GAP : CASCADE_STEP),
+      y: primary.y + (sideBySide ? HOME_SECONDARY_OFFSET_Y : CASCADE_STEP),
       width: secondarySize.width,
       height: secondarySize.height,
     },

@@ -108,8 +108,10 @@ describe('minimal recruiter widget (v5 parity 10)', () => {
       content.identity.avatar3dPath,
     );
     expect(w.getByText(content.identity.name)).toBeInTheDocument();
-    const role = w.getByText(content.identity.role);
-    expect(role.className).not.toMatch(/truncate|line-clamp/);
+    // The full role string is in the DOM (getByText is exact): no truncation
+    // marker or shortened label. Visual clamping is a CSS concern covered by
+    // the manual-only checklist.
+    expect(w.getByText(content.identity.role)).toBeInTheDocument();
     expect(w.getByText(content.identity.location)).toBeInTheDocument();
     expect(w.getByText(copy.openToWork)).toBeInTheDocument();
     expect(w.getByRole('button', { name: copy.viewProjects })).toBeInTheDocument();

@@ -50,7 +50,6 @@ function DesktopEntry({ app, onOpenApp }: EntryProps) {
         ? { y: -4, scale: 1.06 }
         : { y: 0, scale: 1 };
 
-
   return (
     <motion.button
       type="button"
