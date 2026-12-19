@@ -148,15 +148,16 @@ describe('lock clock and date', () => {
     expect(screen.getByTestId('lock-date').textContent).toBe('Thursday, January 15');
   });
 
-  it('shows initials avatar, name and role from identity content (no hard-coded copy)', () => {
+  it('shows the identity block without an avatar or keyboard hint', () => {
     mockMatchMedia({ reducedMotion: true });
     render(<App />);
     const lock = lockEl();
-    expect(within(lock).getByText(content.identity.avatarInitials)).toBeInTheDocument();
     expect(within(lock).getByText(content.identity.name)).toBeInTheDocument();
-    expect(within(lock).getByText(content.identity.role)).toBeInTheDocument();
+    expect(within(lock).getByText(content.identity.role, { exact: false })).toBeInTheDocument();
     expect(within(lock).getByText(content.copy.shell.lockUnlockPill)).toBeInTheDocument();
-    expect(within(lock).getByText(content.copy.shell.lockHint)).toBeInTheDocument();
+    // The design has no avatar circle and no keyboard hint text.
+    expect(within(lock).queryByText(content.identity.avatarInitials, { exact: true })).not.toBeInTheDocument();
+    expect(lock.textContent).not.toContain('press Enter or Space');
   });
 });
 
