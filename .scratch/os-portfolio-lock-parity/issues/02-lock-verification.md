@@ -13,3 +13,7 @@
 - [ ] No fake Wi-Fi/battery chrome and no menu bar appear while locked.
 - [ ] The full suite and production build are green; parity notes are updated.
 - [ ] Spec: `.scratch/os-portfolio-lock-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-lock-parity`. Verification in `f88168e`. Full suite green (601 tests), production build passing.
