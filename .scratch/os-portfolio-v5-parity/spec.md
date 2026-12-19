@@ -18,7 +18,7 @@ A parity pass that makes the built output match the desktop design pages without
 - App windows get per-app default sizes and positions that fit their content; content scrolls inside a window instead of being clipped by the window or dock.
 - Glass keeps its clear refractive look, but window bodies get enough surface opacity/scrim that overlapping windows never ghost text through each other, and body text keeps ≥ 4.5:1 contrast day and night.
 - About Me becomes the design page's identity card: supplied 3D avatar, greeting, bio, skill chips, open-to-work, location, Currently block, and truthful footer facts.
-- The recruiter widget becomes compact and untruncated: 3D avatar, short role label, two-line currently/latest rows.
+- The recruiter widget becomes the design page's minimal quick view: 3D avatar, name, short role label, location + open-to-work, and View Projects. The currently/latest rows live in the About app, not the widget (design-page parity; confirmed in grilling).
 - Projects uses the featured demoexam card plus a two-column grid; Feeds uses the design page's post card with a 16:9 cover and footer actions.
 - Experience becomes the design page's header + two-column document with a Skills footer; Contact becomes the split profile pane + form.
 - Desktop icons use uniform glass squircle app tiles; the dock is larger and closer to the design page while keeping the real app set.
@@ -38,7 +38,7 @@ No new apps, no fake Safari/Settings entries, no invented content.
 7. As a visitor, I want the About Me app to show my supplied 3D avatar, so that it looks like me rather than an initials tile.
 8. As a visitor, I want About to greet me, summarize me, and show my real skill chips, so that I can scan fit quickly.
 9. As a recruiter, I want About's footer facts to be truthful (hands-on experience, focus area), so that nothing overclaims.
-10. As a recruiter, I want the widget's role, currently-learning, and latest-project lines to be fully readable, so that truncation never hides the point.
+10. As a recruiter, I want the widget's role and availability to be fully readable, so that truncation never hides the point; currently-learning and latest-project stay in the About app.
 11. As a visitor, I want Projects to lead with the flagship demoexam card and then a two-column grid, so that the strongest work gets the strongest placement.
 12. As a visitor, I want the Projects card content to match its design page (badges, title, description, tags, actions), so that scanning projects feels intentional.
 13. As a visitor, I want Feeds posts to use the design page's card shape with a 16:9 cover and a footer of actions, so that the feed reads like a feed rather than a diagram viewer.

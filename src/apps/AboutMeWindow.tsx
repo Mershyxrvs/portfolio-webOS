@@ -1,5 +1,5 @@
-import { Briefcase, Code2, MapPin } from 'lucide-react';
-import { content, getCurrentlyLearning, getShowcaseLeadProject } from '../content/content';
+import { Briefcase, Code2, Download, MapPin } from 'lucide-react';
+import { content, getCurrentlyLearning, getShowcaseLeadProject, safeHref } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
 import { SkillsGroups } from '../components/SkillsGroups';
@@ -16,7 +16,7 @@ export function AboutMeWindow() {
   const currentlyLearning = getCurrentlyLearning(content);
   const leadProject = getShowcaseLeadProject(content);
   const avatarAlt = fillTemplate(copy.avatarAlt, { name: identity.name });
-  const [greetingBefore, greetingAfter = ''] = copy.greeting.split('{name}');
+  const greeting = fillTemplate(copy.greeting, { name: identity.name });
 
   return (
     <article className="flex min-h-full flex-col text-neutral-800 dark:text-neutral-100">
@@ -36,14 +36,18 @@ export function AboutMeWindow() {
               />
             ))}
           </div>
+          <a
+            href={safeHref(identity.resumePath)}
+            download
+            className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 max-md:min-h-11"
+          >
+            <Download aria-hidden="true" className="h-3.5 w-3.5" />
+            {content.copy.resume.downloadPdf}
+          </a>
         </div>
 
         <div className="min-w-0 flex-1 break-words">
-          <h3 className="text-2xl font-bold leading-tight sm:text-3xl">
-            {greetingBefore}
-            <span>{identity.name}</span>
-            {greetingAfter}
-          </h3>
+          <h3 className="text-2xl font-bold leading-tight sm:text-3xl">{greeting}</h3>
           <p className="text-base font-medium text-indigo-600 dark:text-indigo-300">{identity.role}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300">
             <span className="inline-flex items-center gap-1">

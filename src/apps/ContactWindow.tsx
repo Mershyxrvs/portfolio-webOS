@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ChevronRight, Code2, Mail, MapPin, Send } from 'lucide-react';
+import { ChevronRight, Code2, Download, Mail, MapPin, Send } from 'lucide-react';
 import { content, safeHref, type SocialLink } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { ConfirmPopover } from '../components/ConfirmPopover';
@@ -253,6 +253,15 @@ export function ContactWindow(props: ContactWindowProps) {
             );
           })}
         </div>
+
+        <a
+          href={safeHref(identity.resumePath)}
+          download
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 max-md:min-h-11"
+        >
+          <Download aria-hidden="true" className="h-3.5 w-3.5" />
+          {content.copy.resume.downloadPdf}
+        </a>
 
         <p className="mt-auto inline-flex items-center gap-2 text-xs font-medium text-emerald-800 dark:text-emerald-200">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />

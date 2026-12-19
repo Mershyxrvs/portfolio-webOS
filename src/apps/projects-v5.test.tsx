@@ -156,38 +156,54 @@ describe('Projects v5 (ticket 07)', () => {
     expect(cards()).toHaveLength(content.projects.length);
   });
 
-  it('shows live/GitHub card actions only for the URLs a project actually supplies', () => {
-    const withLinks: Project = {
-      id: 'fixture-card-both-links',
-      title: 'Card Both Links Fixture',
-      description: 'Has both URLs, so both card actions exist.',
+  it('keeps live/GitHub actions on the featured card and off grid cards', () => {
+    const flagshipWithLinks: Project = {
+      id: 'fixture-featured-both-links',
+      title: 'Featured Both Links Fixture',
+      description: 'Flagship with both URLs: the featured card carries the actions.',
       technologies: ['TypeScript'],
       liveUrl: 'https://example.com/card-live',
       githubUrl: 'https://github.com/example/card-repo',
       status: 'live',
       categories: ['devops'],
+      flagship: true,
     };
-    const withoutLinks: Project = {
-      id: 'fixture-card-no-links',
-      title: 'Card No Links Fixture',
+    const gridWithLinks: Project = {
+      id: 'fixture-grid-both-links',
+      title: 'Grid Both Links Fixture',
+      description: 'Has both URLs, but grid cards stay View project only.',
+      technologies: ['TypeScript'],
+      liveUrl: 'https://example.com/grid-live',
+      githubUrl: 'https://github.com/example/grid-repo',
+      status: 'live',
+      categories: ['devops'],
+    };
+    const gridWithoutLinks: Project = {
+      id: 'fixture-grid-no-links',
+      title: 'Grid No Links Fixture',
       description: 'Has no URLs, so no card actions exist.',
       technologies: ['TypeScript'],
       status: 'case-study',
       categories: ['devops'],
     };
-    render(<ProjectsWindow projects={[withLinks, withoutLinks]} />);
+    render(<ProjectsWindow projects={[flagshipWithLinks, gridWithLinks, gridWithoutLinks]} />);
 
-    const linked = cardFor(withLinks.title);
+    const featured = cardFor(flagshipWithLinks.title);
+    expect(featured).toHaveAttribute('data-project-featured', 'true');
     expect(
-      within(linked).getByRole('button', { name: fillTemplate(copy.liveDemoAriaLabel, { title: withLinks.title }) }),
+      within(featured).getByRole('button', { name: fillTemplate(copy.liveDemoAriaLabel, { title: flagshipWithLinks.title }) }),
     ).toBeInTheDocument();
     expect(
-      within(linked).getByRole('button', { name: fillTemplate(copy.githubAriaLabel, { title: withLinks.title }) }),
+      within(featured).getByRole('button', { name: fillTemplate(copy.githubAriaLabel, { title: flagshipWithLinks.title }) }),
     ).toBeInTheDocument();
 
-    const bare = cardFor(withoutLinks.title);
-    expect(within(bare).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(bare).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    for (const gridProject of [gridWithLinks, gridWithoutLinks]) {
+      const card = cardFor(gridProject.title);
+      expect(card).not.toHaveAttribute('data-project-featured');
+      expect(within(card).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
+      expect(within(card).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+      expect(openControlFor(gridProject.title)).toBeInTheDocument();
+    }
   });
 
   it('never labels a project Live without a verified live URL', () => {

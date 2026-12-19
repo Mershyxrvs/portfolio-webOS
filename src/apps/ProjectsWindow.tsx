@@ -319,7 +319,9 @@ function ProjectCard({
             URLs add their own actions above that overlay only when they
             actually exist. */}
         <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
-          {liveHref && (
+          {/* Grid cards stay View project only; external actions belong to the
+              featured card (and the detail footer). */}
+          {featured && liveHref && (
             <FooterAction
               ariaLabel={fillTemplate(copy.liveDemoAriaLabel, { title: project.title })}
               label={copy.liveDemoLink}
@@ -327,7 +329,7 @@ function ProjectCard({
               onOpen={(anchor) => onOpenLink(anchor, { href: liveHref, label: `${project.title} ${copy.liveDemoLink}` })}
             />
           )}
-          {githubHref && (
+          {featured && githubHref && (
             <FooterAction
               ariaLabel={fillTemplate(copy.githubAriaLabel, { title: project.title })}
               label={copy.githubLink}

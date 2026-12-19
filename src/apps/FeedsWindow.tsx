@@ -39,6 +39,12 @@ export const FEED_PAGE_SIZE = 4;
 export const FEED_SKELETON_THRESHOLD_MS = 150;
 export const FEED_TOAST_MS = 2000;
 export const FEED_BURST_MS = 650;
+/**
+ * Stated aspect contract for a post cover (the design page's 16:9 frame).
+ * Exported so the layout test asserts the contract value instead of a
+ * Tailwind class name.
+ */
+export const FEED_COVER_ASPECT_RATIO = '16 / 9';
 const SCROLL_FALLBACK_THRESHOLD_PX = 120;
 /** Two touch taps on the same post within this window count as a double-tap. */
 export const DOUBLE_TAP_MS = 300;
@@ -176,6 +182,7 @@ function PostCover({ post }: { post: FeedPost }) {
   const { cover } = post;
   const title = cover.kind === 'topic' ? cover.title : typeLabel;
   const subtitle = cover.kind === 'topic' ? cover.subtitle : undefined;
+  const aspectStyle = { aspectRatio: FEED_COVER_ASPECT_RATIO };
   const alt =
     post.caption.trim() ||
     (cover.kind === 'topic'
@@ -187,7 +194,8 @@ function PostCover({ post }: { post: FeedPost }) {
         src={cover.src}
         alt={alt}
         draggable={false}
-        className="aspect-video w-full object-cover"
+        style={aspectStyle}
+        className="w-full object-cover"
       />
     );
   }
@@ -195,7 +203,8 @@ function PostCover({ post }: { post: FeedPost }) {
     <div
       role="img"
       aria-label={alt}
-      className={`relative flex aspect-video w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${POST_TYPE_STYLES[post.type].cover}`}
+      style={aspectStyle}
+      className={`relative flex w-full flex-col justify-end gap-1 overflow-hidden bg-gradient-to-br p-4 text-white ${POST_TYPE_STYLES[post.type].cover}`}
     >
       <span
         aria-hidden="true"

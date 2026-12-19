@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
-import { FeedsWindow, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
+import { FeedsWindow, FEED_COVER_ASPECT_RATIO, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
 import App from '../App';
 import { content, type FeedPost, type FeedPostType } from '../content/content';
 
@@ -451,7 +451,7 @@ describe('Feeds post-card layout (v5 parity)', () => {
 
     // Caption, 16:9 cover, tag chips.
     expect(within(item).getByText('A card post')).toBeInTheDocument();
-    expect(cover(/A card post/)).toHaveClass('aspect-video');
+    expect(cover(/A card post/)).toHaveStyle({ aspectRatio: FEED_COVER_ASPECT_RATIO });
     expect(within(item).getByText('Terraform')).toBeInTheDocument();
     expect(within(item).getByText('S3')).toBeInTheDocument();
 
@@ -476,7 +476,7 @@ describe('Feeds post-card layout (v5 parity)', () => {
     render(<FeedsWindow posts={posts} />);
     const img = cover(/Image post/);
     expect(img).toHaveAttribute('src', '/assets/mershy-3d.jpg');
-    expect(img).toHaveClass('aspect-video');
+    expect(img).toHaveStyle({ aspectRatio: FEED_COVER_ASPECT_RATIO });
   });
 
   it('stays keyboard reachable: the scroll region is focusable and the peek is a focusable button', () => {

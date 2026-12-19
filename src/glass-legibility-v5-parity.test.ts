@@ -8,6 +8,7 @@ import {
   contrastRatio,
   effectiveBodySurface,
   extractGlassTokens,
+  extractRuleBody,
   ghostedTextContrast,
   parseCssColor,
   relativeLuminance,
@@ -40,23 +41,6 @@ const NIGHT_BRIGHTEST = { r: 238, g: 202, b: 166, a: 1 };
 // and a light label behind dark glass.
 const LIGHT_BACK_TEXT = { r: 23, g: 23, b: 23, a: 1 };
 const DARK_BACK_TEXT = { r: 245, g: 245, b: 245, a: 1 };
-
-/** Return the declarations inside the first rule whose selector matches. */
-function ruleBody(source: string, selector: string): string | null {
-  const index = source.indexOf(selector);
-  if (index === -1) return null;
-  const open = source.indexOf('{', index);
-  if (open === -1) return null;
-  let depth = 0;
-  for (let i = open; i < source.length; i++) {
-    if (source[i] === '{') depth++;
-    if (source[i] === '}') {
-      depth--;
-      if (depth === 0) return source.slice(open + 1, i);
-    }
-  }
-  return null;
-}
 
 describe('glass surface math', () => {
   it('parses the colour formats the tokens use', () => {
@@ -145,9 +129,9 @@ describe('reduced-transparency and low-power fallbacks keep the layout', () => {
   }
 
   it.each([
-    ['prefers-reduced-transparency', ruleBody(css, '@media (prefers-reduced-transparency: reduce)')!],
-    ['low-power surfaces', ruleBody(css, '[data-low-power="true"] .glass {')!],
-    ['low-power motion', ruleBody(css, '[data-low-power="true"] *')!],
+    ['prefers-reduced-transparency', extractRuleBody(css, '@media (prefers-reduced-transparency: reduce)')!],
+    ['low-power surfaces', extractRuleBody(css, '[data-low-power="true"] .glass {')!],
+    ['low-power motion', extractRuleBody(css, '[data-low-power="true"] *')!],
   ])('the %s fallback only changes surface and motion, never layout', (_label, block) => {
     expect(block.length).toBeGreaterThan(0);
     const props = declarations(block);
