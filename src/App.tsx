@@ -569,7 +569,7 @@ export default function App() {
         variants={desktopContainerVariants}
         aria-hidden={locked || undefined}
         inert={locked || undefined}
-        className={locked ? 'pointer-events-none' : undefined}
+        className={locked ? 'invisible pointer-events-none' : undefined}
       >
         <motion.div variants={desktopItemVariants}>
           {isMobile ? (

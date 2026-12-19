@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight, Lock, Sparkles } from 'lucide-react';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useClock } from '../os/useClock';
@@ -24,11 +24,12 @@ function formatDateLine(now: Date): string {
 }
 
 /**
- * Full-screen lock overlay (v4 ticket 02, repolished in v5 ticket 04),
- * rendered over the already-mounted desktop. It is the recruiter-ready
- * first impression: large live clock/date, Mershy identity, availability
- * with location, the motto, an explicit Unlock action, and a Skip-to-
- * projects fast path.
+ * Full-screen lock surface (v4 ticket 02, repolished for lock parity).
+ * The desktop subtree stays mounted underneath for state but is visually
+ * hidden, so this overlay owns the whole first impression: the theme
+ * wallpaper, the Mershy OS brand, the live date and 24-hour clock, the
+ * identity block with Bangkok, the roles-only availability pill, Unlock,
+ * Skip to projects, the motto and the decorative home indicator.
  *
  * The layer still unlocks on a click anywhere (the v4 affordance) and on
  * Enter/Space while it or Unlock holds focus. Skip owns Enter/Space when it
@@ -68,81 +69,99 @@ export function LockScreen({
     }
   }
 
+  const copy = content.copy.shell;
+  // White over both wallpapers: a soft drop shadow keeps the type legible on
+  // the bright day clouds without darkening the artwork with a scrim.
+  const textShadow = 'drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]';
+
   const inner = (
     <>
-      <div className="flex flex-col items-center gap-1 pt-[9vh] text-center sm:gap-2">
-        <span
-          data-testid="lock-date"
-          className="text-lg font-medium text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)] sm:text-2xl"
-        >
-          {formatDateLine(now)}
+      <div className="flex w-full items-center gap-2 px-6 pt-5 text-sm font-semibold tracking-tight text-white sm:px-8">
+        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-[7px] bg-white/20 ring-1 ring-white/40 backdrop-blur-md">
+          <Sparkles className="h-3 w-3" />
         </span>
-        <span
-          data-testid="lock-clock"
-          aria-hidden="true"
-          className="text-[clamp(4rem,15vw,9rem)] font-thin leading-none tracking-tight text-white tabular-nums drop-shadow-[0_2px_18px_rgba(0,0,0,0.40)]"
-        >
-          {now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-        </span>
+        <span className={textShadow}>{copy.osBrand}</span>
       </div>
 
-      <div className="flex w-full max-w-md flex-col items-center gap-3 pb-[6vh] text-center sm:gap-4">
-        <span
-          aria-hidden="true"
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-black/30 text-xl font-semibold text-white ring-1 ring-white/40 backdrop-blur-md"
-        >
-          {content.identity.avatarInitials}
-        </span>
-        <div className="flex flex-col items-center gap-1">
-          <span className="text-3xl font-semibold tracking-tight text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)] sm:text-4xl">
-            {content.identity.name}
+      <div className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-8 text-center sm:gap-12">
+        <div className="flex flex-col items-center gap-1 sm:gap-2">
+          <span
+            data-testid="lock-date"
+            className={`text-lg font-medium text-white sm:text-2xl ${textShadow}`}
+          >
+            {formatDateLine(now)}
           </span>
-          <span className="text-sm text-white sm:text-base">{content.identity.role}</span>
-        </div>
-        <span className="inline-flex items-center gap-2 rounded-full bg-black/35 px-4 py-1.5 text-sm font-medium text-white ring-1 ring-white/30 backdrop-blur-md">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-          {fillTemplate(content.copy.shell.lockAvailabilityPattern, { location: content.identity.location })}
-        </span>
-
-        <div className="mt-2 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <button
-            ref={unlockRef}
-            type="button"
-            aria-label={content.copy.shell.lockUnlockLabel}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-violet-600 to-violet-800 px-7 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.85)] ring-1 ring-white/30 transition hover:from-violet-700 hover:to-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
+          <span
+            data-testid="lock-clock"
+            aria-hidden="true"
+            className={`text-[clamp(5rem,18vw,11rem)] font-thin leading-none tracking-tight text-white tabular-nums ${textShadow}`}
           >
-            <Lock aria-hidden="true" className="h-5 w-5" />
-            {content.copy.shell.lockUnlockPill}
-          </button>
-          <button
-            type="button"
-            data-lock-skip
-            aria-label={content.copy.shell.lockSkipToProjects}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSkipToProjects();
-            }}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/80 px-7 text-base font-semibold text-neutral-900 ring-1 ring-white/60 backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:min-h-12 sm:w-auto"
-          >
-            {content.copy.shell.lockSkipToProjects}
-            <ArrowRight aria-hidden="true" className="h-5 w-5" />
-          </button>
+            {now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+          </span>
         </div>
 
-        <div className="flex flex-col items-center gap-1 pt-1">
-          <span className="text-sm italic text-white">{content.copy.shell.lockMotto}</span>
-          <span className="text-xs text-white/90">{content.copy.shell.lockHint}</span>
+        <div className="flex w-full max-w-md flex-col items-center gap-3 sm:gap-4">
+          <div className="flex flex-col items-center gap-1">
+            <span className={`text-4xl font-semibold tracking-tight text-white sm:text-5xl ${textShadow}`}>
+              {content.identity.name}
+            </span>
+            <span className={`text-sm text-white sm:text-base ${textShadow}`}>
+              {fillTemplate(copy.lockRolePattern, {
+                role: content.identity.role,
+                location: content.identity.location,
+              })}
+            </span>
+          </div>
+
+          <span className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-1.5 text-sm font-medium text-white ring-1 ring-white/40 backdrop-blur-md">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+            {copy.lockAvailabilityPattern}
+          </span>
+
+          <div data-testid="lock-actions" className="mt-2 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              ref={unlockRef}
+              type="button"
+              aria-label={copy.lockUnlockLabel}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-violet-500 via-violet-600 to-violet-800 px-7 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.9)] ring-1 ring-white/40 transition hover:from-violet-600 hover:to-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
+            >
+              <Lock aria-hidden="true" className="h-5 w-5" />
+              {copy.lockUnlockPill}
+            </button>
+            <button
+              type="button"
+              data-lock-skip
+              aria-label={copy.lockSkipToProjects}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSkipToProjects();
+              }}
+              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/15 px-7 text-base font-semibold text-white ring-1 ring-white/50 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
+            >
+              {copy.lockSkipToProjects}
+              <ArrowRight aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
         </div>
+      </div>
+
+      <div className="flex w-full flex-col items-center gap-5 px-6 pb-5 sm:px-8">
+        <div className="flex w-full max-w-xl items-center gap-3 sm:gap-4">
+          <span aria-hidden="true" className="h-px flex-1 bg-white/45" />
+          <span className={`shrink-0 text-sm italic text-white ${textShadow}`}>{copy.lockMotto}</span>
+          <span aria-hidden="true" className="h-px flex-1 bg-white/45" />
+        </div>
+        <span
+          data-testid="lock-home-indicator"
+          aria-hidden="true"
+          className="h-1 w-28 rounded-full bg-white/70 sm:w-32"
+        />
       </div>
     </>
   );
 
-  // Contrast (v5-13 QA): the day wallpaper has near-white cloud regions
-  // (measured sRGB 1.0). White text needs at least ~55% black behind it to
-  // reach 4.5:1 there, so the scrim stays >= 60% across the whole overlay
-  // and the small copy below uses full-opacity white rather than /60-/85.
   const className =
-    'fixed inset-0 z-[120] flex cursor-pointer flex-col items-center justify-between overflow-y-auto bg-gradient-to-b from-black/60 via-black/60 to-black/70 px-6 text-white backdrop-blur-[2px]';
+    'fixed inset-0 z-[120] flex cursor-pointer flex-col items-center overflow-y-auto text-white';
 
   if (motionDisabled) {
     return (

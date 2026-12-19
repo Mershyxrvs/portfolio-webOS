@@ -44,8 +44,7 @@ function advance(ms: number) {
 const lockEl = () => screen.getByTestId('lock-screen');
 const unlockButton = () => within(lockEl()).getByRole('button', { name: content.copy.shell.lockUnlockLabel });
 const skipButton = () => within(lockEl()).getByRole('button', { name: content.copy.shell.lockSkipToProjects });
-const availability = () =>
-  content.copy.shell.lockAvailabilityPattern.replace('{location}', content.identity.location);
+const availability = () => content.copy.shell.lockAvailabilityPattern;
 
 function openLogoMenu() {
   fireEvent.click(screen.getByRole('button', { name: /mershy os menu/i }));
@@ -72,7 +71,8 @@ describe('lock surface content (v5-04)', () => {
     // 2026-01-15 is a Thursday (independent literal).
     expect(within(lock).getByTestId('lock-date').textContent).toBe('Thursday, January 15');
     expect(within(lock).getByText(content.identity.name)).toBeInTheDocument();
-    expect(within(lock).getByText(content.identity.role)).toBeInTheDocument();
+    expect(within(lock).getByText(content.identity.role, { exact: false })).toBeInTheDocument();
+    expect(within(lock).getByText(content.identity.location, { exact: false })).toBeInTheDocument();
     expect(within(lock).getByText(availability())).toBeInTheDocument();
     expect(within(lock).getByText(content.copy.shell.lockMotto)).toBeInTheDocument();
     expect(unlockButton()).toBeInTheDocument();
@@ -150,6 +150,75 @@ describe('lock actions (v5-04)', () => {
     const sheet = await screen.findByRole('dialog', { name: /projects/i });
     const cards = sheet.querySelectorAll('[data-project-card-id]');
     expect(cards[0].getAttribute('data-project-card-id')).toBe('demoexam');
+  });
+});
+
+describe('lock parity surface', () => {
+  it('shows the Mershy OS brand, no fake status icons, and an aria-hidden home indicator', () => {
+    mockMatchMedia();
+    render(<App />);
+    const lock = lockEl();
+    expect(within(lock).getByText(content.copy.shell.osBrand)).toBeInTheDocument();
+    expect(lock.textContent).not.toMatch(/wi-?fi|battery/i);
+    expect(within(lock).getByTestId('lock-home-indicator').getAttribute('aria-hidden')).toBe('true');
+    expect(within(lock).getByText(content.copy.shell.lockMotto)).toBeInTheDocument();
+  });
+
+  it('hides the desktop chrome and windows from the lock while keeping them mounted, then restores them', async () => {
+    mockMatchMedia({ reducedMotion: true });
+    render(<App />);
+    // Mounted for state, but absent from the accessibility tree while locked.
+    expect(document.querySelector('[data-app-id="about-me"]')).not.toBeNull();
+    expect(document.querySelector('[data-dock-app]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /mershy os menu/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
+
+    fireEvent.click(unlockButton());
+    expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /mershy os menu/i })).toBeInTheDocument();
+  });
+
+  it('Skip to projects is independently focusable', () => {
+    mockMatchMedia();
+    render(<App />);
+    const skip = skipButton();
+    skip.focus();
+    expect(document.activeElement).toBe(skip);
+  });
+
+  it('follows the theme wallpaper: day by default, night when dark is stored', () => {
+    mockMatchMedia();
+    render(<App />);
+    expect(screen.getByTestId('desktop-wallpaper').dataset.wallpaper).toBe('day');
+    cleanup();
+
+    localStorage.setItem('pf-theme', 'dark');
+    render(<App />);
+    expect(screen.getByTestId('desktop-wallpaper').dataset.wallpaper).toBe('night');
+    expect(screen.getByTestId('desktop-wallpaper').style.backgroundImage).toContain(
+      content.identity.wallpaperNightPath,
+    );
+  });
+
+  it('stacks the same content in order on mobile', () => {
+    mockMatchMedia({ mobile: true, reducedMotion: true });
+    render(<App />);
+    const lock = lockEl();
+    const order = [
+      within(lock).getByTestId('lock-date'),
+      within(lock).getByTestId('lock-clock'),
+      within(lock).getByText(content.identity.name),
+      within(lock).getByText(content.identity.location, { exact: false }),
+      within(lock).getByText(availability()),
+      unlockButton(),
+      skipButton(),
+      within(lock).getByText(content.copy.shell.lockMotto),
+      within(lock).getByTestId('lock-home-indicator'),
+    ];
+    for (let i = 0; i < order.length - 1; i++) {
+      expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(within(lock).getByTestId('lock-actions')).toBeInTheDocument();
   });
 });
 
