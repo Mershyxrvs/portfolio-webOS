@@ -178,6 +178,17 @@ describe('lock parity surface', () => {
     expect(screen.getByRole('button', { name: /mershy os menu/i })).toBeInTheDocument();
   });
 
+  it('puts Bangkok in the role line, never in the availability pill', () => {
+    mockMatchMedia();
+    render(<App />);
+    const lock = lockEl();
+    const roleLine = within(lock).getByText(content.identity.location, { exact: false });
+    expect(roleLine.textContent).toContain(content.identity.role);
+    expect(roleLine.textContent).toContain(content.identity.location);
+    const pill = within(lock).getByText(availability());
+    expect(pill.textContent).not.toContain(content.identity.location);
+  });
+
   it('Skip to projects is independently focusable', () => {
     mockMatchMedia();
     render(<App />);

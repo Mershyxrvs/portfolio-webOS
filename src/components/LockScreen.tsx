@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useClock } from '../os/useClock';
@@ -70,21 +70,27 @@ export function LockScreen({
   }
 
   const copy = content.copy.shell;
-  // White over both wallpapers: a soft drop shadow keeps the type legible on
-  // the bright day clouds without darkening the artwork with a scrim.
-  const textShadow = 'drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]';
+  // White over both wallpapers: a tight shadow plus a soft halo keeps the type
+  // legible on the bright day clouds without darkening the artwork with a scrim.
+  const textShadow =
+    'drop-shadow-[0_1px_3px_rgba(0,0,0,0.7)] drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]';
 
   const inner = (
     <>
       <div className="flex w-full items-center gap-2 px-6 pt-5 text-sm font-semibold tracking-tight text-white sm:px-8">
-        <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-[7px] bg-white/20 ring-1 ring-white/40 backdrop-blur-md">
-          <Sparkles className="h-3 w-3" />
+        <span
+          aria-hidden="true"
+          className="flex h-5 w-5 items-center justify-center rounded-[7px] bg-white/20 ring-1 ring-white/40 backdrop-blur-md"
+        >
+          <svg viewBox="0 0 20 20" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 15V5l6 7 6-7v10" />
+          </svg>
         </span>
         <span className={textShadow}>{copy.osBrand}</span>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-8 text-center sm:gap-12">
-        <div className="flex flex-col items-center gap-1 sm:gap-2">
+      <div className="flex w-full flex-1 flex-col items-center px-6 text-center">
+        <div className="flex flex-col items-center gap-1 pt-[7vh] sm:gap-2 sm:pt-[6vh]">
           <span
             data-testid="lock-date"
             className={`text-lg font-medium text-white sm:text-2xl ${textShadow}`}
@@ -100,7 +106,7 @@ export function LockScreen({
           </span>
         </div>
 
-        <div className="flex w-full max-w-md flex-col items-center gap-3 sm:gap-4">
+        <div className="flex w-full max-w-md flex-1 flex-col items-center justify-end gap-3 pb-[5vh] sm:gap-4">
           <div className="flex flex-col items-center gap-1">
             <span className={`text-4xl font-semibold tracking-tight text-white sm:text-5xl ${textShadow}`}>
               {content.identity.name}
@@ -154,7 +160,7 @@ export function LockScreen({
         <span
           data-testid="lock-home-indicator"
           aria-hidden="true"
-          className="h-1 w-28 rounded-full bg-white/70 sm:w-32"
+          className="h-1 w-28 rounded-full bg-white/70 sm:w-52"
         />
       </div>
     </>
