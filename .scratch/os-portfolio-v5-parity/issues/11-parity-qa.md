@@ -15,3 +15,7 @@
 - [ ] The real-browser desktop and mobile smoke pass is recorded, including the manual-only items (zoom, glass perception, animation feel, DPR, safe-area, soft keyboard).
 - [ ] Full test suite and production build are green; parity notes and README are updated.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

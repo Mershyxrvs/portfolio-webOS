@@ -13,3 +13,7 @@
 - [ ] The panes stack on mobile and the Send button is never under the dock.
 - [ ] No placeholder handles or mockup-only response-time claims are copied.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

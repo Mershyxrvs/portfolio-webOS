@@ -12,3 +12,7 @@
 - [ ] Supplied cover images render; otherwise the composed topic cover keeps the 16:9 aspect and is never a generic “Feed” placeholder.
 - [ ] The demoexam launch post stays first and the feed remains keyboard/screen-reader reachable.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

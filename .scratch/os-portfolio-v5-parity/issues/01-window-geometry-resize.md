@@ -13,3 +13,7 @@
 - [ ] Window body content scrolls; no window control is ever rendered under the dock or menu bar.
 - [ ] A deep link opens only the target app, not the default About window; a normal entry still opens About.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

@@ -12,3 +12,7 @@
 - [ ] Reduced-transparency and low-power fallbacks keep the same layout.
 - [ ] The visual change is verified in a real browser screenshot as well as the automated checks.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

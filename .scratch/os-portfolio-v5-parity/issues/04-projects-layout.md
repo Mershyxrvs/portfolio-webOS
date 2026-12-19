@@ -12,3 +12,7 @@
 - [ ] The detail view keeps overview, architecture, highlights, tech stack, and back.
 - [ ] No mockup-only stack tags, project counts, or split portfolio card are copied.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

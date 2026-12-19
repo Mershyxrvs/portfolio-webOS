@@ -12,3 +12,7 @@
 - [ ] All roles, dates, institutions, and certifications come from content; no mockup-only certs or education years are introduced.
 - [ ] Readable at mobile width and 200% zoom with no clipping.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

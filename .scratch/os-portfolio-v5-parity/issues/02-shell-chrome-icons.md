@@ -12,3 +12,7 @@
 - [ ] The dock is a larger glass tray with running dots and contains exactly the registry apps plus GitHub and LinkedIn — no Safari, Settings, or other fake entries.
 - [ ] Apps still launch from desktop icons, the dock, and Spotlight, with accessible names intact.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

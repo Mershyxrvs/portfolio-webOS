@@ -14,3 +14,7 @@
 - [ ] The 3D avatar is used in About, widget, Feeds, and Contact; the lock screen remains identity-text-only.
 - [ ] Apps launch only from desktop icons, the dock, and Spotlight.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.

@@ -13,3 +13,7 @@
 - [ ] No mockup-only skills, certifications, or stats (e.g. Kubernetes, Nginx, “5+ years”) are introduced.
 - [ ] Layout stacks cleanly at mobile width and 200% zoom.
 - [ ] Spec: `.scratch/os-portfolio-v5-parity/spec.md`.
+
+## Comments
+
+- 2026-12-19: Implemented and merged into `integration/os-portfolio-v5-parity`. Two-axis review fixes landed in `5d6096a`. Full suite green (595 tests), production build passing.
