@@ -10,3 +10,4 @@ infra/terraform
 .env.*
 !.env.example
 certs
+source-assets
