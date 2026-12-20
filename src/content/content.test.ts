@@ -155,8 +155,8 @@ describe('content contract', () => {
       expect(['activities', 'guides', 'projects'], `feed ${f.id} type`).toContain(f.type);
       expect(f, `feed ${f.id} has no global likes`).not.toHaveProperty('likes');
     }
-    // Enough placeholders to demo pagination (initial 4 + at least one more batch).
-    expect(content.feedPosts.length).toBeGreaterThan(8);
+    // Enough posts to demo pagination (initial batch + at least one more).
+    expect(content.feedPosts.length).toBeGreaterThan(4);
   });
 
   it('every shipped project carries placeholder detail fields with well-formed architecture steps (v3-04)', () => {
@@ -271,15 +271,14 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 like-count assertion: posts keep their DevOps
   // captions and 2026 dates, but no fabricated global like count ships.
   it('feed posts keep 2026 DevOps captions without global like counts (v5-01)', () => {
-    expect(content.feedPosts).toHaveLength(10);
+    expect(content.feedPosts).toHaveLength(6);
     for (const f of content.feedPosts) {
       expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
     }
     const captions = content.feedPosts.map((f) => f.caption).join(' ');
     expect(captions).toMatch(/Terraform/);
     expect(captions).toMatch(/Docker/);
-    expect(captions).toMatch(/Grafana/);
-    expect(captions).toMatch(/CI\/CD/);
+    expect(captions).toMatch(/GitHub Actions/);
   });
 
   it('contact config: email well-formed; endpoint empty (mailto fallback) or an https URL', () => {
@@ -321,7 +320,7 @@ describe('content contract', () => {
   });
 
   it('demoexam leads the feed and the 3D avatar is a real shipped asset (v5-08)', () => {
-    expect(content.feedPosts[0].id).toBe('demoexam-launch');
+    expect(content.feedPosts[0].id).toBe('project-demoexam');
     expect(content.feedPosts[0].caption).toMatch(/demoexam/i);
     expect(existsSync(join(process.cwd(), 'public', content.identity.avatar3dPath.replace(/^\//, '')))).toBe(true);
     for (const path of assetPaths()) {

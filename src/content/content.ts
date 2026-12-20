@@ -82,8 +82,13 @@ export type FeedCover =
 
 export interface FeedPost {
   id: string;
-  /** The single cover representation: image or composed topic card. */
+  /** The first cover representation: image or composed topic card. */
   cover: FeedCover;
+  /**
+   * Additional image slides after the cover, for a multi-image post
+   * carousel. Only meaningful when `cover.kind === 'image'`.
+   */
+  gallery?: string[];
   caption: string;
   date: string;
   /** Declared post type (v5-01); drives the Feeds filter chips and tag. */
@@ -295,6 +300,12 @@ export interface UiCopy {
     heartBurstLabel: string;
     loadingPosts: string;
     endOfFeed: string;
+    /** Multi-image post carousel (v5-parity): controls and accessible names. */
+    carouselLabel: string;
+    previousSlide: string;
+    nextSlide: string;
+    slideCounter: string;
+    slideAlt: string;
     /** v5-08 filter chips + post controls. */
     filterGroupLabel: string;
     filters: { all: string; activities: string; guides: string; projects: string };
@@ -789,85 +800,90 @@ export const content: PortfolioContent = {
   certifications: certificationsData,
   feedPosts: [
     {
-      id: 'demoexam-launch',
-      cover: { kind: 'image', src: '/assets/project-demoexam.svg' },
+      id: 'project-demoexam',
+      cover: { kind: 'image', src: '/assets/feeds/demoexam/01-problem.webp' },
+      gallery: [
+        '/assets/feeds/demoexam/02-features.webp',
+        '/assets/feeds/demoexam/03-architecture.webp',
+        '/assets/feeds/demoexam/04-security.webp',
+        '/assets/feeds/demoexam/05-cicd.webp',
+        '/assets/feeds/demoexam/06-lessons.webp',
+      ],
       caption:
-        'Launched demoexam: timed AWS mock exams with shuffled questions, autosave/resume, category breakdowns, and an admin question-bank UI.',
-      date: '2026-12-18',
+        'demoexam: AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
+      date: '2026-12-20',
       type: 'projects',
-      tags: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
+      tags: ['AWS', 'DevOps', 'Docker', 'PostgreSQL'],
     },
     {
-      id: 'feed-workspace-refresh',
-      cover: { kind: 'topic', title: 'Terraform on floci', subtitle: 'serverless stack, one apply' },
-      caption: 'Terraform lab day — the full serverless stack came up on floci with one apply.',
-      date: '2026-11-02',
+      id: 'project-trimly',
+      cover: { kind: 'image', src: '/assets/feeds/trimly/01-problem.webp' },
+      gallery: [
+        '/assets/feeds/trimly/02-architecture.webp',
+        '/assets/feeds/trimly/03-features.webp',
+        '/assets/feeds/trimly/04-security.webp',
+        '/assets/feeds/trimly/05-observability.webp',
+        '/assets/feeds/trimly/06-lessons.webp',
+      ],
+      caption:
+        'Trimly: Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+      date: '2026-12-20',
       type: 'projects',
-      tags: ['Terraform', 'floci', 'AWS'],
+      tags: ['React', 'Docker', 'CICD'],
     },
     {
-      id: 'feed-shipped-v2',
-      cover: { kind: 'topic', title: 'Docker Compose', subtitle: 'dependencies + networking fix' },
-      caption: 'Docker Compose debugging: service dependencies finally behaving after a networking fix.',
-      date: '2026-09-18',
-      type: 'activities',
-      tags: ['Docker Compose', 'Networking'],
-    },
-    {
-      id: 'feed-conference',
-      cover: { kind: 'topic', title: 'Grafana + Prometheus', subtitle: 'booking-flow latency' },
-      caption: 'Grafana dashboard wired to Prometheus — booking-flow latency visible at a glance.',
-      date: '2026-07-27',
-      type: 'activities',
-      tags: ['Grafana', 'Prometheus'],
-    },
-    {
-      id: 'feed-weekend-trail',
-      cover: { kind: 'topic', title: 'GitHub Actions', subtitle: 'portfolio CI/CD end to end' },
-      caption: 'CI/CD pipeline green: GitHub Actions shipped the portfolio site end to end.',
-      date: '2026-06-21',
+      id: 'project-news-aggregator',
+      cover: { kind: 'image', src: '/assets/feeds/news-aggregator/01-problem.webp' },
+      gallery: [
+        '/assets/feeds/news-aggregator/02-architecture.webp',
+        '/assets/feeds/news-aggregator/03-features.webp',
+        '/assets/feeds/news-aggregator/04-decisions.webp',
+        '/assets/feeds/news-aggregator/05-pipeline.webp',
+        '/assets/feeds/news-aggregator/06-lessons.webp',
+      ],
+      caption: 'News Aggregator: Scheduled news ingestion pipeline with storage and frontend.',
+      date: '2026-12-20',
       type: 'projects',
-      tags: ['GitHub Actions', 'CI/CD'],
+      tags: ['Python', 'AWS', 'Automation'],
     },
     {
-      id: 'feed-studio-session',
-      cover: { kind: 'topic', title: 'FastAPI in Docker', subtitle: 'local Compose runs' },
-      caption: 'Containerized the FastAPI backend with Docker Compose for local runs.',
-      date: '2026-05-17',
-      type: 'activities',
-      tags: ['FastAPI', 'Docker Compose'],
+      id: 'project-askmydoc',
+      cover: { kind: 'image', src: '/assets/feeds/askmydoc/01-problem.webp' },
+      gallery: [
+        '/assets/feeds/askmydoc/02-architecture.webp',
+        '/assets/feeds/askmydoc/03-features.webp',
+        '/assets/feeds/askmydoc/04-decisions.webp',
+        '/assets/feeds/askmydoc/05-privacy.webp',
+        '/assets/feeds/askmydoc/06-lessons.webp',
+      ],
+      caption: 'askmydoc: RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
+      date: '2026-12-20',
+      type: 'projects',
+      tags: ['AI', 'RAG', 'LLM'],
     },
     {
-      id: 'feed-city-lights',
-      cover: { kind: 'topic', title: 'AWS lab notes', subtitle: 'Lambda · API Gateway · DynamoDB' },
-      caption: 'AWS lab notes: Lambda + API Gateway + DynamoDB Streams, locked down with least-privilege IAM.',
-      date: '2026-04-09',
+      id: 'project-mershy-os',
+      cover: { kind: 'image', src: '/assets/feeds/mershy-os/01-problem.webp' },
+      gallery: [
+        '/assets/feeds/mershy-os/02-projects.webp',
+        '/assets/feeds/mershy-os/03-feeds.webp',
+        '/assets/feeds/mershy-os/04-architecture.webp',
+        '/assets/feeds/mershy-os/05-mobile.webp',
+        '/assets/feeds/mershy-os/06-lessons.webp',
+      ],
+      caption:
+        'Mershy OS: Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
+      date: '2026-12-20',
+      type: 'projects',
+      tags: ['React', 'TypeScript', 'Portfolio'],
+    },
+    {
+      id: 'guide-terraform-docker-k8s',
+      cover: { kind: 'image', src: '/assets/feeds/guides/01-terraform-docker-k8s.webp' },
+      caption: 'Guides: Terraform state locking, Docker multi-stage builds, Kubernetes GitOps lab.',
+      date: '2026-12-20',
       type: 'guides',
-      tags: ['AWS Lambda', 'API Gateway', 'DynamoDB', 'IAM'],
-    },
-    {
-      id: 'feed-workshop-day',
-      cover: { kind: 'topic', title: 'Calm rollback', subtitle: 'pipeline, logs, done' },
-      caption: 'Internship week: rolled back a release the calm way — pipeline, logs, done.',
-      date: '2026-03-02',
-      type: 'activities',
-      tags: ['Release rollback', 'CI/CD'],
-    },
-    {
-      id: 'feed-morning-routine',
-      cover: { kind: 'topic', title: 'CloudWatch alarms', subtitle: 'page only when it matters' },
-      caption: 'CloudWatch alarms tuned — the dashboard only pings when it actually matters.',
-      date: '2026-02-08',
-      type: 'guides',
-      tags: ['CloudWatch', 'Monitoring'],
-    },
-    {
-      id: 'feed-year-kickoff',
-      cover: { kind: 'topic', title: '2026 goals', subtitle: 'more IaC, green pipelines' },
-      caption: '2026 goals: ship more infrastructure as code, and keep every pipeline green.',
-      date: '2026-01-12',
-      type: 'activities',
-      tags: ['IaC', 'CI/CD'],
+      tags: ['Terraform', 'Docker', 'Kubernetes'],
     },
   ],
   resume: resumeData,
@@ -953,6 +969,11 @@ export const content: PortfolioContent = {
       heartBurstLabel: 'Liked',
       loadingPosts: 'Loading more posts…',
       endOfFeed: "You're all caught up",
+      carouselLabel: 'Post images: {caption}',
+      previousSlide: 'Previous image',
+      nextSlide: 'Next image',
+      slideCounter: '{current} / {total}',
+      slideAlt: '{caption} — image {current} of {total}',
       filterGroupLabel: 'Filter posts',
       filters: { all: 'All', activities: 'Activities', guides: 'Guides', projects: 'Projects' },
       typeLabels: { activities: 'Activity', guides: 'Guide', projects: 'Project' },
@@ -1300,6 +1321,9 @@ export function assetPaths(c: PortfolioContent = content): string[] {
     c.identity.wallpaperNightPath,
     c.identity.resumePath,
     ...c.projects.flatMap((p) => (p.thumbnailPath ? [p.thumbnailPath] : [])),
-    ...c.feedPosts.flatMap((f) => (f.cover.kind === 'image' ? [f.cover.src] : [])),
+    ...c.feedPosts.flatMap((f) => [
+      ...(f.cover.kind === 'image' ? [f.cover.src] : []),
+      ...(f.gallery ?? []),
+    ]),
   ];
 }

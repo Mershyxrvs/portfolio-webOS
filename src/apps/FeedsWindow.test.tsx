@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
-import { FeedsWindow, FEED_COVER_ASPECT_RATIO, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
+import { FeedsWindow, FEED_COVER_ASPECT_RATIO, FEED_IMAGE_ASPECT_RATIO, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
 import App from '../App';
 import { content, type FeedPost, type FeedPostType } from '../content/content';
 
@@ -463,7 +463,7 @@ describe('Feeds post-card layout (v5 parity)', () => {
     expect(within(item).getByRole('button', { name: /like post: A card post/i }).textContent).toBe('Like');
   });
 
-  it('keeps the 16:9 aspect for a supplied image cover', () => {
+  it('keeps the portrait 4:5 aspect for a supplied image slide', () => {
     const posts: FeedPost[] = [
       {
         id: 'img-1',
@@ -476,7 +476,35 @@ describe('Feeds post-card layout (v5 parity)', () => {
     render(<FeedsWindow posts={posts} />);
     const img = cover(/Image post/);
     expect(img).toHaveAttribute('src', '/assets/mershy-3d.jpg');
-    expect(img).toHaveStyle({ aspectRatio: FEED_COVER_ASPECT_RATIO });
+    expect(screen.getByRole('group', { name: /Post images: Image post/ })).toHaveStyle({
+      aspectRatio: FEED_IMAGE_ASPECT_RATIO,
+    });
+  });
+
+  it('pages through a multi-image post with next/previous, counter and dots', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'gallery-1',
+        cover: { kind: 'image', src: '/assets/feeds/demoexam/01-problem.webp' },
+        gallery: ['/assets/feeds/demoexam/02-features.webp', '/assets/feeds/demoexam/03-architecture.webp'],
+        caption: 'Gallery post',
+        date: '2026-01-01',
+        type: 'projects',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    expect(cover(/Gallery post/)).toHaveAttribute('src', '/assets/feeds/demoexam/01-problem.webp');
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous image' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next image' }));
+    expect(cover(/Gallery post/)).toHaveAttribute('src', '/assets/feeds/demoexam/02-features.webp');
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '3 / 3' }));
+    expect(cover(/Gallery post/)).toHaveAttribute('src', '/assets/feeds/demoexam/03-architecture.webp');
+    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next image' })).toBeDisabled();
   });
 
   it('stays keyboard reachable: the scroll region is focusable and the peek is a focusable button', () => {
@@ -545,7 +573,7 @@ describe('Feeds content truth (v5-08)', () => {
 
   it('renders the demoexam launch post first', () => {
     render(<FeedsWindow />);
-    expect(content.feedPosts[0].id).toBe('demoexam-launch');
+    expect(content.feedPosts[0].id).toBe('project-demoexam');
     expect(within(feedList()).getAllByRole('listitem')[0]).toHaveTextContent(/demoexam/i);
   });
 });
