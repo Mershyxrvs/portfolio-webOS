@@ -24,9 +24,28 @@ describe('AboutMeWindow (v5 review: availability + currently block)', () => {
     expect(lead).not.toBeNull();
 
     expect(screen.getByRole('region', { name: copy.currentlyHeading })).toBeInTheDocument();
-    expect(screen.getByText(learning!.title)).toBeInTheDocument();
+    expect(screen.getAllByText(learning!.title).length).toBeGreaterThan(0);
     expect(screen.getByText(lead!.title)).toBeInTheDocument();
-    expect(screen.getByText(copy.inProgressLabel)).toBeInTheDocument();
+    expect(screen.getAllByText(copy.inProgressLabel).length).toBeGreaterThan(0);
+  });
+
+  it('mirrors the resume document values for summary, experience, education and certifications', () => {
+    render(<AboutMeWindow />);
+    const { resume, experience } = content;
+
+    expect(screen.getByText(resume.summary)).toBeInTheDocument();
+    for (const entry of resume.experience) {
+      expect(screen.getByText(entry.role)).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(entry.period.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(entry.organization.split(' · ')[0]))).toBeInTheDocument();
+    }
+    for (const entry of resume.education) {
+      expect(screen.getByText(entry.institution)).toBeInTheDocument();
+      expect(screen.getByText(entry.qualification)).toBeInTheDocument();
+    }
+    for (const cert of experience.certifications) {
+      expect(screen.getAllByText(cert.title).length).toBeGreaterThan(0);
+    }
   });
 });
 
