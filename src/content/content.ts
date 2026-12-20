@@ -542,8 +542,8 @@ const ownerBio =
 
 const certificationsData: Certification[] = [
     {
-      id: 'cert-aws-cloud-practitioner',
-      title: 'AWS Certified Cloud Practitioner',
+      id: 'cert-aws-solutions-architect-associate',
+      title: 'AWS Certified Solutions Architect – Associate',
       issuer: 'Amazon Web Services',
       // v4-01: in progress — no date yet and no verify link (owner supplies later).
       inProgress: true,

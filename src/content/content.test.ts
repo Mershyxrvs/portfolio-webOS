@@ -131,11 +131,11 @@ describe('content contract', () => {
         expect(isWellFormedUrl(c.credentialUrl)).toBe(true);
       }
     }
-    // v4-01 shipped certs: AWS CCP in progress (no date, no verify URL);
+    // Shipped certs: AWS SAA in progress (no date, no verify URL);
     // OCI Generative AI Associate earned 2025 (no invented verify URL).
     expect(content.certifications).toHaveLength(2);
     const [aws, oci] = content.certifications;
-    expect(aws.title).toBe('AWS Certified Cloud Practitioner');
+    expect(aws.title).toBe('AWS Certified Solutions Architect – Associate');
     expect(aws.inProgress).toBe(true);
     expect(aws.credentialUrl).toBeUndefined();
     expect(aws.date).toBeUndefined();
