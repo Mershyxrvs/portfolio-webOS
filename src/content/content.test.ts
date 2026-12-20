@@ -244,9 +244,9 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 project set: demoexam leads as an honest Case
   // study, every project declares a status + filter categories, and no
   // project can claim "Live" without a verified live URL.
-  it('projects are the five v5 slugs, demoexam first as a Case study (v5-01)', () => {
+  it('projects are the six v5 slugs, demoexam first as a Case study (v5-01)', () => {
     expect(content.projects.map((p) => p.id)).toEqual([
-      'demoexam', 'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
+      'demoexam', 'trimly', 'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
     ]);
     const demo = content.projects[0];
     expect(demo.title).toBe('demoexam');
@@ -277,7 +277,7 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 like-count assertion: posts keep their DevOps
   // captions and 2026 dates, but no fabricated global like count ships.
   it('feed posts keep 2026 DevOps captions without global like counts (v5-01)', () => {
-    expect(content.feedPosts).toHaveLength(6);
+    expect(content.feedPosts).toHaveLength(7);
     for (const f of content.feedPosts) {
       expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
     }

@@ -232,7 +232,10 @@ describe('v4 gate: Projects detail architecture + Back focus', () => {
     const back = await within(dialog).findByRole('button', { name: /back to projects/i });
     await waitFor(() => expect(document.activeElement).toBe(back));
     expect(within(dialog).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
-    const bodyText = dialog.textContent ?? '';
+    const detail = within(dialog).getByRole('region', {
+      name: content.copy.projects.detailLabel.replace('{title}', project.title),
+    });
+    const bodyText = detail.textContent ?? '';
     let lastIdx = -1;
     for (const step of project.architecture!) {
       const idx = bodyText.indexOf(step.title);

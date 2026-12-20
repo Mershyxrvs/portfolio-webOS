@@ -731,9 +731,32 @@ export const content: PortfolioContent = {
       ],
     },
     {
-      id: 'serverless-url-shortener',
+      id: 'trimly',
       title: 'Trimly URL Shortener',
       description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+      technologies: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions', 'GHCR'],
+      status: 'case-study',
+      categories: ['devops'],
+      // No photo set of its own yet and no supplied URLs: composed cover, honest case study.
+      overview:
+        'Trimly is a full-stack short-link service with QR codes and click analytics. Supabase provides the data layer with row-level security policies, the React + Vite client is containerized with Docker and served over HTTPS by Caddy, and GitHub Actions builds and publishes the image to GHCR.',
+      highlights: [
+        'Full-stack short-link service with QR codes and click analytics.',
+        'Row-level security policies in Supabase protect the data.',
+        'Containerized with Docker and served over HTTPS with Caddy.',
+        'GitHub Actions builds and publishes the image to GHCR.',
+      ],
+      architecture: [
+        { title: 'Client', description: 'A React + Vite frontend creates short links and shows QR codes and click analytics.', tech: 'React · Vite' },
+        { title: 'Data & security', description: 'Supabase stores links and analytics, with row-level security policies enforcing access.', tech: 'Supabase' },
+        { title: 'Packaging', description: 'The app is containerized with Docker for reproducible runs.', tech: 'Docker' },
+        { title: 'Delivery', description: 'Caddy serves the app over HTTPS, and GitHub Actions builds and publishes the image to GHCR.', tech: 'Caddy · GitHub Actions · GHCR' },
+      ],
+    },
+    {
+      id: 'serverless-url-shortener',
+      title: 'Serverless URL Shortener',
+      description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
       thumbnailPath: '/assets/feeds/trimly/01-problem.webp',
       gallery: [
         '/assets/feeds/trimly/02-architecture.webp',
@@ -742,7 +765,7 @@ export const content: PortfolioContent = {
         '/assets/feeds/trimly/05-observability.webp',
         '/assets/feeds/trimly/06-lessons.webp',
       ],
-      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'React', 'Docker', 'CI/CD'],
+      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'Docker', 'CI/CD'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
       // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
@@ -878,6 +901,15 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-trimly',
+      cover: { kind: 'topic', title: 'Trimly URL Shortener', subtitle: 'React · Supabase · Docker' },
+      caption:
+        'Trimly: Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+      date: '2026-12-20',
+      type: 'projects',
+      tags: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions'],
+    },
+    {
+      id: 'project-serverless-url-shortener',
       cover: { kind: 'image', src: '/assets/feeds/trimly/01-problem.webp' },
       gallery: [
         '/assets/feeds/trimly/02-architecture.webp',
@@ -887,10 +919,10 @@ export const content: PortfolioContent = {
         '/assets/feeds/trimly/06-lessons.webp',
       ],
       caption:
-        'Trimly: Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+        'Serverless URL Shortener: AWS short-link service with API Gateway, Lambda, DynamoDB Streams, Cognito, Terraform and a floci local lab.',
       date: '2026-12-20',
       type: 'projects',
-      tags: ['React', 'Docker', 'CICD'],
+      tags: ['AWS', 'API Gateway', 'Lambda', 'DynamoDB', 'Terraform'],
     },
     {
       id: 'project-news-aggregator',

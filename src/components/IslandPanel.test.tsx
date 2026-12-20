@@ -125,10 +125,12 @@ describe('IslandPanel activities', () => {
     // First activity row is the newest post (first stored).
     expect(feedRows[0].textContent).toContain(expectedPosts[0].caption.slice(0, 20));
     for (const post of expectedPosts) {
-      expect(screen.getByRole('button', { name: new RegExp(post.caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).toBeInTheDocument();
+      const escaped = post.caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      expect(screen.getByRole('button', { name: new RegExp(`^Feed post: ${escaped}`, 'i') })).toBeInTheDocument();
     }
     // The 4th stored post is beyond the latest-3 window: not an activity row.
-    expect(screen.queryByRole('button', { name: new RegExp(content.feedPosts[3].caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') })).not.toBeInTheDocument();
+    const fourth = content.feedPosts[3].caption.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    expect(screen.queryByRole('button', { name: new RegExp(`^Feed post: ${fourth}`, 'i') })).not.toBeInTheDocument();
     const exp = content.experience.experience[0];
     expect(screen.getByRole('button', { name: new RegExp(`${exp.role}`, 'i') })).toBeInTheDocument();
     expect(screen.getByText(new RegExp(exp.organization, 'i'))).toBeInTheDocument();
