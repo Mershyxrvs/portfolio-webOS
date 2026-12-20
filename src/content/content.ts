@@ -27,6 +27,12 @@ export interface Project {
    * of a generic gradient placeholder.
    */
   thumbnailPath?: string;
+  /**
+   * Additional gallery images after the thumbnail for the detail-page
+   * carousel (v5-parity). Same owner photo sets as the matching feed post;
+   * the card cover always stays the first image (`thumbnailPath`).
+   */
+  gallery?: string[];
   technologies: string[];
   githubUrl?: string;
   liveUrl?: string;
@@ -224,6 +230,17 @@ export interface UiCopy {
   };
   /** Recruiter quick-view widget shown beside the default About Me (v5-05). */
   recruiterWidget: RecruiterWidgetCopy;
+  /** Shared image-carousel controls (Feeds post covers and Projects galleries). */
+  carousel: {
+    /** aria-roledescription for the carousel container. */
+    roleDescription: string;
+    previousSlide: string;
+    nextSlide: string;
+    /** Counter template; `{current}`/`{total}` substituted at render. */
+    counter: string;
+    /** Slide image alt template; `{caption}`/`{current}`/`{total}` substituted. */
+    slideAlt: string;
+  };
   projects: {
     heading: string;
     subtitle: string;
@@ -244,6 +261,8 @@ export interface UiCopy {
     githubLink: string;
     liveDemoLink: string;
     coverAlt: string;
+    /** Detail-page gallery group name; `{title}` = project title. */
+    galleryLabel: string;
     /** Composed cover aria-label templates for projects without a screenshot. */
     architectureCoverAlt: string;
     topicCoverAlt: string;
@@ -300,12 +319,8 @@ export interface UiCopy {
     heartBurstLabel: string;
     loadingPosts: string;
     endOfFeed: string;
-    /** Multi-image post carousel (v5-parity): controls and accessible names. */
+    /** Multi-image post carousel (v5-parity): group accessible name. */
     carouselLabel: string;
-    previousSlide: string;
-    nextSlide: string;
-    slideCounter: string;
-    slideAlt: string;
     /** v5-08 filter chips + post controls. */
     filterGroupLabel: string;
     filters: { all: string; activities: string; guides: string; projects: string };
@@ -534,21 +549,30 @@ export interface PortfolioContent {
 // and the merged `experience` group reference these same objects.
 // v4-01: real owner data. One bio text is the single source for both the
 // About bio paragraph and the résumé summary.
+// The résumé SUMMARY paragraph verbatim (public/assets/resume.pdf), shared by
+// the About bio and the Experience summary so the two can never drift.
 const ownerBio =
-  'ICT graduate with 1.5 years of hands-on cloud and DevOps practice and a 4-month DevOps internship on a production flight-ticket booking platform. Built serverless and containerized systems end-to-end — infrastructure as code with Terraform, CI/CD pipelines, containerization with Docker, and monitoring with Prometheus and Grafana. Comfortable across the stack I automate: FastAPI, React, Postgres, Redis, and Linux.';
+  'ICT graduate with 1.5 years of hands-on cloud and DevOps practice and a 4-month DevOps internship on a production flight-ticket booking platform. Experienced with Linux, AWS, CI/CD pipelines, Docker containerization, and monitoring with Prometheus and Grafana. Deployed my sightread app to Kubernetes (kind) with Helm and Argo CD GitOps — dev and prod from one chart, with auto-sync, self-heal, and rollback by git revert. Comfortable across the stack I automate: FastAPI, React, PostgreSQL, Redis, and Bash/Python scripting. Based in Bangkok.';
 
 const certificationsData: Certification[] = [
     {
       id: 'cert-aws-solutions-architect-associate',
       title: 'AWS Certified Solutions Architect – Associate',
       issuer: 'Amazon Web Services',
-      // v4-01: in progress — no date yet and no verify link (owner supplies later).
+      // Owner confirmed they are studying SAA: in progress, no date or verify link yet.
       inProgress: true,
     },
     {
-      id: 'cert-oci-generative-ai-associate',
-      title: 'Oracle Cloud Infrastructure (OCI) Generative AI Associate',
+      id: 'cert-oci-generative-ai-foundation',
+      title: 'Oracle Cloud Infrastructure (OCI) Generative AI Foundation',
       issuer: 'Oracle',
+      date: '2025',
+      // Earned 2025; no credentialUrl supplied — card omits the verify link gracefully.
+    },
+    {
+      id: 'cert-apisec-api-security-fundamentals',
+      title: 'API Security Fundamentals',
+      issuer: 'APIsec University',
       date: '2025',
       // Earned 2025; no credentialUrl supplied — card omits the verify link gracefully.
     },
@@ -559,7 +583,7 @@ const resumeData: ResumeContent = {
       {
         id: 'exp-devops-intern-infinity-digital',
         role: 'DevOps Engineer Intern',
-        organization: 'Infinity Digital LLC · flyqm.com',
+        organization: 'InfinityDigital LLC · airqm.com',
         period: 'Jan 2026 – Apr 2026',
         highlights: [
           'Operated CI/CD pipelines delivering changes to a booking platform built with FastAPI, React, Redis and PostgreSQL running in Docker containers.',
@@ -648,13 +672,14 @@ export const content: PortfolioContent = {
         ],
       },
       { heading: 'IaC & CI/CD', skills: ['Terraform', 'GitHub Actions', 'AWS CodePipeline', 'AWS CodeBuild', 'AWS CodeDeploy'] },
+      { heading: 'Kubernetes & GitOps', skills: ['Kubernetes (kind)', 'Helm', 'Argo CD'] },
       { heading: 'Containers & OS', skills: ['Docker', 'Docker Compose', 'Linux', 'Bash'] },
       { heading: 'Monitoring', skills: ['Prometheus', 'Grafana', 'CloudWatch'] },
       { heading: 'Languages', skills: ['Python', 'TypeScript/JavaScript', 'SQL'] },
       { heading: 'Concepts', skills: ['Serverless architecture', 'Networking basics', 'Git workflows', 'Least-privilege security'] },
     ],
     languages: [
-      { name: 'Burmese', proficiency: 'native' },
+      { name: 'Myanmar', proficiency: 'native' },
       { name: 'English', proficiency: 'proficient' },
       { name: 'Japanese', proficiency: 'N4' },
     ],
@@ -675,6 +700,13 @@ export const content: PortfolioContent = {
       description:
         'AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
       thumbnailPath: '/assets/feeds/demoexam/01-problem.webp',
+      gallery: [
+        '/assets/feeds/demoexam/02-features.webp',
+        '/assets/feeds/demoexam/03-architecture.webp',
+        '/assets/feeds/demoexam/04-security.webp',
+        '/assets/feeds/demoexam/05-cicd.webp',
+        '/assets/feeds/demoexam/06-lessons.webp',
+      ],
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
       // Flagship Case study this round: no invented live/GitHub URLs and no
       // screenshot. Real links and a screenshot arrive later via content.
@@ -703,6 +735,13 @@ export const content: PortfolioContent = {
       title: 'Trimly URL Shortener',
       description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
       thumbnailPath: '/assets/feeds/trimly/01-problem.webp',
+      gallery: [
+        '/assets/feeds/trimly/02-architecture.webp',
+        '/assets/feeds/trimly/03-features.webp',
+        '/assets/feeds/trimly/04-security.webp',
+        '/assets/feeds/trimly/05-observability.webp',
+        '/assets/feeds/trimly/06-lessons.webp',
+      ],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'React', 'Docker', 'CI/CD'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -729,6 +768,13 @@ export const content: PortfolioContent = {
       title: 'News Aggregator',
       description: 'Scheduled news ingestion pipeline with storage and frontend.',
       thumbnailPath: '/assets/feeds/news-aggregator/01-problem.webp',
+      gallery: [
+        '/assets/feeds/news-aggregator/02-architecture.webp',
+        '/assets/feeds/news-aggregator/03-features.webp',
+        '/assets/feeds/news-aggregator/04-decisions.webp',
+        '/assets/feeds/news-aggregator/05-pipeline.webp',
+        '/assets/feeds/news-aggregator/06-lessons.webp',
+      ],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci', 'Python', 'Automation'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -754,6 +800,13 @@ export const content: PortfolioContent = {
       title: 'askmydoc',
       description: 'RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
       thumbnailPath: '/assets/feeds/askmydoc/01-problem.webp',
+      gallery: [
+        '/assets/feeds/askmydoc/02-architecture.webp',
+        '/assets/feeds/askmydoc/03-features.webp',
+        '/assets/feeds/askmydoc/04-decisions.webp',
+        '/assets/feeds/askmydoc/05-privacy.webp',
+        '/assets/feeds/askmydoc/06-lessons.webp',
+      ],
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker', 'AI', 'RAG', 'LLM'],
       status: 'in-progress',
       categories: ['ai', 'aws'],
@@ -780,6 +833,13 @@ export const content: PortfolioContent = {
       title: 'Mershy OS',
       description: 'Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
       thumbnailPath: '/assets/feeds/mershy-os/01-problem.webp',
+      gallery: [
+        '/assets/feeds/mershy-os/02-projects.webp',
+        '/assets/feeds/mershy-os/03-feeds.webp',
+        '/assets/feeds/mershy-os/04-architecture.webp',
+        '/assets/feeds/mershy-os/05-mobile.webp',
+        '/assets/feeds/mershy-os/06-lessons.webp',
+      ],
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Portfolio'],
       status: 'in-progress',
       categories: ['devops'],
@@ -912,6 +972,13 @@ export const content: PortfolioContent = {
       viewProjects: 'View Projects',
       avatarAlt: '{name} avatar',
     },
+    carousel: {
+      roleDescription: 'carousel',
+      previousSlide: 'Previous image',
+      nextSlide: 'Next image',
+      counter: '{current} / {total}',
+      slideAlt: '{caption} — image {current} of {total}',
+    },
     projects: {
       heading: 'My Projects',
       subtitle: 'Selected work in DevOps, cloud, and full-stack — built, containerized, and deployed.',
@@ -930,6 +997,7 @@ export const content: PortfolioContent = {
       githubLink: 'GitHub',
       liveDemoLink: 'Live demo',
       coverAlt: '{title} cover',
+      galleryLabel: '{title} images',
       architectureCoverAlt: '{title} architecture cover',
       topicCoverAlt: '{title} topic cover',
       technologiesLabel: '{title} technologies',
@@ -971,10 +1039,6 @@ export const content: PortfolioContent = {
       loadingPosts: 'Loading more posts…',
       endOfFeed: "You're all caught up",
       carouselLabel: 'Post images: {caption}',
-      previousSlide: 'Previous image',
-      nextSlide: 'Next image',
-      slideCounter: '{current} / {total}',
-      slideAlt: '{caption} — image {current} of {total}',
       filterGroupLabel: 'Filter posts',
       filters: { all: 'All', activities: 'Activities', guides: 'Guides', projects: 'Projects' },
       typeLabels: { activities: 'Activity', guides: 'Guide', projects: 'Project' },
@@ -1319,7 +1383,10 @@ export function assetPaths(c: PortfolioContent = content): string[] {
     c.identity.wallpaperDayPath,
     c.identity.wallpaperNightPath,
     c.identity.resumePath,
-    ...c.projects.flatMap((p) => (p.thumbnailPath ? [p.thumbnailPath] : [])),
+    ...c.projects.flatMap((p) => [
+      ...(p.thumbnailPath ? [p.thumbnailPath] : []),
+      ...(p.gallery ?? []),
+    ]),
     ...c.feedPosts.flatMap((f) => [
       ...(f.cover.kind === 'image' ? [f.cover.src] : []),
       ...(f.gallery ?? []),

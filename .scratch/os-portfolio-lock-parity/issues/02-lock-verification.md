@@ -2,9 +2,9 @@
 
 **What to build:** A verification pass proving the lock screen matches the design page on desktop and mobile, day and night, with keyboard and reduced-motion behavior intact and no desktop content leaking through.
 
-**Blocked by:** 01 (Lock screen design parity)
+Blocked by: 01 (Lock screen design parity)
 
-**Status:** ready-for-agent
+Status: resolved
 
 - [ ] Real-browser screenshots at 1920×1080 and 390×844 in day and night are compared with the design page; differences are recorded.
 - [ ] Automated tests cover desktop invisibility while locked, brand presence, pill text, Bangkok placement, removed avatar/hint, Unlock, Skip focus, day/night wallpaper, and mobile stacking.

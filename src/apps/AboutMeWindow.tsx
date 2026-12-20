@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Award,
   Briefcase,
   Code2,
   Download,
@@ -19,6 +18,7 @@ import {
 import { fillTemplate } from '../os/copyTemplate';
 import { SocialLinkPill } from '../components/SocialLinkPill';
 import { SkillsGroups } from '../components/SkillsGroups';
+import { CertificationCard } from '../components/CertificationCard';
 
 /** One bento tile: a titled region with a readable surface and consistent spacing. */
 function BentoCard({
@@ -174,46 +174,11 @@ export function AboutMeWindow() {
           {experience.certifications.length === 0 ? (
             <p className="text-sm text-neutral-700 dark:text-neutral-300">{experienceCopy.certificationsEmptyState}</p>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {experience.certifications.map((cert) => {
-                const inProgress = cert.inProgress === true;
-                const verifyHref = inProgress ? undefined : safeHref(cert.credentialUrl);
-                return (
-                  <li
-                    key={cert.id}
-                    className={`min-w-0 rounded-xl bg-white/55 p-3 ring-1 ring-black/10 dark:bg-white/5 dark:ring-white/15 ${
-                      inProgress ? 'border-2 border-dashed border-amber-500/70 dark:border-amber-300/60' : ''
-                    }`}
-                  >
-                    <p className="text-sm font-semibold leading-snug text-neutral-900 dark:text-neutral-100">{cert.title}</p>
-                    <p className="text-xs text-neutral-600 dark:text-neutral-400">{cert.issuer}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {inProgress ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-dashed ring-amber-600/60 dark:text-amber-200 dark:ring-amber-300/50">
-                          <Award aria-hidden="true" className="h-3 w-3" />
-                          {experienceCopy.inProgressLabel}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-medium text-neutral-600 dark:text-neutral-400">
-                          {experienceCopy.earnedLabel}
-                          {cert.date ? ` · ${cert.date}` : ''}
-                        </span>
-                      )}
-                      {verifyHref && (
-                        <a
-                          href={verifyHref}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="text-[11px] font-semibold text-indigo-700 underline-offset-2 hover:underline dark:text-indigo-300"
-                        >
-                          {experienceCopy.verifyLink}
-                        </a>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="flex flex-col gap-3">
+              {experience.certifications.map((cert) => (
+                <CertificationCard key={cert.id} cert={cert} />
+              ))}
+            </div>
           )}
         </BentoCard>
 

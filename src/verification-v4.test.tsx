@@ -171,7 +171,7 @@ describe('v4 gate: boot log -> lock (mocked clock) -> Enter unlock -> About iden
       expect(within(about).getByRole('heading', { name: group.heading, level: 5 })).toBeInTheDocument();
     }
     expect(content.identity.skills.map((g) => g.heading)).toEqual(
-      ['Cloud', 'IaC & CI/CD', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts'],
+      ['Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts'],
     );
     for (const lang of content.identity.languages) {
       expect(within(about).getByText(`${lang.name} (${lang.proficiency})`)).toBeInTheDocument();
@@ -180,8 +180,8 @@ describe('v4 gate: boot log -> lock (mocked clock) -> Enter unlock -> About iden
   });
 });
 
-describe('v4 gate: Experience (flyqm, trophy certs, AWS in-progress, OCI, PDF)', () => {
-  it('pocket-folder entry opens Experience with timeline bullets, both certs (no AWS verify), and a focusable PDF download link', async () => {
+describe('v4 gate: Experience (airqm, trophy certs, AWS in-progress, OCI, PDF)', () => {
+  it('pocket-folder entry opens Experience with timeline bullets, every cert (no AWS verify), and a focusable PDF download link', async () => {
     await renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Open Experience' }));
     const exp = await screen.findByRole('dialog', { name: /experience/i });
@@ -202,7 +202,11 @@ describe('v4 gate: Experience (flyqm, trophy certs, AWS in-progress, OCI, PDF)',
     expect(within(exp).getByText(content.copy.experience.inProgressLabel)).toBeInTheDocument();
     expect(within(exp).queryByRole('link', { name: new RegExp(`verify.*aws`, 'i') })).not.toBeInTheDocument();
     expect(within(exp).queryByRole('link', { name: /verify credential/i })).not.toBeInTheDocument();
-    expect(within(exp).getByText((_, el) => el?.tagName === 'P' && /Earned/.test(el.textContent ?? '') && /2025/.test(el.textContent ?? ''))).toBeInTheDocument();
+    for (const cert of content.experience.certifications.filter((c) => !c.inProgress)) {
+      const card = within(exp).getByRole('heading', { name: cert.title }).closest('article');
+      expect(card).not.toBeNull();
+      expect(within(card as HTMLElement).getByText(/Earned/)).toHaveTextContent(cert.date ?? '');
+    }
 
     const pdf = within(exp).getByRole('link', { name: content.copy.experience.downloadPdf });
     expect(pdf).toHaveAttribute('href', content.identity.resumePath);
@@ -211,7 +215,7 @@ describe('v4 gate: Experience (flyqm, trophy certs, AWS in-progress, OCI, PDF)',
     expect(document.activeElement).toBe(pdf);
     // Trophy chips: one gold trophy glyph svg per certification card.
     const articles = within(exp).getAllByRole('article');
-    expect(articles).toHaveLength(2);
+    expect(articles).toHaveLength(content.experience.certifications.length);
     for (const a of articles) expect(a.querySelector('svg')).not.toBeNull();
   });
 });
