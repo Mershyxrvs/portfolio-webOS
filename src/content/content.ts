@@ -676,8 +676,8 @@ export const content: PortfolioContent = {
       id: 'demoexam',
       title: 'demoexam',
       description:
-        'A timed AWS mock-exam platform: shuffled question sets, autosave and resume, category breakdowns, and an admin question-bank UI.',
-      thumbnailPath: '/assets/project-demoexam.svg',
+        'AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
+      thumbnailPath: '/assets/feeds/demoexam/01-problem.webp',
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
       // Flagship Case study this round: no invented live/GitHub URLs and no
       // screenshot. Real links and a screenshot arrive later via content.
@@ -703,9 +703,10 @@ export const content: PortfolioContent = {
     },
     {
       id: 'serverless-url-shortener',
-      title: 'Serverless URL Shortener',
-      description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
-      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci'],
+      title: 'Trimly URL Shortener',
+      description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+      thumbnailPath: '/assets/feeds/trimly/01-problem.webp',
+      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'React', 'Docker', 'CI/CD'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
       // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
@@ -729,8 +730,9 @@ export const content: PortfolioContent = {
     {
       id: 'news-aggregator',
       title: 'News Aggregator',
-      description: 'A serverless news aggregator: RSS ingestion flows through API Gateway and Lambda into a styled frontend, all defined in Terraform on floci.',
-      technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci'],
+      description: 'Scheduled news ingestion pipeline with storage and frontend.',
+      thumbnailPath: '/assets/feeds/news-aggregator/01-problem.webp',
+      technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci', 'Python', 'Automation'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
       // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
@@ -753,8 +755,9 @@ export const content: PortfolioContent = {
     {
       id: 'askmydoc',
       title: 'askmydoc',
-      description: 'A RAG document Q&A app: upload PDFs and get cited, hallucination-resistant answers — Next.js + FastAPI, packaged in Docker.',
-      technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker'],
+      description: 'RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
+      thumbnailPath: '/assets/feeds/askmydoc/01-problem.webp',
+      technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker', 'AI', 'RAG', 'LLM'],
       status: 'in-progress',
       categories: ['ai', 'aws'],
       // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
@@ -777,9 +780,10 @@ export const content: PortfolioContent = {
     },
     {
       id: 'portfolio-site',
-      title: 'Portfolio & DevOps Practice Site',
-      description: 'This OS-style portfolio — React, TypeScript, and Tailwind, containerized with Docker and deployed through GitHub Actions CI/CD.',
-      technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
+      title: 'Mershy OS',
+      description: 'Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
+      thumbnailPath: '/assets/feeds/mershy-os/01-problem.webp',
+      technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Portfolio'],
       status: 'in-progress',
       categories: ['devops'],
       // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).

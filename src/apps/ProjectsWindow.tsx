@@ -162,7 +162,7 @@ function Cover({ project, large = false }: { project: Project; large?: boolean }
       <img
         src={project.thumbnailPath}
         alt={fillTemplate(copy.coverAlt, { title: project.title })}
-        className={`${frame} object-cover`}
+        className={`${frame} object-cover object-top`}
         loading="lazy"
       />
     );

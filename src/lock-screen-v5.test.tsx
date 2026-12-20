@@ -122,10 +122,10 @@ describe('lock actions (v5-04)', () => {
     expect(otherCard).not.toBeNull();
     fireEvent.click(
       within(otherCard).getByRole('button', {
-        name: content.copy.projects.viewProjectLabel.replace('{title}', 'Serverless URL Shortener'),
+        name: content.copy.projects.viewProjectLabel.replace('{title}', 'Trimly URL Shortener'),
       }),
     );
-    expect(await within(projects).findByRole('heading', { name: 'Serverless URL Shortener' })).toBeInTheDocument();
+    expect(await within(projects).findByRole('heading', { name: 'Trimly URL Shortener' })).toBeInTheDocument();
 
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
@@ -138,7 +138,7 @@ describe('lock actions (v5-04)', () => {
     });
     expect(
       screen.queryByRole('region', {
-        name: content.copy.projects.detailLabel.replace('{title}', 'Serverless URL Shortener'),
+        name: content.copy.projects.detailLabel.replace('{title}', 'Trimly URL Shortener'),
       }),
     ).not.toBeInTheDocument();
   });
