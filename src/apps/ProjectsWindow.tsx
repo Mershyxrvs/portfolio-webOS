@@ -20,6 +20,7 @@ import { fillTemplate } from '../os/copyTemplate';
 import { setAppLocation } from '../os/appLocation';
 import { GithubGlyph } from '../components/BrandIcons';
 import { ConfirmPopover } from '../components/ConfirmPopover';
+import { ImageCarousel } from '../components/ImageCarousel';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -31,6 +32,9 @@ const footerActionClass =
   'relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
 
 type ProjectFilter = 'all' | ProjectCategory;
+
+/** Stated aspect contract for the detail gallery frame (was the large cover). */
+export const PROJECT_GALLERY_ASPECT_RATIO = '16 / 8';
 
 /** One record per status: badge classes and dot colour can never drift apart. */
 const STATUS_STYLES: Record<ProjectStatus, { badge: string; dot: string }> = {
@@ -666,7 +670,17 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 </span>
               </button>
 
-              <Cover project={selectedProject} large />
+              {selectedProject.thumbnailPath && selectedProject.gallery?.length ? (
+                <ImageCarousel
+                  images={[selectedProject.thumbnailPath, ...selectedProject.gallery]}
+                  label={fillTemplate(copy.galleryLabel, { title: selectedProject.title })}
+                  caption={selectedProject.title}
+                  aspectRatio={PROJECT_GALLERY_ASPECT_RATIO}
+                  className="rounded-xl"
+                />
+              ) : (
+                <Cover project={selectedProject} large />
+              )}
 
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">

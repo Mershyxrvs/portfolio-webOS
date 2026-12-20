@@ -72,8 +72,16 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     fireEvent.click(openControlFor(project.title));
 
     const detail = detailSection(project.title);
-    // Cover banner + title/description/tags.
-    expect(within(detail).getByRole('img', { name: new RegExp(`${project.title}.*cover`, 'i') })).toBeInTheDocument();
+    // Detail banner: a gallery carousel when the project has one (the first
+    // image stays the card cover), otherwise the single cover.
+    if (project.gallery?.length) {
+      const gallery = within(detail).getByRole('group', {
+        name: fillTemplate(copy.galleryLabel, { title: project.title }),
+      });
+      expect(within(gallery).getByRole('img')).toHaveAttribute('src', project.thumbnailPath);
+    } else {
+      expect(within(detail).getByRole('img', { name: new RegExp(`${project.title}.*cover`, 'i') })).toBeInTheDocument();
+    }
     expect(within(detail).getByRole('heading', { name: project.title, level: 2 })).toBeInTheDocument();
     expect(within(detail).getByText(project.description)).toBeInTheDocument();
     // Overview.

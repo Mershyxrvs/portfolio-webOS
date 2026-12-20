@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bookmark, ChevronLeft, ChevronRight, Heart, Share2 } from 'lucide-react';
+import { Bookmark, Heart, Share2 } from 'lucide-react';
 import { content, type FeedPost, type FeedPostType, type Identity } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 import { serializeDeepLink } from '../os/deepLink';
 import { setAppLocation } from '../os/appLocation';
+import { ImageCarousel } from '../components/ImageCarousel';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -193,101 +194,14 @@ function PostCover({ post }: { post: FeedPost }) {
     (cover.kind === 'topic'
       ? `${cover.title}${cover.subtitle ? `, ${cover.subtitle}` : ''}`
       : typeLabel);
-  // Multi-image carousel (v5-parity): the cover image plus any gallery slides.
-  // Hooks run unconditionally before the topic-card early return.
-  const slides = cover.kind === 'image' ? [cover.src, ...(post.gallery ?? [])] : [];
-  const [slide, setSlide] = useState(0);
-  const clampSlide = (next: number) => Math.max(0, Math.min(slides.length - 1, next));
   if (cover.kind === 'image') {
-    const current = clampSlide(slide);
-    const total = slides.length;
-    const counter = (index: number) =>
-      fillTemplate(copy.slideCounter, { current: String(index + 1), total: String(total) });
     return (
-      <div
-        role="group"
-        aria-roledescription="carousel"
-        aria-label={fillTemplate(copy.carouselLabel, { caption: alt })}
-        className="relative w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800"
-        style={{ aspectRatio: FEED_IMAGE_ASPECT_RATIO }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            setSlide((i) => clampSlide(i - 1));
-          }
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            setSlide((i) => clampSlide(i + 1));
-          }
-        }}
-      >
-        <img
-          src={slides[current]}
-          alt={
-            total > 1
-              ? fillTemplate(copy.slideAlt, {
-                  caption: alt,
-                  current: String(current + 1),
-                  total: String(total),
-                })
-              : alt
-          }
-          draggable={false}
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
-        {total > 1 && (
-          <>
-            <button
-              type="button"
-              aria-label={copy.previousSlide}
-              disabled={current === 0}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSlide(clampSlide(current - 1));
-              }}
-              className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-30 disabled:hover:bg-black/45"
-            >
-              <ChevronLeft aria-hidden="true" className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              aria-label={copy.nextSlide}
-              disabled={current === total - 1}
-              onClick={(e) => {
-                e.stopPropagation();
-                setSlide(clampSlide(current + 1));
-              }}
-              className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-30 disabled:hover:bg-black/45"
-            >
-              <ChevronRight aria-hidden="true" className="h-5 w-5" />
-            </button>
-            <span
-              aria-live="polite"
-              className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white"
-            >
-              {counter(current)}
-            </span>
-            <div className="absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
-              {slides.map((src, index) => (
-                <button
-                  key={`${src}-${index}`}
-                  type="button"
-                  aria-label={counter(index)}
-                  aria-current={index === current ? 'true' : undefined}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSlide(index);
-                  }}
-                  className={`h-1.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-white ${
-                    index === current ? 'w-4 bg-white' : 'w-1.5 bg-white/60 hover:bg-white/85'
-                  }`}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
+      <ImageCarousel
+        images={[cover.src, ...(post.gallery ?? [])]}
+        label={fillTemplate(copy.carouselLabel, { caption: alt })}
+        caption={alt}
+        aspectRatio={FEED_IMAGE_ASPECT_RATIO}
+      />
     );
   }
   return (

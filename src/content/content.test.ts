@@ -28,9 +28,9 @@ describe('content contract', () => {
     expect(i.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
   });
 
-  it('skills are grouped (v4-01) with the six owner groups, single-sourced', () => {
+  it('skills are grouped (v4-01) with the owner groups, single-sourced', () => {
     expect(content.identity.skills.map((g) => g.heading)).toEqual([
-      'Cloud', 'IaC & CI/CD', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts',
+      'Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts',
     ]);
     for (const g of content.identity.skills) {
       expect(g.heading.trim()).toBeTruthy();
@@ -55,9 +55,9 @@ describe('content contract', () => {
     }
   });
 
-  it('languages list Burmese/English/Japanese N4 (v4-01)', () => {
+  it('languages list Myanmar/English/Japanese N4 (v4-01, résumé names)', () => {
     expect(content.identity.languages).toEqual([
-      { name: 'Burmese', proficiency: 'native' },
+      { name: 'Myanmar', proficiency: 'native' },
       { name: 'English', proficiency: 'proficient' },
       { name: 'Japanese', proficiency: 'N4' },
     ]);
@@ -131,19 +131,25 @@ describe('content contract', () => {
         expect(isWellFormedUrl(c.credentialUrl)).toBe(true);
       }
     }
-    // Shipped certs: AWS SAA in progress (no date, no verify URL);
-    // OCI Generative AI Associate earned 2025 (no invented verify URL).
-    expect(content.certifications).toHaveLength(2);
-    const [aws, oci] = content.certifications;
+    // Shipped certs match the résumé: AWS SAA in progress (no date, no verify
+    // URL); OCI Generative AI Foundation and API Security Fundamentals earned
+    // 2025 (no invented verify URLs).
+    expect(content.certifications).toHaveLength(3);
+    const [aws, oci, apisec] = content.certifications;
     expect(aws.title).toBe('AWS Certified Solutions Architect – Associate');
     expect(aws.inProgress).toBe(true);
     expect(aws.credentialUrl).toBeUndefined();
     expect(aws.date).toBeUndefined();
-    expect(oci.title).toContain('Generative AI Associate');
+    expect(oci.title).toContain('Generative AI Foundation');
     expect(oci.issuer).toContain('Oracle');
     expect(oci.date).toBe('2025');
     expect(oci.inProgress).toBeUndefined();
     expect(oci.credentialUrl).toBeUndefined();
+    expect(apisec.title).toBe('API Security Fundamentals');
+    expect(apisec.issuer).toBe('APIsec University');
+    expect(apisec.date).toBe('2025');
+    expect(apisec.inProgress).toBeUndefined();
+    expect(apisec.credentialUrl).toBeUndefined();
     for (const f of content.feedPosts) {
       // v5-08: exactly one cover representation per post.
       if (f.cover.kind === 'image') expect(f.cover.src).toMatch(/^\//);
@@ -215,13 +221,13 @@ describe('content contract', () => {
   });
 
   // v4-01 supersedes placeholder resume assertions: one real role
-  // (Infinity Digital / flyqm.com), Rangsit ICT education, owner bio summary.
+  // (InfinityDigital / airqm.com), Rangsit ICT education, owner bio summary.
   it('experience/education are Mershy\'s real entries (v4-01)', () => {
     expect(content.resume.summary).toBe(content.identity.bio[0]);
     expect(content.resume.experience).toHaveLength(1);
     const job = content.resume.experience[0];
     expect(job.role).toBe('DevOps Engineer Intern');
-    expect(job.organization).toBe('Infinity Digital LLC · flyqm.com');
+    expect(job.organization).toBe('InfinityDigital LLC · airqm.com');
     expect(job.period).toBe('Jan 2026 – Apr 2026');
     expect(job.highlights).toHaveLength(4);
     expect(job.highlights[0]).toContain('CI/CD pipelines');

@@ -140,7 +140,7 @@ export function LockScreen({
         tabIndex={0}
         onClick={onUnlock}
         onKeyDown={handleKeyDown}
-        className={`${className} focus-visible:outline-none`}
+        className={`${className} rounded-lg focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white`}
       >
         {inner}
       </div>
@@ -157,7 +157,7 @@ export function LockScreen({
       aria-hidden={leaving || undefined}
       onClick={onUnlock}
       onKeyDown={handleKeyDown}
-      className={`${className} focus-visible:outline-none ${leaving ? 'pointer-events-none' : ''}`}
+      className={`${className} rounded-lg focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white ${leaving ? 'pointer-events-none' : ''}`}
       initial={{ opacity: 0 }}
       animate={leaving ? { y: '-100%', opacity: 0 } : { y: 0, opacity: 1 }}
       transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}

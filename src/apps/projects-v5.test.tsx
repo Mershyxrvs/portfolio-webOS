@@ -156,6 +156,52 @@ describe('Projects v5 (ticket 07)', () => {
     expect(cards()).toHaveLength(content.projects.length);
   });
 
+  it('pages a project detail gallery with the shared carousel, keeping the card cover first', () => {
+    render(<ProjectsWindow />);
+    const project = content.projects[0];
+    expect(project.gallery?.length).toBeGreaterThan(0);
+
+    const card = cardFor(project.title);
+    expect(within(card).getByRole('img', { name: new RegExp(project.title, 'i') })).toHaveAttribute(
+      'src',
+      project.thumbnailPath,
+    );
+
+    fireEvent.click(openControlFor(project.title));
+    const detail = screen.getByRole('region', { name: fillTemplate(copy.detailLabel, { title: project.title }) });
+    const carousel = within(detail).getByRole('group', {
+      name: fillTemplate(copy.galleryLabel, { title: project.title }),
+    });
+    const slides = [project.thumbnailPath!, ...project.gallery!];
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[0]);
+    expect(within(carousel).getByText(`1 / ${slides.length}`)).toBeInTheDocument();
+    expect(within(carousel).getByRole('button', { name: 'Previous image' })).toBeDisabled();
+
+    fireEvent.click(within(carousel).getByRole('button', { name: 'Next image' }));
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[1]);
+
+    fireEvent.click(within(carousel).getByRole('button', { name: `${slides.length} / ${slides.length}` }));
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[slides.length - 1]);
+    expect(within(carousel).getByRole('button', { name: 'Next image' })).toBeDisabled();
+  });
+
+  it('keeps the single cover on a project detail without a gallery', () => {
+    const noGallery: Project = {
+      ...content.projects[0],
+      id: 'fixture-no-gallery',
+      title: 'No Gallery Fixture',
+      gallery: undefined,
+      flagship: false,
+    };
+    render(<ProjectsWindow projects={[noGallery]} />);
+    fireEvent.click(openControlFor(noGallery.title));
+    const detail = screen.getByRole('region', { name: fillTemplate(copy.detailLabel, { title: noGallery.title }) });
+    expect(
+      within(detail).queryByRole('group', { name: fillTemplate(copy.galleryLabel, { title: noGallery.title }) }),
+    ).not.toBeInTheDocument();
+    expect(within(detail).getByRole('img', { name: /No Gallery Fixture.*cover/i })).toBeInTheDocument();
+  });
+
   it('keeps live/GitHub actions on the featured card and off grid cards', () => {
     const flagshipWithLinks: Project = {
       id: 'fixture-featured-both-links',

@@ -101,6 +101,6 @@ describe('AboutMeWindow identity card (v5 parity)', () => {
       screen.getByText(fillTemplate(copy.footerFocus, { focus: identity.focusArea })),
     ).toBeInTheDocument();
     expect(screen.queryByText(/5\+\s*years/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/kubernetes|nginx/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/nginx/i)).not.toBeInTheDocument();
   });
 });
