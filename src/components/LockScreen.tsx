@@ -1,14 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Lock } from 'lucide-react';
 import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 import { useClock } from '../os/useClock';
 
 interface LockScreenProps {
   onUnlock: () => void;
-  /** Recruiter fast path: leave the lock straight into Projects. */
-  onSkipToProjects: () => void;
   /** Reduced-motion/low-power: render without the slide-up/fade exit. */
   motionDisabled?: boolean;
   /** Unlock was triggered: slide up + fade out (App unmounts after the beat). */
@@ -28,43 +25,31 @@ function formatDateLine(now: Date): string {
  * The desktop subtree stays mounted underneath for state but is visually
  * hidden, so this overlay owns the whole first impression: the theme
  * wallpaper, the Mershy OS brand, the live date and 24-hour clock, the
- * identity block with Bangkok, the roles-only availability pill, Unlock,
- * Skip to projects, the motto and the decorative home indicator.
+ * identity block with Bangkok, the roles-only availability pill, the motto
+ * and the decorative home indicator.
  *
- * The layer still unlocks on a click anywhere (the v4 affordance) and on
- * Enter/Space while it or Unlock holds focus. Skip owns Enter/Space when it
- * is focused so the global unlock key can never steal its activation.
- * Escape returns focus to Unlock. The exit beat is driven by the `leaving`
- * prop; under reduced motion/low power this renders a plain div and
- * unmounts instantly (no movement, no lingering node).
+ * No visible action buttons: the focused lock surface unlocks on Enter or
+ * Space, and a click anywhere still unlocks for pointer users. The exit beat
+ * is driven by the `leaving` prop; under reduced motion/low power this
+ * renders a plain div and unmounts instantly (no movement, no lingering node).
  */
 export function LockScreen({
   onUnlock,
-  onSkipToProjects,
   motionDisabled = false,
   leaving = false,
 }: LockScreenProps) {
   const now = useClock();
-  const unlockRef = useRef<HTMLButtonElement>(null);
+  const lockRef = useRef<HTMLDivElement>(null);
 
-  // Land keyboard focus on the primary action on mount (autoFocus is
-  // unreliable through framer-motion): Enter/Space then work immediately.
+  // Land keyboard focus on the lock surface on mount (autoFocus is
+  // unreliable through framer-motion): Enter/Space then unlock immediately.
   useEffect(() => {
-    unlockRef.current?.focus();
+    lockRef.current?.focus();
   }, []);
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      unlockRef.current?.focus();
-      return;
-    }
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
       e.preventDefault();
-      if ((e.target as HTMLElement | null)?.closest('[data-lock-skip]')) {
-        onSkipToProjects();
-        return;
-      }
       onUnlock();
     }
   }
@@ -124,30 +109,6 @@ export function LockScreen({
             {copy.lockAvailabilityPattern}
           </span>
 
-          <div data-testid="lock-actions" className="mt-2 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-            <button
-              ref={unlockRef}
-              type="button"
-              aria-label={copy.lockUnlockLabel}
-              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-violet-500 via-violet-600 to-violet-800 px-7 text-base font-semibold text-white shadow-[0_10px_30px_-8px_rgba(109,40,217,0.9)] ring-1 ring-white/40 transition hover:from-violet-600 hover:to-violet-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
-            >
-              <Lock aria-hidden="true" className="h-5 w-5" />
-              {copy.lockUnlockPill}
-            </button>
-            <button
-              type="button"
-              data-lock-skip
-              aria-label={copy.lockSkipToProjects}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSkipToProjects();
-              }}
-              className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-white/15 px-7 text-base font-semibold text-white ring-1 ring-white/50 backdrop-blur-md transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-12 sm:w-auto"
-            >
-              {copy.lockSkipToProjects}
-              <ArrowRight aria-hidden="true" className="h-5 w-5" />
-            </button>
-          </div>
         </div>
       </div>
 
@@ -172,10 +133,14 @@ export function LockScreen({
   if (motionDisabled) {
     return (
       <div
+        ref={lockRef}
         data-testid="lock-screen"
+        role="region"
+        aria-label={copy.lockUnlockLabel}
+        tabIndex={0}
         onClick={onUnlock}
         onKeyDown={handleKeyDown}
-        className={className}
+        className={`${className} focus-visible:outline-none`}
       >
         {inner}
       </div>
@@ -184,11 +149,15 @@ export function LockScreen({
 
   return (
     <motion.div
+      ref={lockRef}
       data-testid="lock-screen"
+      role="region"
+      aria-label={copy.lockUnlockLabel}
+      tabIndex={0}
       aria-hidden={leaving || undefined}
       onClick={onUnlock}
       onKeyDown={handleKeyDown}
-      className={`${className} ${leaving ? 'pointer-events-none' : ''}`}
+      className={`${className} focus-visible:outline-none ${leaving ? 'pointer-events-none' : ''}`}
       initial={{ opacity: 0 }}
       animate={leaving ? { y: '-100%', opacity: 0 } : { y: 0, opacity: 1 }}
       transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}

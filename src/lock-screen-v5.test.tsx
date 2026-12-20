@@ -8,9 +8,10 @@ import { resetProjectDetailViewStateForTests } from './apps/ProjectsWindow';
  * v5 ticket 04 — redesigned lock screen (public UI / power-phase seam).
  *
  * The lock is the recruiter-ready first impression: large live clock/date,
- * Mershy identity, availability + location, the motto, Unlock, and a
- * Skip-to-projects fast path. Behavior only: the glass styling, tap-target
- * sizes and exact typography are visual/manual concerns.
+ * Mershy identity, availability + location, and the motto. Enter/Space (or a
+ * click) unlocks; there are no visible action buttons. Behavior only: the
+ * glass styling, tap-target sizes and exact typography are visual/manual
+ * concerns.
  */
 
 function mockMatchMedia(opts: { reducedMotion?: boolean; mobile?: boolean } = {}) {
@@ -42,8 +43,7 @@ function advance(ms: number) {
 }
 
 const lockEl = () => screen.getByTestId('lock-screen');
-const unlockButton = () => within(lockEl()).getByRole('button', { name: content.copy.shell.lockUnlockLabel });
-const skipButton = () => within(lockEl()).getByRole('button', { name: content.copy.shell.lockSkipToProjects });
+const unlock = () => fireEvent.keyDown(lockEl(), { key: 'Enter' });
 const availability = () => content.copy.shell.lockAvailabilityPattern;
 
 function openLogoMenu() {
@@ -75,8 +75,7 @@ describe('lock surface content (v5-04)', () => {
     expect(within(lock).getByText(content.identity.location, { exact: false })).toBeInTheDocument();
     expect(within(lock).getByText(availability())).toBeInTheDocument();
     expect(within(lock).getByText(content.copy.shell.lockMotto)).toBeInTheDocument();
-    expect(unlockButton()).toBeInTheDocument();
-    expect(skipButton()).toBeInTheDocument();
+    expect(within(lock).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('the clock ticks to the next minute while locked', () => {
@@ -91,30 +90,19 @@ describe('lock surface content (v5-04)', () => {
 });
 
 describe('lock actions (v5-04)', () => {
-  it('Unlock enters the desktop with focus on the About close button', async () => {
+  it('Enter on the lock enters the desktop with focus on the About close button', async () => {
     mockMatchMedia();
     render(<App />);
-    fireEvent.click(unlockButton());
+    unlock();
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
     await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
   });
 
-  it('Skip to projects opens Projects with demoexam as the first project', async () => {
+  it('re-lock then Enter restores the remembered project detail', async () => {
     mockMatchMedia();
     render(<App />);
-    fireEvent.click(skipButton());
-    const projects = await screen.findByRole('dialog', { name: /projects/i });
-    await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
-    const cards = projects.querySelectorAll('[data-project-card-id]');
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards[0].getAttribute('data-project-card-id')).toBe('demoexam');
-  });
-
-  it('Skip from a re-lock returns to the Projects list with demoexam first, not the remembered detail', async () => {
-    mockMatchMedia();
-    render(<App />);
-    fireEvent.click(unlockButton());
+    unlock();
     await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
     const projects = await screen.findByRole('dialog', { name: /projects/i });
@@ -129,27 +117,15 @@ describe('lock actions (v5-04)', () => {
 
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
-    fireEvent.click(skipButton());
+    unlock();
 
     await waitFor(() => {
-      const cards = document.querySelectorAll('[data-project-card-id]');
-      expect(cards.length).toBeGreaterThan(0);
-      expect(cards[0].getAttribute('data-project-card-id')).toBe('demoexam');
+      expect(
+        screen.getByRole('region', {
+          name: content.copy.projects.detailLabel.replace('{title}', 'Trimly URL Shortener'),
+        }),
+      ).toBeInTheDocument();
     });
-    expect(
-      screen.queryByRole('region', {
-        name: content.copy.projects.detailLabel.replace('{title}', 'Trimly URL Shortener'),
-      }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('mobile Skip to projects opens the Projects sheet with demoexam first', async () => {
-    mockMatchMedia({ mobile: true });
-    render(<App />);
-    fireEvent.click(skipButton());
-    const sheet = await screen.findByRole('dialog', { name: /projects/i });
-    const cards = sheet.querySelectorAll('[data-project-card-id]');
-    expect(cards[0].getAttribute('data-project-card-id')).toBe('demoexam');
   });
 });
 
@@ -173,7 +149,7 @@ describe('lock parity surface', () => {
     expect(screen.queryByRole('button', { name: /mershy os menu/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
 
-    fireEvent.click(unlockButton());
+    fireEvent.keyDown(lockEl(), { key: 'Enter' });
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /mershy os menu/i })).toBeInTheDocument();
   });
@@ -187,14 +163,6 @@ describe('lock parity surface', () => {
     expect(roleLine.textContent).toContain(content.identity.location);
     const pill = within(lock).getByText(availability());
     expect(pill.textContent).not.toContain(content.identity.location);
-  });
-
-  it('Skip to projects is independently focusable', () => {
-    mockMatchMedia();
-    render(<App />);
-    const skip = skipButton();
-    skip.focus();
-    expect(document.activeElement).toBe(skip);
   });
 
   it('follows the theme wallpaper: day by default, night when dark is stored', () => {
@@ -221,55 +189,28 @@ describe('lock parity surface', () => {
       within(lock).getByText(content.identity.name),
       within(lock).getByText(content.identity.location, { exact: false }),
       within(lock).getByText(availability()),
-      unlockButton(),
-      skipButton(),
       within(lock).getByText(content.copy.shell.lockMotto),
       within(lock).getByTestId('lock-home-indicator'),
     ];
     for (let i = 0; i < order.length - 1; i++) {
       expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    expect(within(lock).getByTestId('lock-actions')).toBeInTheDocument();
   });
 });
 
 describe('lock keyboard operation (v5-04)', () => {
-  it('focuses Unlock on mount; Enter on it enters the desktop', async () => {
+  it('focuses the lock surface on mount; Enter enters the desktop', async () => {
     mockMatchMedia();
     render(<App />);
-    const unlock = unlockButton();
-    expect(document.activeElement).toBe(unlock);
-    fireEvent.keyDown(unlock, { key: 'Enter' });
+    expect(document.activeElement).toBe(lockEl());
+    fireEvent.keyDown(lockEl(), { key: 'Enter' });
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
-  it('Enter/Space on Skip skips to Projects instead of merely unlocking', async () => {
+  it('Space on the lock surface unlocks exactly once', async () => {
     mockMatchMedia();
     render(<App />);
-    const skip = skipButton();
-    skip.focus();
-    fireEvent.keyDown(skip, { key: 'Enter' });
-    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
-    expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument();
-  });
-
-  it('Space on Skip also skips, and Escape returns focus to Unlock', async () => {
-    mockMatchMedia();
-    render(<App />);
-    const skip = skipButton();
-    skip.focus();
-    fireEvent.keyDown(skip, { key: 'Escape' });
-    expect(document.activeElement).toBe(unlockButton());
-    fireEvent.keyDown(skip, { key: ' ' });
-    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
-  });
-
-  it('Space on Unlock unlocks exactly once (root activation is not doubled by the button)', async () => {
-    mockMatchMedia();
-    render(<App />);
-    const unlock = unlockButton();
-    unlock.focus();
-    fireEvent.keyDown(unlock, { key: ' ' });
+    fireEvent.keyDown(lockEl(), { key: ' ' });
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 

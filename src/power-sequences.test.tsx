@@ -149,9 +149,7 @@ describe('boot log sequence', () => {
     advance(BOOT_MS);
     expect(screen.queryByTestId('boot-splash')).not.toBeInTheDocument();
     expect(screen.getByTestId('lock-screen')).toBeInTheDocument();
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: content.copy.shell.lockUnlockLabel }),
-    );
+    expect(document.activeElement).toBe(screen.getByTestId('lock-screen'));
     unlockLock();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /close about me window/i }));
   });

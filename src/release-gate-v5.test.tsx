@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import App from './App';
 import { APPS } from './apps/registry';
 import { content } from './content/content';
@@ -61,25 +61,19 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('fresh visit flow', () => {
-  it('lands on the lock, Unlock opens the recruiter widget beside About, Skip opens Projects with demoexam first', async () => {
+  it('lands on the lock, Enter opens the recruiter widget beside About, and no skip action exists', async () => {
     await unlock();
 
-    // Widget and About are both present after Unlock (the widget never
+    // Widget and About are both present after unlocking (the widget never
     // replaces the default window).
     expect(screen.getByTestId('recruiter-widget')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
 
-    // Fresh visit again: Skip goes straight to Projects, flagship first.
+    // Fresh visit again: the lock has no visible action buttons; it unlocks
+    // from the focused surface with Enter/Space.
     cleanup();
     const lock = await renderApp();
-    fireEvent.click(
-      within(lock!).getByRole('button', { name: content.copy.shell.lockSkipToProjects }),
-    );
-    const projects = await screen.findByRole('dialog', { name: /projects/i });
-    await waitFor(() => expect(screen.queryByTestId('lock-screen')).not.toBeInTheDocument());
-    const cards = projects.querySelectorAll('[data-project-card-id]');
-    expect(cards.length).toBeGreaterThan(0);
-    expect(cards[0].getAttribute('data-project-card-id')).toBe('demoexam');
+    expect(within(lock!).queryByRole('button')).not.toBeInTheDocument();
   });
 });
 

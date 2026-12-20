@@ -85,12 +85,8 @@ describe.each(PHONES)('mobile parity at $width×$height', (phone) => {
     const lock = screen.getByTestId('lock-screen');
     expect(within(lock).getByTestId('lock-clock')).toBeInTheDocument();
     expect(within(lock).getByTestId('lock-date')).toBeInTheDocument();
-    expect(
-      within(lock).getByRole('button', { name: content.copy.shell.lockUnlockLabel }),
-    ).toBeInTheDocument();
-    expect(
-      within(lock).getByRole('button', { name: content.copy.shell.lockSkipToProjects }),
-    ).toBeInTheDocument();
+    expect(lock).toHaveAttribute('role', 'region');
+    expect(within(lock).queryByRole('button')).not.toBeInTheDocument();
 
     // Same alpine wallpaper as desktop; the portrait crop is CSS on this one
     // shared layer (no mobile-only artwork).
@@ -99,7 +95,7 @@ describe.each(PHONES)('mobile parity at $width×$height', (phone) => {
     expect(wall.style.backgroundImage).toContain(content.identity.wallpaperDayPath);
     expect(wall.className).toContain('os-wallpaper');
 
-    fireEvent.click(within(lock).getByRole('button', { name: content.copy.shell.lockUnlockLabel }));
+    fireEvent.keyDown(lock, { key: 'Enter' });
     const sheet = await screen.findByRole('dialog', { name: /about me/i });
     expect(sheet).toHaveTextContent(content.identity.name);
     expect(screen.queryByTestId('menu-clock')).not.toBeInTheDocument();

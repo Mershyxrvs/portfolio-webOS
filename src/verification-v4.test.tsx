@@ -153,7 +153,7 @@ describe('v4 gate: boot log -> lock (mocked clock) -> Enter unlock -> About iden
     expect(screen.getByTestId('lock-date').textContent).toMatch(/January 15/);
     expect(lock.textContent).toContain(content.identity.name);
     expect(lock.textContent).toContain(content.identity.role);
-    expect(lock.textContent).toContain(content.copy.shell.lockUnlockPill);
+    expect(lock.textContent).toContain(content.copy.shell.lockAvailabilityPattern);
 
     // Clock/date assertions done under the mocked clock; restore real timers
     // so the unlock beat + focus waits poll normally.

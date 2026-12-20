@@ -448,15 +448,12 @@ export interface UiCopy {
     menuShutdownItem: string;
     menuLockItem: string;
     lockUnlockLabel: string;
-    lockUnlockPill: string;
     /** Role line on the lock; `{role}`/`{location}` substituted from identity at render. */
     lockRolePattern: string;
     /** Availability pill on the lock (roles only, no location). */
     lockAvailabilityPattern: string;
-    /** The personal motto under the lock actions. */
+    /** The personal motto under the lock identity. */
     lockMotto: string;
-    /** Fast path from the lock straight into Projects. */
-    lockSkipToProjects: string;
     /** Date-line pattern; `{weekday}`/`{month}`/`{day}` substituted at render. */
     lockDatePattern: string;
     switchToLight: string;
@@ -1170,11 +1167,9 @@ export const content: PortfolioContent = {
       menuShutdownItem: 'Shut Down…',
       menuLockItem: 'Lock',
       lockUnlockLabel: 'Unlock',
-      lockUnlockPill: 'Unlock',
       lockRolePattern: '{role} · 📍 {location}',
       lockAvailabilityPattern: 'Open to Junior DevOps roles',
       lockMotto: 'Build anyway.',
-      lockSkipToProjects: 'Skip to projects',
       lockDatePattern: '{weekday}, {month} {day}',
       switchToLight: 'Switch to light',
       switchToDark: 'Switch to dark',

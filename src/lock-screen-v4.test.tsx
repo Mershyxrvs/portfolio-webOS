@@ -98,9 +98,7 @@ describe('boot → locked phase sequence', () => {
     expect(aboutWin?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(screen.queryByRole('dialog', { name: /about me/i })).not.toBeInTheDocument();
     // Focus is on the lock affordance, not the desktop landing spot yet.
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: content.copy.shell.lockUnlockLabel }),
-    );
+    expect(document.activeElement).toBe(lockEl());
   });
 
   it('skipping boot by click lands on locked, not directly on the desktop', () => {
@@ -154,7 +152,7 @@ describe('lock clock and date', () => {
     const lock = lockEl();
     expect(within(lock).getByText(content.identity.name)).toBeInTheDocument();
     expect(within(lock).getByText(content.identity.role, { exact: false })).toBeInTheDocument();
-    expect(within(lock).getByText(content.copy.shell.lockUnlockPill)).toBeInTheDocument();
+    expect(within(lock).getByText(content.copy.shell.lockAvailabilityPattern)).toBeInTheDocument();
     // The design has no avatar circle and no keyboard hint text.
     expect(within(lock).queryByText(content.identity.avatarInitials, { exact: true })).not.toBeInTheDocument();
     expect(lock.textContent).not.toContain('press Enter or Space');
