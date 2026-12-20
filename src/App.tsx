@@ -616,10 +616,10 @@ export default function App() {
                 onViewProjects={() => guardedOpenApp('projects')}
                 className={
                   widgetLayout === 'card'
-                    ? 'fixed z-[2] w-72'
-                    : 'fixed z-[2] w-[min(560px,calc(100vw-8rem))]'
+                    ? 'fixed w-72'
+                    : 'fixed w-[min(560px,calc(100vw-8rem))]'
                 }
-                style={{ left: HOME_LEFT_INSET, top: MENU_BAR_HEIGHT + 12 }}
+                style={{ left: HOME_LEFT_INSET, top: MENU_BAR_HEIGHT + 12, zIndex: 0 }}
               />
             </motion.div>
 

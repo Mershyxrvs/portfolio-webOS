@@ -66,8 +66,12 @@ describe('fresh visit flow', () => {
 
     // Widget and About are both present after unlocking (the widget never
     // replaces the default window).
-    expect(screen.getByTestId('recruiter-widget')).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: /about me/i })).toBeInTheDocument();
+    const widget = screen.getByTestId('recruiter-widget');
+    const about = screen.getByRole('dialog', { name: /about me/i });
+    expect(widget).toBeInTheDocument();
+    expect(about).toBeInTheDocument();
+    // App windows always stack above the recruiter widget.
+    expect(Number(about.style.zIndex)).toBeGreaterThan(Number(widget.style.zIndex));
 
     // Fresh visit again: the lock has no visible action buttons; it unlocks
     // from the focused surface with Enter/Space.
