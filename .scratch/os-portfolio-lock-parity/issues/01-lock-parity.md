@@ -2,9 +2,9 @@
 
 **What to build:** The lock screen matches the redesign page: wallpaper-only backdrop with the desktop invisible but preserved, Mershy OS brand top-left, no menu bar or fake status icons, date over a large thin 24-hour clock, Mershy plus the role line with a Bangkok pin, a roles-only availability pill, violet Unlock and glass Skip to projects, the hairline + “Build anyway.” motto, a decorative home indicator, and no avatar circle or keyboard hint. Mobile stacks the same content with full-width actions.
 
-**Blocked by:** None (can start immediately)
+Blocked by: None (can start immediately)
 
-**Status:** ready-for-agent
+Status: resolved
 
 - [ ] While locked, no desktop window, widget, icon, or dock is visible; unlocking restores the exact prior desktop state.
 - [ ] The menu bar is absent while locked; a small Mershy OS brand appears top-left; no Wi-Fi/battery icons are added.
