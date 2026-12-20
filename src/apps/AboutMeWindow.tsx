@@ -78,11 +78,11 @@ export function AboutMeWindow() {
 
   return (
     <article className="flex min-h-full flex-col text-neutral-800 dark:text-neutral-100">
-      <div className="grid flex-1 grid-cols-1 gap-3 p-4 sm:gap-4 sm:p-6 lg:grid-cols-12">
+      <div className="@container grid flex-1 grid-cols-1 gap-3 p-4 sm:gap-4 sm:p-6 @3xl:grid-cols-12">
         {/* Hero: identity, availability, actions. */}
         <section
           aria-label={greeting}
-          className="flex min-w-0 flex-col gap-4 rounded-2xl bg-gradient-to-br from-indigo-100/80 via-white/65 to-sky-100/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md dark:from-indigo-500/15 dark:via-neutral-900/60 dark:to-sky-500/10 dark:ring-white/15 sm:p-5 lg:col-span-7 md:flex-row md:items-start"
+          className="flex min-w-0 flex-col gap-4 rounded-2xl bg-gradient-to-br from-indigo-100/80 via-white/65 to-sky-100/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md dark:from-indigo-500/15 dark:via-neutral-900/60 dark:to-sky-500/10 dark:ring-white/15 sm:p-5 @3xl:col-span-7 @lg:flex-row @lg:items-start"
         >
           <img
             src={identity.avatar3dPath}
@@ -124,12 +124,12 @@ export function AboutMeWindow() {
         </section>
 
         {/* Summary: the same text as the resume document. */}
-        <BentoCard title={resumeCopy.summaryHeading} icon={Sparkles} className="lg:col-span-5">
+        <BentoCard title={resumeCopy.summaryHeading} icon={Sparkles} className="@3xl:col-span-5">
           <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">{resume.summary}</p>
         </BentoCard>
 
         {/* Work experience snapshot, same entries and values as the resume. */}
-        <BentoCard title={resumeCopy.experienceHeading} icon={Briefcase} className="lg:col-span-6">
+        <BentoCard title={resumeCopy.experienceHeading} icon={Briefcase} className="@3xl:col-span-6">
           <ul className="flex flex-col gap-4">
             {resume.experience.map((entry) => (
               <li key={entry.id} className="min-w-0">
@@ -154,7 +154,7 @@ export function AboutMeWindow() {
         </BentoCard>
 
         {/* Education. */}
-        <BentoCard title={resumeCopy.educationHeading} icon={GraduationCap} className="lg:col-span-3">
+        <BentoCard title={resumeCopy.educationHeading} icon={GraduationCap} className="@3xl:col-span-3">
           <ul className="flex flex-col gap-3">
             {resume.education.map((entry) => (
               <li key={entry.id} className="min-w-0">
@@ -170,7 +170,7 @@ export function AboutMeWindow() {
         </BentoCard>
 
         {/* Certifications: same honest in-progress/earned treatment as Experience. */}
-        <BentoCard title={experienceCopy.certificationsHeading} icon={Trophy} className="lg:col-span-3">
+        <BentoCard title={experienceCopy.certificationsHeading} icon={Trophy} className="@3xl:col-span-3">
           {experience.certifications.length === 0 ? (
             <p className="text-sm text-neutral-700 dark:text-neutral-300">{experienceCopy.certificationsEmptyState}</p>
           ) : (
@@ -183,7 +183,7 @@ export function AboutMeWindow() {
         </BentoCard>
 
         {/* Skills: the same grouped source the resume uses. */}
-        <BentoCard title={copy.skillsHeading} icon={Code2} className="lg:col-span-8">
+        <BentoCard title={copy.skillsHeading} icon={Code2} className="@3xl:col-span-8">
           <SkillsGroups
             groups={identity.skills}
             skillsHeading={copy.skillsHeading}
@@ -192,7 +192,7 @@ export function AboutMeWindow() {
         </BentoCard>
 
         {/* Languages. */}
-        <BentoCard title={copy.languagesHeading} icon={MapPin} className="lg:col-span-4">
+        <BentoCard title={copy.languagesHeading} icon={MapPin} className="@3xl:col-span-4">
           {identity.languages.length === 0 ? (
             <p className="text-sm text-neutral-700 dark:text-neutral-300">—</p>
           ) : (
@@ -204,7 +204,7 @@ export function AboutMeWindow() {
         </BentoCard>
 
         {/* Currently: learning + latest project, full width. */}
-        <BentoCard title={copy.currentlyHeading} icon={Sparkles} className="lg:col-span-12">
+        <BentoCard title={copy.currentlyHeading} icon={Sparkles} className="@3xl:col-span-12">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             {currentlyLearning && (
               <div className="min-w-0">

@@ -66,7 +66,7 @@ export function CertificationCard({
         >
           <Trophy className="h-5 w-5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" />
         </span>
-        <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+        <p className="min-w-0 text-xs font-semibold uppercase tracking-wide text-amber-800 [overflow-wrap:anywhere] dark:text-amber-300">
           {cert.issuer}
         </p>
       </div>
