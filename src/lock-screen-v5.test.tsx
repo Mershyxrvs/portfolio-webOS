@@ -207,6 +207,32 @@ describe('lock keyboard operation (v5-04)', () => {
     expect(await screen.findByRole('dialog', { name: /about me/i })).toBeInTheDocument();
   });
 
+  it('shows a focus outline on the initial programmatic focus (not focus-visible only), with no action buttons', () => {
+    mockMatchMedia();
+    render(<App />);
+    const lock = lockEl();
+    // Programmatic .focus() on mount does not match :focus-visible in
+    // browsers, so the outline must key off plain :focus (inset, tasteful).
+    expect(document.activeElement).toBe(lock);
+    expect(lock.className).toContain('focus:outline-2');
+    expect(lock.className).toContain('focus:outline-offset-[-4px]');
+    expect(lock.className).toContain('focus:outline-white');
+    expect(lock.className).not.toContain('focus-visible:');
+    expect(within(lock).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows the same focus outline on the animated (non-reduced-motion) lock surface', () => {
+    mockMatchMedia({ reducedMotion: false });
+    render(<App />);
+    const splash = screen.queryByTestId('boot-splash');
+    if (splash) fireEvent.click(splash);
+    const lock = lockEl();
+    expect(document.activeElement).toBe(lock);
+    expect(lock.className).toContain('focus:outline-2');
+    expect(lock.className).toContain('focus:outline-white');
+    expect(lock.className).not.toContain('focus-visible:');
+  });
+
   it('Space on the lock surface unlocks exactly once', async () => {
     mockMatchMedia();
     render(<App />);

@@ -4,19 +4,24 @@
 
 Blocked by: None (can start immediately)
 
-Status: resolved
+Status: ready-for-human
 
-- [ ] While locked, no desktop window, widget, icon, or dock is visible; unlocking restores the exact prior desktop state.
-- [ ] The menu bar is absent while locked; a small Mershy OS brand appears top-left; no Wi-Fi/battery icons are added.
-- [ ] The date and a large thin 24-hour clock are centered, with white text and a subtle shadow readable over day and night wallpapers.
-- [ ] “Mershy” is followed by “Junior DevOps / Cloud Engineer · 📍 Bangkok”, and the pill reads only “Open to Junior DevOps roles”.
-- [ ] The avatar circle and the “or press Enter or Space” hint are gone, while Enter/Space unlock and Skip focus still work.
-- [ ] Unlock is a violet gradient button with a lock glyph; Skip to projects is a glass button that opens Projects with demoexam first.
-- [ ] The hairline + italic motto and an aria-hidden home indicator appear at the bottom.
-- [ ] Day theme shows the day wallpaper and dark theme the night wallpaper; reduced motion stays fade-only.
-- [ ] Mobile shows the same content order with full-width tap targets over the portrait crop.
-- [ ] Spec: `.scratch/os-portfolio-lock-parity/spec.md`.
+- [x] While locked, no desktop window, widget, icon, or dock is visible; unlocking restores the exact prior desktop state.
+- [x] The menu bar is absent while locked; a small Mershy OS brand appears top-left; no Wi-Fi/battery icons are added.
+- [x] The date and a large thin 24-hour clock are centered, with white text and a subtle shadow readable over day and night wallpapers.
+- [x] “Mershy” is followed by “Junior DevOps / Cloud Engineer · 📍 Bangkok”, and the pill reads only “Open to Junior DevOps roles”.
+- [x] The avatar circle and the “or press Enter or Space” hint are gone, while Enter/Space unlock and Skip focus still work.
+- [x] Unlock is a violet gradient button with a lock glyph; Skip to projects is a glass button that opens Projects with demoexam first.
+- [x] The hairline + italic motto and an aria-hidden home indicator appear at the bottom.
+- [x] Day theme shows the day wallpaper and dark theme the night wallpaper; reduced motion stays fade-only.
+- [x] Mobile shows the same content order with full-width tap targets over the portrait crop.
+- [x] Spec: `.scratch/os-portfolio-lock-parity/spec.md`.
 
 ## Comments
 
 - 2026-12-19: Implemented and merged into `integration/os-portfolio-lock-parity`. Verification in `f88168e`. Full suite green (601 tests), production build passing.
+- 2026-12-21 (final-fixes 03): Outcome — lock implemented and verified; the
+  Unlock/Skip button criteria above were superseded by the owner-directed
+  button-free lock (Enter/Space or click on the autofocused surface unlocks,
+  outline visible on mount focus). Acceptance boxes checked at ticket
+  close-out; awaiting human review/merge (`ready-for-human`).
