@@ -92,6 +92,38 @@ describe('AboutMeWindow identity card (v5 parity)', () => {
     }
   });
 
+  // final-fixes 02: the About window must respond to its own width at every
+  // size — no viewport breakpoint classes anywhere in the rendered tree, and
+  // at a narrow container the bento/Currently grids stay single-column bases.
+  it('is fully container-driven with no viewport breakpoints, stacking at a narrow container width', () => {
+    const { container } = render(
+      <div style={{ width: '320px' }}>
+        <AboutMeWindow />
+      </div>,
+    );
+    const article = container.querySelector('article');
+    expect(article?.className).toContain('@container');
+
+    const viewportClass = /(^|\s)(max-)?(sm|md|lg|xl|2xl):/;
+    for (const el of container.querySelectorAll('*')) {
+      if (typeof el.className === 'string') {
+        expect(el.className, `${el.tagName} uses no viewport breakpoint`).not.toMatch(viewportClass);
+      }
+    }
+
+    // Bento base is single-column; the multi-column layout is container-gated.
+    const bento = [...container.querySelectorAll('*')].find(
+      (el) => typeof el.className === 'string' && el.className.includes('@3xl:grid-cols-12'),
+    );
+    expect(bento?.className).toContain('grid-cols-1');
+
+    // Currently two-column layout is container-gated, not viewport-gated.
+    const currently = screen.getByRole('region', { name: copy.currentlyHeading });
+    const dl = currently.querySelector('dl');
+    expect(dl?.className).toContain('@md:grid-cols-2');
+    expect(dl?.className).not.toMatch(/(^|\s)(max-)?(sm|md|lg|xl|2xl):/);
+  });
+
   it('shows truthful content-derived footer facts and no mockup-only claims', () => {
     render(<AboutMeWindow />);
     expect(

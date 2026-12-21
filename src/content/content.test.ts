@@ -30,7 +30,8 @@ describe('content contract', () => {
 
   it('skills are grouped (v4-01) with the owner groups, single-sourced', () => {
     expect(content.identity.skills.map((g) => g.heading)).toEqual([
-      'Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts',
+      'Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring',
+      'Application stack & databases', 'Languages', 'Concepts',
     ]);
     for (const g of content.identity.skills) {
       expect(g.heading.trim()).toBeTruthy();
@@ -43,6 +44,32 @@ describe('content contract', () => {
     }
     // Experience reuses the same grouped source (no duplicated skills field).
     expect(content.experience).not.toHaveProperty('skills');
+  });
+
+  // final-fixes 02: every CORE SKILLS entry in public/assets/resume.pdf must
+  // appear in the grouped skills, so About/Experience agree with the PDF.
+  it('skill groups cover every core skill named in the résumé PDF (final-fixes 02)', () => {
+    const flat = flattenSkillGroups(content.identity.skills);
+    for (const s of ['FastAPI', 'React', 'PostgreSQL', 'Redis', 'GHCR', 'Trivy', 'Git']) {
+      expect(flat, s).toContain(s);
+    }
+    // Independent list transcribed from the PDF's CORE SKILLS section.
+    // Normalised (case/spacing stripped) so prefixed chips cover the bare
+    // name: 'AWS Lambda' covers Lambda, 'Route53' covers Route 53,
+    // 'TypeScript/JavaScript' covers both, 'AWS CodePipeline' covers CodePipeline.
+    const joined = flat.join(' ').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const pdfCoreSkills = [
+      'Linux', 'Bash', 'Python', 'SQL',
+      'S3', 'Lambda', 'API Gateway', 'DynamoDB', 'Cognito', 'IAM', 'CloudFront', 'Route 53', 'CloudWatch', 'floci',
+      'Kubernetes', 'Helm', 'Argo CD', 'Ingress',
+      'GitHub Actions', 'CodePipeline', 'CodeBuild', 'CodeDeploy', 'Docker', 'Docker Compose', 'GHCR', 'Trivy',
+      'Prometheus', 'Grafana',
+      'PostgreSQL', 'Redis',
+      'Terraform', 'FastAPI', 'React', 'TypeScript', 'JavaScript',
+    ];
+    for (const token of pdfCoreSkills) {
+      expect(joined, token).toContain(token.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    }
   });
 
   it('identity footer facts are truthful and consistent with the bio and role (v5 parity)', () => {

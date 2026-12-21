@@ -171,7 +171,7 @@ describe('v4 gate: boot log -> lock (mocked clock) -> Enter unlock -> About iden
       expect(within(about).getByRole('heading', { name: group.heading, level: 5 })).toBeInTheDocument();
     }
     expect(content.identity.skills.map((g) => g.heading)).toEqual(
-      ['Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring', 'Languages', 'Concepts'],
+      ['Cloud', 'IaC & CI/CD', 'Kubernetes & GitOps', 'Containers & OS', 'Monitoring', 'Application stack & databases', 'Languages', 'Concepts'],
     );
     for (const lang of content.identity.languages) {
       expect(within(about).getByText(`${lang.name} (${lang.proficiency})`)).toBeInTheDocument();
