@@ -35,7 +35,7 @@ function BentoCard({
   return (
     <section
       aria-label={title}
-      className={`flex min-w-0 flex-col gap-3 rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md dark:bg-neutral-900/60 dark:ring-white/15 sm:p-5 ${className}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md @sm:p-5 dark:bg-neutral-900/60 dark:ring-white/15 ${className}`}
     >
       <h4 className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
         {Icon && <Icon aria-hidden="true" className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />}
@@ -77,20 +77,20 @@ export function AboutMeWindow() {
   const greeting = fillTemplate(copy.greeting, { name: identity.name });
 
   return (
-    <article className="flex min-h-full flex-col text-neutral-800 dark:text-neutral-100">
-      <div className="@container grid flex-1 grid-cols-1 gap-3 p-4 sm:gap-4 sm:p-6 @3xl:grid-cols-12">
+    <article className="@container flex min-h-full flex-col text-neutral-800 dark:text-neutral-100">
+      <div className="grid flex-1 grid-cols-1 gap-3 p-4 @sm:gap-4 @sm:p-6 @3xl:grid-cols-12">
         {/* Hero: identity, availability, actions. */}
         <section
           aria-label={greeting}
-          className="flex min-w-0 flex-col gap-4 rounded-2xl bg-gradient-to-br from-indigo-100/80 via-white/65 to-sky-100/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md dark:from-indigo-500/15 dark:via-neutral-900/60 dark:to-sky-500/10 dark:ring-white/15 sm:p-5 @3xl:col-span-7 @lg:flex-row @lg:items-start"
+          className="flex min-w-0 flex-col gap-4 rounded-2xl bg-gradient-to-br from-indigo-100/80 via-white/65 to-sky-100/70 p-4 shadow-sm ring-1 ring-black/10 backdrop-blur-md @sm:p-5 @3xl:col-span-7 @lg:flex-row @lg:items-start dark:from-indigo-500/15 dark:via-neutral-900/60 dark:to-sky-500/10 dark:ring-white/15"
         >
           <img
             src={identity.avatar3dPath}
             alt={avatarAlt}
-            className="h-28 w-28 shrink-0 rounded-3xl object-cover shadow-lg ring-1 ring-white/60 dark:ring-white/25 sm:h-32 sm:w-32"
+            className="h-28 w-28 shrink-0 rounded-3xl object-cover shadow-lg ring-1 ring-white/60 @sm:h-32 @sm:w-32 dark:ring-white/25"
           />
           <div className="min-w-0 flex-1">
-            <h3 className="text-2xl font-bold leading-tight sm:text-3xl">{greeting}</h3>
+            <h3 className="text-2xl font-bold leading-tight @sm:text-3xl">{greeting}</h3>
             <p className="mt-1 text-base font-medium text-indigo-700 dark:text-indigo-300">{identity.role}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
               <span className="inline-flex items-center gap-1">
@@ -108,13 +108,13 @@ export function AboutMeWindow() {
                 <SocialLinkPill
                   key={social.id}
                   link={social}
-                  className="inline-flex items-center px-3 py-1 text-xs max-md:min-h-11"
+                  className="inline-flex items-center px-3 py-1 text-xs @max-3xl:min-h-11"
                 />
               ))}
               <a
                 href={safeHref(identity.resumePath)}
                 download
-                className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 max-md:min-h-11"
+                className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow @max-3xl:min-h-11 hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
               >
                 <Download aria-hidden="true" className="h-3.5 w-3.5" />
                 {resumeCopy.downloadPdf}
@@ -205,7 +205,7 @@ export function AboutMeWindow() {
 
         {/* Currently: learning + latest project, full width. */}
         <BentoCard title={copy.currentlyHeading} icon={Sparkles} className="@3xl:col-span-12">
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+          <dl className="grid gap-3 text-sm @md:grid-cols-2">
             {currentlyLearning && (
               <div className="min-w-0">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
@@ -233,7 +233,7 @@ export function AboutMeWindow() {
         </BentoCard>
       </div>
 
-      <footer className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-black/10 px-4 py-3 text-xs font-medium text-neutral-700 dark:border-white/15 dark:text-neutral-200 sm:px-6">
+      <footer className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-black/10 px-4 py-3 text-xs font-medium text-neutral-700 @sm:px-6 dark:border-white/15 dark:text-neutral-200">
         <span className="inline-flex items-center gap-1.5">
           <Briefcase aria-hidden="true" className="h-3.5 w-3.5" />
           {fillTemplate(copy.footerExperience, { experience: identity.handsOnExperience })}
