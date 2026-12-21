@@ -1,88 +1,94 @@
 # 02: Lock parity verification notes
 
-**Branch:** `lock/02-tmp` (based on `integration/os-portfolio-lock-parity`)
-**Method:** production build (`npm run build`) served with `npm run preview -- --port 4174`;
-Playwright chromium captures at 1920x1080 and 390x844, light (default theme) and dark
-(`localStorage pf-theme=dark` loaded through a storage-state file). Design references:
-`desktop/01-lock-screen.webp`, `mobile/01-lock-home.webp`.
+**Branch:** `ff/03-tmp` (based on `integration/os-portfolio-final-fixes`)
+**Method:** production build (`npm run build`) served with
+`npm run preview -- --port 4176`; Playwright Chromium captures at 1920x1080
+(desktop) and 390x844 (mobile), light (default) and dark (`pf-theme=dark` via
+init script). Reduced motion was emulated for the captures so the boot phase
+lands deterministically on the lock. Design reference:
+`desktop/01-lock-screen.webp` (owner-directed button-free deviation below).
+**Date:** 2026-12-21
 
-## Screenshot comparison
+## Captures
 
-| Area | Design page | Implementation | Verdict |
-| --- | --- | --- | --- |
-| Backdrop | Wallpaper only | Wallpaper only; desktop subtree mounted but `invisible`/`inert`/`aria-hidden` | Match |
-| Top chrome | M brand + "Mershy OS"; Wi-Fi/battery right | Glass M monogram + "Mershy OS" left; no status icons, no menu bar | Match on brand; status icons deliberately omitted (spec: honest chrome) |
-| Date / clock | Date above a huge thin 24-hour clock, upper third | Same, `h23` time, thin weight, tabular numerals, upper third | Match |
-| Clock placement | Block centered around the top quarter | `pt-[7vh]` / `sm:pt-[6vh]` above the identity zone | Match (fixed this pass) |
-| Identity | "Mershy" then role / pin / Bangkok | Same, from the content module | Match |
-| Availability pill | Light glass, green dot, roles only | Dark glass (`bg-black/25`), green dot, roles only | Text match; darker glass kept for legibility over bright grass (deliberate) |
-| Primary action | Violet gradient Unlock + lock glyph | Same, with violet glow | Match |
-| Secondary action | Glass "Skip to projects →" | Same | Match |
-| Bottom | Hairline + italic "Build anyway.", home indicator | Same; indicator widened to 208px on desktop; `aria-hidden` | Match (indicator width fixed) |
-| Identity placement | Lower third (~70% height) | `justify-end pb-[5vh]` inside the remaining zone → lower third | Match (fixed this pass) |
-| Mobile | Time near top, brand, portrait crop | Same content order stacked, full-width actions, portrait crop | Match within spec (spec keeps the desktop content order; the design's flashlight/camera/swipe chrome is out of scope) |
+| File | Viewport | Theme / wallpaper |
+| --- | --- | --- |
+| `screenshots/lock-desktop-light.jpg` | 1920x1080 | Light / day |
+| `screenshots/lock-desktop-dark.jpg` | 1920x1080 | Dark / night |
+| `screenshots/lock-mobile-light.jpg` | 390x844 | Light / day |
+| `screenshots/lock-mobile-dark.jpg` | 390x844 | Dark / night |
 
-### Differences fixed
-1. **Vertical hierarchy:** the date/clock and identity/actions were one centered stack;
-   the design puts the clock in the top quarter and the identity/actions in the lower third.
-   Reworked into a top clock zone plus a bottom-anchored identity zone.
-2. **Brand mark:** the lock used a generic sparkle; it now uses the app's own M monogram
-   (inline SVG, so the "no avatar initials" assertion stays meaningful).
-3. **Home indicator:** 128px → 208px on desktop to match the design's bar.
-4. **Text shadow:** added a tight `0 1px 3px` shadow under the existing soft halo for
-   legibility over the bright day clouds.
+## What the shipped lock shows (all four captures)
 
-### Differences accepted (deliberate)
-- No Wi-Fi/battery indicators (spec out of scope; design page has them).
-- Dark glass availability pill instead of the design's light glass: better contrast over
-  the bright meadow; text and dot are unchanged.
-- No lock glyph above the time on mobile, no flashlight/camera buttons, no "swipe up"
-  hint: the spec keeps one content order and the keyboard/tap affordances.
-- Brand stays top-left on mobile (the mobile design puts it near the bottom); spec says
-  the lock owns the top-left brand.
+- Wallpaper only behind the lock; desktop subtree stays mounted for state but
+  is invisible/absent from the accessibility tree, and there is no menu bar.
+- Top-left glass M monogram + "Mershy OS". No Wi-Fi or battery status icons
+  (deliberately no fake chrome).
+- Date above a huge thin 24-hour clock in the upper third.
+- Lower-third identity block: "Mershy", the role line
+  "Junior DevOps / Cloud Engineer · 📍 Bangkok", and below it a dark-glass
+  availability pill reading only "Open to Junior DevOps roles" with a green dot.
+- Hairline + italic "Build anyway." motto, then an `aria-hidden` home indicator.
+- **No action buttons.** There is no Unlock button and no Skip-to-projects
+  button in the shipped lock (see accepted differences). The lock surface
+  autofocuses on mount; Enter or Space unlocks, and a click anywhere unlocks.
+- Same content order on mobile over the portrait crop.
+
+## Focus outline (final-fixes 03)
+
+Programmatic `.focus()` on mount does not match `:focus-visible`, so the lock
+surface now keys its outline off plain `:focus` (2px white, `-4px` inset
+offset) in both the plain (reduced-motion) and animated paths. Measured in
+all four captures: `document.activeElement` is the lock surface and computed
+style is `outline: 2px solid rgb(255,255,255)`, offset `-4px`; the inset
+white frame is visible at the edge of every screenshot. The lock contains
+zero `<button>` elements.
+
+## Accepted differences from the design page
+
+- **No Unlock / Skip buttons (owner decision, overrides the design page):**
+  the design shows a violet Unlock button and a glass "Skip to projects"
+  button. The shipped lock is button-free: Enter/Space on the autofocused
+  surface, or a click anywhere, unlocks. The surface's accessible name still
+  describes the unlock action (`lockUnlockLabel` in content copy).
+- **No Wi-Fi/battery chrome:** the design page shows status icons top-right;
+  the shipped lock omits them rather than faking device status.
+- **Availability pill is dark glass** (`bg-black/25`) instead of the design's
+  light glass, kept for legibility over the bright grass/clouds; text and
+  green dot unchanged.
+- **Contrast is handled by shadow, not a scrim:** white type carries a tight
+  `0 1px 3px rgba(0,0,0,0.7)` shadow plus a soft `0 2px 14px rgba(0,0,0,0.55)`
+  halo (the `textShadow` treatment in `LockScreen.tsx`), so the artwork is
+  never darkened. In the fresh captures the type stays legible in day and
+  night; the residual worst case is small text over the brightest day cloud
+  highlights, which is intrinsic to white-on-artwork and matches the design's
+  own treatment. Night captures are comfortably legible throughout.
+- **Mobile:** no flashlight/camera buttons or "swipe up" hint from the mobile
+  design; the spec keeps one content order across viewports.
 
 ## Automated checks
 
-`npm test -- --run --maxWorkers=4`: **50 files / 601 tests passed** (601st test added
-this pass). `npm run build`: green.
+`npm test -- --run --maxWorkers=4` and `npm run build`: see final-fixes 03
+commit (full suite green at capture time; counts in the commit/merge report).
 
 | Ticket check | Test |
 | --- | --- |
 | Desktop invisible while locked (mounted, absent from a11y tree, menu bar gone) | `lock-screen-v5.test.tsx` "hides the desktop chrome and windows..." |
 | Brand present, no fake Wi-Fi/battery, home indicator `aria-hidden` | `lock-screen-v5.test.tsx` "shows the Mershy OS brand..." |
-| Pill text roles-only | `lock-screen-v5.test.tsx` first content test + "puts Bangkok in the role line..." |
-| Bangkok in the role line, not the pill | `lock-screen-v5.test.tsx` "puts Bangkok in the role line, never in the availability pill" (added) |
+| Pill text roles-only; Bangkok in role line, not pill | `lock-screen-v5.test.tsx` "puts Bangkok in the role line..." |
 | No avatar, no keyboard hint | `lock-screen-v4.test.tsx` "shows the identity block without an avatar or keyboard hint" |
-| Unlock enters desktop | `lock-screen-v5.test.tsx` "Unlock enters the desktop..." |
-| Skip focusable and opens Projects (demoexam first) | `lock-screen-v5.test.tsx` "Skip to projects is independently focusable", Skip tests |
+| No action buttons anywhere on the lock | `lock-screen-v5.test.tsx` "shows the live clock/date..." (`queryByRole('button')` absent) and the focus-outline test |
+| Focus outline on initial programmatic focus, both motion paths | `lock-screen-v5.test.tsx` "shows a focus outline on the initial programmatic focus..." + animated-path twin |
+| Lock autofocuses on mount; Enter/Space unlock exactly once; click unlocks; non-unlock key does not | `lock-screen-v5.test.tsx` keyboard suite, `lock-screen-v4.test.tsx` unlock triggers |
 | Day/night wallpaper follows theme | `lock-screen-v5.test.tsx` "follows the theme wallpaper..." |
-| Mobile stacking order + actions | `lock-screen-v5.test.tsx` "stacks the same content in order on mobile" |
-| Enter/Space unlock, Space on Skip, Escape refocuses Unlock | `lock-screen-v5.test.tsx` keyboard suite, `lock-screen-v4.test.tsx` unlock triggers |
+| Mobile stacking order | `lock-screen-v5.test.tsx` "stacks the same content in order on mobile" |
 | Reduced motion instant fade-only unlock, identical focus | `lock-screen-v4.test.tsx` "reduced motion lands on locked immediately..." |
 
-## Contrast over the wallpaper
-
-Measured from the rendered captures: background luminance under each text region
-(glyph pixels excluded), converted to WCAG contrast for white text.
-
-| Region | Day median / p95 | Night median / p95 |
-| --- | --- | --- |
-| Date | 3.8:1 / 2.2:1 | 14.7:1 / 4.0:1 |
-| Clock (large text) | 2.9:1 / 2.1:1 | 11.5:1 / 8.1:1 |
-| Identity + actions | 4.0:1 / 1.6:1 | 10.3:1 / 4.7:1 |
-| Motto | 13.5:1 / 2.3:1 | 18.3:1 / 3.1:1 |
-| Brand | 5.2:1 / 2.2:1 | 17.2:1 / 4.0:1 |
-
-Night is comfortably above 3:1 for large text at the median and mostly at p95. Day
-cloud highlights are intrinsically near-white, so the worst-case background is ~1:1
-against white text even with perfect positioning; the design uses the same
-white-on-artwork treatment. The two-layer drop shadow provides the local separation
-(no scrim, per the spec), and the text is legible in the captures. Worst case is the
-small role line over cloud edges; the pill was deliberately kept darker for this.
-
 ## Manual-only items
-- Real-browser visual parity at four viewports (captures above).
+
+- Real-browser visual parity at the four captured viewports (files above).
 - Perceived legibility of white type over the brightest clouds/snow.
-- Reduced-motion feel (fade-only, no slide) in a live browser; the behavioral
+- Reduced-motion feel (fade-only, no slide) in a live browser; behavioral
   assertions are covered by the v4 suite.
-- Unlock/Skip focus ring visibility over the wallpaper.
+- Focus-ring visibility over the wallpaper: now covered by the captures
+  (inset white outline on mount focus) and the computed-style measurement.
