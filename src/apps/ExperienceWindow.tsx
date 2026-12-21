@@ -10,9 +10,6 @@ import { content, safeHref, type ExperienceContent, type SkillGroup } from '../c
 import { SkillsGroups } from '../components/SkillsGroups';
 import { CertificationCard } from '../components/CertificationCard';
 
-/** Re-exported from the shared card so existing imports keep working. */
-export { formatCertificationDate } from '../components/CertificationCard';
-
 interface Props {
   experience?: ExperienceContent;
   /** Defaults to grouped `identity.skills` (single source); overridable for empty-state rendering. */

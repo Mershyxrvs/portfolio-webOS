@@ -4,11 +4,17 @@ import { content } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
 
 /**
+ * Stated portrait aspect shared by every slide gallery (Feeds posts and the
+ * Projects detail gallery), so owner slides are never cropped to landscape.
+ */
+export const SLIDE_ASPECT_RATIO = '4 / 5';
+
+/**
  * One slide's derived state (v5-parity review): the clamped index, the total
  * and the pre-filled counter label travel together instead of as loose
  * `current` / `total` / `counter` values.
  */
-export interface CarouselSlide {
+interface CarouselSlide {
   index: number;
   total: number;
   /** Pre-filled "{current} / {total}" label for this slide. */
@@ -16,7 +22,7 @@ export interface CarouselSlide {
 }
 
 /** Clamp an index into `[0, total)` and derive the slide's counter label. */
-export function carouselSlide(index: number, total: number): CarouselSlide {
+function carouselSlide(index: number, total: number): CarouselSlide {
   const safeTotal = Math.max(1, total);
   const clamped = Math.max(0, Math.min(safeTotal - 1, index));
   return {

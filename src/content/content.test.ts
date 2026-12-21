@@ -370,6 +370,22 @@ describe('content contract', () => {
     expect(supplied).toContain('/assets/mershy-3d.jpg');
   });
 
+  it('each project slide set is shared once between its feed post and project, and assetPaths is de-duplicated', () => {
+    const paths = assetPaths();
+    expect(new Set(paths).size, 'assetPaths contains each path exactly once').toBe(paths.length);
+
+    for (const project of content.projects) {
+      if (!project.thumbnailPath) continue;
+      const post = content.feedPosts.find((f) => f.cover.kind === 'image' && f.cover.src === project.thumbnailPath);
+      expect(post, `${project.id} has a matching feed post`).toBeDefined();
+      if (!post || post.cover.kind !== 'image') continue;
+      // One declared array: both surfaces reference the very same gallery,
+      // in the same slide order after the shared cover.
+      expect(post.gallery, `${project.id} gallery is the shared array`).toBe(project.gallery);
+      expect([post.cover.src, ...(post.gallery ?? [])]).toEqual([project.thumbnailPath, ...(project.gallery ?? [])]);
+    }
+  });
+
   it('résumé and favicon stay at their fixed asset paths (file swap needs no code change)', () => {
     expect(content.identity.resumePath).toBe('/assets/resume.pdf');
     expect(content.identity.faviconPath).toBe('/assets/favicon.svg');
