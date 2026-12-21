@@ -6,7 +6,7 @@ import { fillTemplate } from '../os/copyTemplate';
 import { useMotionDisabled } from '../os/motion';
 import { serializeDeepLink } from '../os/deepLink';
 import { setAppLocation } from '../os/appLocation';
-import { ImageCarousel } from '../components/ImageCarousel';
+import { ImageCarousel, SLIDE_ASPECT_RATIO } from '../components/ImageCarousel';
 import {
   createScrollTargetSeam,
   queryByDataId,
@@ -50,7 +50,7 @@ export const FEED_COVER_ASPECT_RATIO = '16 / 9';
  * Stated aspect contract for supplied image slides: the professional project
  * cards are portrait 4:5. Topic covers keep the 16:9 frame above.
  */
-export const FEED_IMAGE_ASPECT_RATIO = '4 / 5';
+export const FEED_IMAGE_ASPECT_RATIO = SLIDE_ASPECT_RATIO;
 const SCROLL_FALLBACK_THRESHOLD_PX = 120;
 /** Two touch taps on the same post within this window count as a double-tap. */
 export const DOUBLE_TAP_MS = 300;

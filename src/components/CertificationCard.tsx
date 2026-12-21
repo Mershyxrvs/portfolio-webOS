@@ -21,7 +21,7 @@ export function formatCertificationDate(date: string): string {
  * The amber "In progress" pill, shared so About and Experience can never
  * show a different treatment for the same certification state.
  */
-export function CertificationBadge({ label = content.copy.experience.inProgressLabel }: { label?: string }) {
+function CertificationBadge({ label = content.copy.experience.inProgressLabel }: { label?: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-dashed ring-amber-600/60 dark:text-amber-200 dark:ring-amber-300/50">
       <Clock aria-hidden="true" className="h-3.5 w-3.5" />
@@ -36,13 +36,7 @@ export function CertificationBadge({ label = content.copy.experience.inProgressL
  * progress pill and never a verify link; an earned one shows its date and a
  * verify action only when a credential URL actually exists.
  */
-export function CertificationCard({
-  cert,
-  className = '',
-}: {
-  cert: Certification;
-  className?: string;
-}) {
+export function CertificationCard({ cert }: { cert: Certification }) {
   const copy = content.copy.experience;
   const inProgress = cert.inProgress === true;
   const verifyHref = inProgress ? undefined : safeHref(cert.credentialUrl);
@@ -51,7 +45,7 @@ export function CertificationCard({
     <article
       className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-white/55 p-4 ring-1 ring-black/10 dark:bg-white/5 dark:ring-white/15${
         inProgress ? ' border-2 border-dashed border-amber-500/70 dark:border-amber-300/60' : ''
-      } ${className}`}
+      }`}
     >
       <div className="flex items-center gap-2.5">
         {/* Gold trophy chip leading every cert card; the dashed ring marks an

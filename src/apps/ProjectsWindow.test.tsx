@@ -79,6 +79,10 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
         name: fillTemplate(copy.galleryLabel, { title: project.title }),
       });
       expect(within(gallery).getByRole('img')).toHaveAttribute('src', project.thumbnailPath);
+      // Portrait 4:5 like feed slides — owner slides are never cropped to landscape.
+      expect(gallery).toHaveStyle({ aspectRatio: '4 / 5' });
+      fireEvent.click(within(gallery).getByRole('button', { name: 'Next image' }));
+      expect(within(gallery).getByRole('img')).toHaveAttribute('src', project.gallery[0]);
     } else {
       expect(within(detail).getByRole('img', { name: new RegExp(`${project.title}.*cover`, 'i') })).toBeInTheDocument();
     }

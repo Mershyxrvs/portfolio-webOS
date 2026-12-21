@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { render, screen, within, cleanup } from '@testing-library/react';
-import { ExperienceWindow, formatCertificationDate } from './ExperienceWindow';
+import { ExperienceWindow } from './ExperienceWindow';
+import { formatCertificationDate } from '../components/CertificationCard';
 import { content, type Certification, type ExperienceContent } from '../content/content';
 
 afterEach(() => cleanup());
