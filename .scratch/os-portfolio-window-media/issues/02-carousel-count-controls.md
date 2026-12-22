@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 - [x] A multi-photo post/card/detail always shows a `1 / 6` counter badge and clickable dots; single-photo sets show neither.
 - [x] Prev/next arrows appear on hover/focus for pointer users and are always visible on touch; ends clamp with disabled states.
@@ -13,3 +13,7 @@
 - [x] Projects cards use the carousel as their cover without cropping the portrait slides.
 - [x] All carousel labels live in content copy; no new aspect contract is introduced.
 - [x] Spec: `.scratch/os-portfolio-window-media/spec.md`.
+
+## Comments
+
+Done. One shared carousel serves Feeds posts, Projects card covers, and detail galleries: persistent `1 / 6` counter and dots on multi-photo sets (none on single-photo), hover/focus arrows on pointer devices and always-visible on touch, swipe paging with clamped ends/disabled arrows, accessible counter/controls/role, and labels in content copy. Review-fix pass additionally made the carousel group itself focusable (`tabIndex=0` on multi-photo sets) so ArrowLeft/ArrowRight work when the group — not just a control inside it — has focus, with a dedicated test; extracted the shared arrow class and added a legibility ring to the counter pill. Real-browser evidence in ticket 05.

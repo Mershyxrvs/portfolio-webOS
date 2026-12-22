@@ -159,14 +159,14 @@ function CoverShell({
 }
 
 /** The project's shared slide array: cover thumbnail first, then gallery. */
-function projectSlides(project: Project): string[] {
+function slidesForProject(project: Project): string[] {
   return [...(project.thumbnailPath ? [project.thumbnailPath] : []), ...(project.gallery ?? [])];
 }
 
 function Cover({ project, large = false }: { project: Project; large?: boolean }) {
   const copy = content.copy.projects;
   const frame = large ? 'aspect-[16/8] w-full rounded-xl' : 'aspect-[16/10] w-full';
-  const slides = projectSlides(project);
+  const slides = slidesForProject(project);
 
   // Card cover (window-media 02): the one shared carousel is the cover, on
   // the same 4:5 slide contract as Feeds and the detail gallery, so slides
@@ -299,8 +299,6 @@ function ProjectCard({
   onOpenLink: (anchor: HTMLButtonElement, link: { href: string; label: string }) => void;
 }) {
   const copy = content.copy.projects;
-  const liveHref = safeHref(project.liveUrl);
-  const githubHref = safeHref(project.githubUrl);
   return (
     <article
       data-project-card-id={project.id}
@@ -351,22 +349,7 @@ function ProjectCard({
             confirm-gated when a well-formed URL exists, dimmed/disabled
             with an unavailable accessible name when it does not. */}
         <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
-          <FooterAction
-            ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: project.title })}
-            unavailableAriaLabel={fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: project.title })}
-            label={copy.viewLiveLink}
-            icon={<Globe aria-hidden="true" className="h-4 w-4" />}
-            href={liveHref}
-            onOpen={(anchor) => onOpenLink(anchor, { href: liveHref!, label: `${project.title} ${copy.viewLiveLink}` })}
-          />
-          <FooterAction
-            ariaLabel={fillTemplate(copy.viewSourceAriaLabel, { title: project.title })}
-            unavailableAriaLabel={fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: project.title })}
-            label={copy.viewSourceLink}
-            icon={<GithubGlyph className="h-4 w-4" />}
-            href={githubHref}
-            onOpen={(anchor) => onOpenLink(anchor, { href: githubHref!, label: `${project.title} ${copy.viewSourceLink}` })}
-          />
+          <ProjectSourceLiveActions project={project} onOpenLink={onOpenLink} />
           <button
             type="button"
             ref={registerButton}
@@ -391,7 +374,8 @@ function ProjectCard({
  * Source/Live action (window-media 04): with a well-formed URL it is a
  * bright/solid button that opens the shared ConfirmPopover; without one it
  * is a dimmed, natively disabled button whose accessible name conveys
- * unavailability — never a dead link, never clickable.
+ * unavailability — never a dead link, never clickable. The href and its
+ * confirmation label travel together, so callers never capture `href!`.
  */
 function FooterAction({
   ariaLabel,
@@ -399,14 +383,16 @@ function FooterAction({
   label,
   icon,
   href,
-  onOpen,
+  confirmLabel,
+  onOpenLink,
 }: {
   ariaLabel: string;
   unavailableAriaLabel: string;
   label: string;
   icon: ReactNode;
   href: string | undefined;
-  onOpen: (anchor: HTMLButtonElement) => void;
+  confirmLabel: string;
+  onOpenLink: (anchor: HTMLButtonElement, link: { href: string; label: string }) => void;
 }) {
   if (!href) {
     return (
@@ -421,12 +407,61 @@ function FooterAction({
       type="button"
       aria-haspopup="dialog"
       aria-label={ariaLabel}
-      onClick={(e) => onOpen(e.currentTarget)}
+      onClick={(e) => onOpenLink(e.currentTarget, { href, label: confirmLabel })}
       className={footerActionBrightClass}
     >
       {icon}
       {label}
     </button>
+  );
+}
+
+/**
+ * The one Source/Live renderer shared by cards and the detail footer:
+ * View source code first, then View live. Bright/confirm-gated when the
+ * project's well-formed URL exists, dimmed/disabled otherwise.
+ */
+function ProjectSourceLiveActions({
+  project,
+  onOpenLink,
+}: {
+  project: Project;
+  onOpenLink: (anchor: HTMLButtonElement, link: { href: string; label: string }) => void;
+}) {
+  const copy = content.copy.projects;
+  const actions = [
+    {
+      kind: 'source' as const,
+      href: safeHref(project.githubUrl),
+      label: copy.viewSourceLink,
+      ariaLabel: fillTemplate(copy.viewSourceAriaLabel, { title: project.title }),
+      unavailableAriaLabel: fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: project.title }),
+      icon: <GithubGlyph className="h-4 w-4" />,
+    },
+    {
+      kind: 'live' as const,
+      href: safeHref(project.liveUrl),
+      label: copy.viewLiveLink,
+      ariaLabel: fillTemplate(copy.viewLiveAriaLabel, { title: project.title }),
+      unavailableAriaLabel: fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: project.title }),
+      icon: <Globe aria-hidden="true" className="h-4 w-4" />,
+    },
+  ];
+  return (
+    <>
+      {actions.map((action) => (
+        <FooterAction
+          key={action.kind}
+          ariaLabel={action.ariaLabel}
+          unavailableAriaLabel={action.unavailableAriaLabel}
+          label={action.label}
+          icon={action.icon}
+          href={action.href}
+          confirmLabel={`${project.title} ${action.label}`}
+          onOpenLink={onOpenLink}
+        />
+      ))}
+    </>
   );
 }
 
@@ -585,8 +620,6 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
   const highlights = (selectedProject?.highlights ?? []).filter((h) => h.trim());
   const architecture = (selectedProject?.architecture ?? []).filter((s) => s.title.trim() && s.description.trim());
   const technologies = selectedProject?.technologies ?? [];
-  const liveHref = safeHref(selectedProject?.liveUrl);
-  const githubHref = safeHref(selectedProject?.githubUrl);
 
   const filterEntries: { id: ProjectFilter; label: string; icon: ReactNode }[] = [
     { id: 'all', label: copy.filterAll, icon: null },
@@ -714,9 +747,9 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 </span>
               </button>
 
-              {projectSlides(selectedProject).length > 1 ? (
+              {slidesForProject(selectedProject).length > 1 ? (
                 <ImageCarousel
-                  images={projectSlides(selectedProject)}
+                  images={slidesForProject(selectedProject)}
                   label={fillTemplate(copy.galleryLabel, { title: selectedProject.title })}
                   caption={selectedProject.title}
                   aspectRatio={SLIDE_ASPECT_RATIO}
@@ -813,26 +846,7 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
               and disabled without one — so availability is honest at a
               glance and matches the status badge (Live ⇔ bright View live). */}
           <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pb-[max(5.5rem,env(safe-area-inset-bottom))] dark:border-white/15">
-            <FooterAction
-              ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
-              unavailableAriaLabel={fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: selectedProject.title })}
-              label={copy.viewLiveLink}
-              icon={<Globe aria-hidden="true" className="h-4 w-4" />}
-              href={liveHref}
-              onOpen={(anchor) =>
-                openLink(anchor, { href: liveHref!, label: `${selectedProject.title} ${copy.viewLiveLink}` })
-              }
-            />
-            <FooterAction
-              ariaLabel={fillTemplate(copy.viewSourceAriaLabel, { title: selectedProject.title })}
-              unavailableAriaLabel={fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: selectedProject.title })}
-              label={copy.viewSourceLink}
-              icon={<GithubGlyph className="h-4 w-4" />}
-              href={githubHref}
-              onOpen={(anchor) =>
-                openLink(anchor, { href: githubHref!, label: `${selectedProject.title} ${copy.viewSourceLink}` })
-              }
-            />
+            <ProjectSourceLiveActions project={selectedProject} onOpenLink={openLink} />
           </footer>
         </section>
       )}

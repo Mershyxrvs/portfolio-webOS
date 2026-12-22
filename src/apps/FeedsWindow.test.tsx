@@ -565,6 +565,30 @@ describe('Feeds post-card layout (v5 parity)', () => {
     expect(screen.getByText('1 / 2')).toBeInTheDocument();
   });
 
+  it('pages with ArrowLeft/ArrowRight when the carousel group itself is focused', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'keys-group-1',
+        cover: { kind: 'image', src: '/assets/feeds/demoexam/01-problem.webp' },
+        gallery: ['/assets/feeds/demoexam/02-features.webp'],
+        caption: 'Group key post',
+        date: '2026-01-01',
+        type: 'projects',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    const carousel = screen.getByRole('group', { name: /Post images: Group key post/ });
+    expect(carousel).toHaveAttribute('tabindex', '0');
+    carousel.focus();
+    expect(document.activeElement).toBe(carousel);
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' });
+    expect(cover(/Group key post/)).toHaveAttribute('src', '/assets/feeds/demoexam/02-features.webp');
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+    fireEvent.keyDown(carousel, { key: 'ArrowLeft' });
+    expect(cover(/Group key post/)).toHaveAttribute('src', '/assets/feeds/demoexam/01-problem.webp');
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+  });
+
   it('shows no counter, dots or arrows for a single-image post', () => {
     const posts: FeedPost[] = [
       {

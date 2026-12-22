@@ -21,6 +21,10 @@ export const SWIPE_THRESHOLD_PX = 40;
 const arrowVisibilityClass =
   'opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:opacity-100';
 
+/** Shared arrow surface; only the side offset (left/right) varies per arrow. */
+const arrowBaseClass =
+  'absolute top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-30 disabled:hover:bg-black/45';
+
 /**
  * One slide's derived state (v5-parity review): the clamped index, the total
  * and the pre-filled counter label travel together instead of as loose
@@ -116,6 +120,7 @@ export function ImageCarousel({
   return (
     <div
       role="group"
+      tabIndex={slide.total > 1 ? 0 : undefined}
       aria-roledescription={copy.roleDescription}
       aria-label={label}
       className={`group relative w-full touch-pan-y overflow-hidden bg-neutral-200 dark:bg-neutral-800 ${className}`}
@@ -153,7 +158,7 @@ export function ImageCarousel({
               e.stopPropagation();
               step(-1);
             }}
-            className={`absolute left-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-30 disabled:hover:bg-black/45 ${arrowVisibilityClass}`}
+            className={`left-2 ${arrowBaseClass} ${arrowVisibilityClass}`}
           >
             <ChevronLeft aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -165,13 +170,13 @@ export function ImageCarousel({
               e.stopPropagation();
               step(1);
             }}
-            className={`absolute right-2 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-30 disabled:hover:bg-black/45 ${arrowVisibilityClass}`}
+            className={`right-2 ${arrowBaseClass} ${arrowVisibilityClass}`}
           >
             <ChevronRight aria-hidden="true" className="h-5 w-5" />
           </button>
           <span
             aria-live="polite"
-            className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white"
+            className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/40"
           >
             {slide.counter}
           </span>

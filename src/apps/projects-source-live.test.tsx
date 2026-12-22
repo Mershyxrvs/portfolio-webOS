@@ -3,6 +3,7 @@ import { render, screen, within, fireEvent, cleanup } from '@testing-library/rea
 import { ProjectsWindow, resetProjectDetailViewStateForTests } from './ProjectsWindow';
 import { content, type Project } from '../content/content';
 import { fillTemplate } from '../os/copyTemplate';
+import { PROJECT_LINK_ACTIONS, projectLinkButton, type ProjectLinkKind } from '../test/projectLinkActions';
 
 beforeEach(() => resetProjectDetailViewStateForTests());
 afterEach(() => cleanup());
@@ -39,27 +40,22 @@ function openDetail(title: string) {
   return detailSection(title);
 }
 
-function assertBright(scope: HTMLElement, kind: 'live' | 'source', title: string) {
-  const name = kind === 'live' ? new RegExp(`view live.*${title}`, 'i') : new RegExp(`view source code.*${title}`, 'i');
-  const btn = within(scope).getByRole('button', { name });
+function assertBright(scope: HTMLElement, kind: ProjectLinkKind, title: string) {
+  const btn = projectLinkButton(scope, kind, title);
   expect(btn).toBeEnabled();
   expect(btn).not.toHaveAttribute('aria-disabled', 'true');
   expect(btn.className).not.toContain('opacity-50');
   expect(btn.querySelector('svg')).not.toBeNull();
-  expect(btn.textContent).toMatch(kind === 'live' ? /view live/i : /view source code/i);
+  expect(btn.textContent).toMatch(PROJECT_LINK_ACTIONS[kind].textPattern);
   return btn;
 }
 
-function assertDimDisabled(scope: HTMLElement, kind: 'live' | 'source', title: string) {
-  const name =
-    kind === 'live'
-      ? new RegExp(`view live unavailable.*${title}`, 'i')
-      : new RegExp(`view source code unavailable.*${title}`, 'i');
-  const btn = within(scope).getByRole('button', { name });
+function assertDimDisabled(scope: HTMLElement, kind: ProjectLinkKind, title: string) {
+  const btn = projectLinkButton(scope, kind, title, true);
   expect(btn).toBeDisabled();
   expect(btn.className).toContain('opacity-50');
   // Never a dead link.
-  expect(within(scope).queryByRole('link', { name: kind === 'live' ? /view live/i : /view source code/i })).not.toBeInTheDocument();
+  expect(within(scope).queryByRole('link', { name: PROJECT_LINK_ACTIONS[kind].textPattern })).not.toBeInTheDocument();
   // Clicking does nothing: no confirmation dialog.
   fireEvent.click(btn);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -114,7 +110,9 @@ describe('window-media 04: Source/Live brightness actions', () => {
     const card = cardFor(p.title);
 
     expect(within(card).queryByText(copy.statusLive)).not.toBeInTheDocument();
-    expect(within(card).getByText(copy.statusCaseStudy)).toBeInTheDocument();
+    // Declared live without a URL demotes to In progress, never Case study.
+    expect(within(card).getByText(copy.statusInProgress)).toBeInTheDocument();
+    expect(within(card).queryByText(copy.statusCaseStudy)).not.toBeInTheDocument();
     assertDimDisabled(card, 'live', p.title);
     assertDimDisabled(card, 'source', p.title);
 
@@ -160,6 +158,44 @@ describe('window-media 04: Source/Live brightness actions', () => {
     const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${sourceOnly.title} view source code`, 'i') });
     expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', sourceOnly.githubUrl);
     fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
+  });
+
+  it('well-formed liveUrl promotes badge to Live and brightens View live even when declared in-progress', () => {
+    const p = base({
+      title: 'Promoted Live Fixture',
+      liveUrl: 'https://example.com/promoted',
+      status: 'in-progress',
+    });
+    render(<ProjectsWindow projects={[p]} />);
+    const card = cardFor(p.title);
+    expect(within(card).getByText(copy.statusLive)).toBeInTheDocument();
+    expect(within(card).queryByText(copy.statusInProgress)).not.toBeInTheDocument();
+    assertBright(card, 'live', p.title);
+    assertDimDisabled(card, 'source', p.title);
+
+    const detail = openDetail(p.title);
+    expect(within(detail).getByText(copy.statusLive)).toBeInTheDocument();
+    assertBright(detail, 'live', p.title);
+    assertDimDisabled(detail, 'source', p.title);
+  });
+
+  it('renders View source code before View live on cards and detail', () => {
+    const p = base({
+      title: 'Order Fixture',
+      githubUrl: 'https://github.com/example/order',
+      liveUrl: 'https://example.com/order',
+      status: 'live',
+    });
+    render(<ProjectsWindow projects={[p]} />);
+    const card = cardFor(p.title);
+    const cardSource = assertBright(card, 'source', p.title);
+    const cardLive = assertBright(card, 'live', p.title);
+    expect(cardSource.compareDocumentPosition(cardLive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const detail = openDetail(p.title);
+    const detailSource = assertBright(detail, 'source', p.title);
+    const detailLive = assertBright(detail, 'live', p.title);
+    expect(detailSource.compareDocumentPosition(detailLive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('malformed URL is treated as absent (dim/disabled) via safeHref', () => {

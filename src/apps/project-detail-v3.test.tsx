@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { projectLinkButton } from '../test/projectLinkActions';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import App from '../App';
 import { content } from '../content/content';
@@ -110,8 +111,8 @@ describe('project detail in the mobile sheet', () => {
     // has URLs, so the footer Source/Live actions render dimmed/disabled.
     expect(project.githubUrl).toBeUndefined();
     expect(project.liveUrl).toBeUndefined();
-    expect(within(sheet).getByRole('button', { name: new RegExp(`view live unavailable.*${project.title}`, 'i') })).toBeDisabled();
-    expect(within(sheet).getByRole('button', { name: new RegExp(`view source code unavailable.*${project.title}`, 'i') })).toBeDisabled();
+    expect(projectLinkButton(sheet, 'live', project.title, true)).toBeDisabled();
+    expect(projectLinkButton(sheet, 'source', project.title, true)).toBeDisabled();
     expect(within(sheet).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     // Back to the list inside the sheet.

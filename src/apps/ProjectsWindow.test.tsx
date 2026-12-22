@@ -1,4 +1,5 @@
 import { describe, expect, it, afterEach, beforeEach } from 'vitest';
+import { projectLinkButton } from '../test/projectLinkActions';
 import { render, screen, within, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { ProjectsWindow, resetProjectDetailViewStateForTests } from './ProjectsWindow';
 import { content, type Project } from '../content/content';
@@ -59,8 +60,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       // Window-media 04: card-level Source/Live are buttons (confirm-gated,
       // never direct links); shipped projects have no URLs so both are
       // dimmed/disabled with unavailable names.
-      expect(within(card).getByRole('button', { name: new RegExp(`view live unavailable.*${project.title}`, 'i') })).toBeDisabled();
-      expect(within(card).getByRole('button', { name: new RegExp(`view source code unavailable.*${project.title}`, 'i') })).toBeDisabled();
+      expect(projectLinkButton(card, 'live', project.title, true)).toBeDisabled();
+      expect(projectLinkButton(card, 'source', project.title, true)).toBeDisabled();
       expect(within(card).queryByRole('link')).not.toBeInTheDocument();
       expect(within(card).getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title: project.title }) })).toBeInTheDocument();
     }
@@ -195,7 +196,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     openDetail(githubOnly.title);
     const detail = detailSection(githubOnly.title);
 
-    const liveBtn = within(detail).getByRole('button', { name: new RegExp(`view live unavailable.*${githubOnly.title}`, 'i') });
+    const liveBtn = projectLinkButton(detail, 'live', githubOnly.title, true);
     expect(liveBtn).toBeDisabled();
     fireEvent.click(liveBtn);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -224,7 +225,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${liveOnly.title} view live`, 'i') });
     expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', liveOnly.liveUrl);
     fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
-    expect(within(detail).getByRole('button', { name: new RegExp(`view source code unavailable.*${liveOnly.title}`, 'i') })).toBeDisabled();
+    expect(projectLinkButton(detail, 'source', liveOnly.title, true)).toBeDisabled();
     expect(within(detail).queryByRole('link', { name: /view source code/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
@@ -273,8 +274,8 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
     // No dead-link controls: both footer actions render dimmed/disabled.
-    expect(within(detail).getByRole('button', { name: /view live unavailable.*Bare Fixture Project/i })).toBeDisabled();
-    expect(within(detail).getByRole('button', { name: /view source code unavailable.*Bare Fixture Project/i })).toBeDisabled();
+    expect(projectLinkButton(detail, 'live', 'Bare Fixture Project', true)).toBeDisabled();
+    expect(projectLinkButton(detail, 'source', 'Bare Fixture Project', true)).toBeDisabled();
     expect(within(detail).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
 
@@ -289,7 +290,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     const liveDialog = screen.getByRole('dialog', { name: /open Empty Detail Fixture view live/i });
     expect(within(liveDialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', 'https://example.com/empty-detail');
     fireEvent.click(within(liveDialog).getByRole('button', { name: copyCancel }));
-    expect(within(detail).getByRole('button', { name: /view source code unavailable.*Empty Detail Fixture/i })).toBeDisabled();
+    expect(projectLinkButton(detail, 'source', 'Empty Detail Fixture', true)).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
