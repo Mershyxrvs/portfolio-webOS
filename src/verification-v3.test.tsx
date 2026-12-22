@@ -200,7 +200,7 @@ describe('ticket 08 gate: project detail keyboard + honest no-dead-link controls
     };
 
     // v5-07: shipped projects have no URLs, so no dead-link control renders.
-    const p1 = content.projects.find((p) => p.id === 'serverless-url-shortener')!;
+    const p1 = content.projects.find((p) => p.id === 'trimly')!;
     const first = await openCard(p1.title);
     expect(within(dialog).getByText(p1.overview!)).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();

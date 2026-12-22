@@ -106,14 +106,14 @@ describe('lock actions (v5-04)', () => {
     await screen.findByRole('dialog', { name: /about me/i });
     fireEvent.click(screen.getByRole('button', { name: /projects.*dock/i }));
     const projects = await screen.findByRole('dialog', { name: /projects/i });
-    const otherCard = projects.querySelector('[data-project-card-id="serverless-url-shortener"]') as HTMLElement;
+    const otherCard = projects.querySelector('[data-project-card-id="trimly"]') as HTMLElement;
     expect(otherCard).not.toBeNull();
     fireEvent.click(
       within(otherCard).getByRole('button', {
-        name: content.copy.projects.viewProjectLabel.replace('{title}', 'Serverless URL Shortener'),
+        name: content.copy.projects.viewProjectLabel.replace('{title}', 'Trimly URL Shortener'),
       }),
     );
-    expect(await within(projects).findByRole('heading', { name: 'Serverless URL Shortener' })).toBeInTheDocument();
+    expect(await within(projects).findByRole('heading', { name: 'Trimly URL Shortener' })).toBeInTheDocument();
 
     openLogoMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: content.copy.shell.menuLockItem }));
@@ -122,7 +122,7 @@ describe('lock actions (v5-04)', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('region', {
-          name: content.copy.projects.detailLabel.replace('{title}', 'Serverless URL Shortener'),
+          name: content.copy.projects.detailLabel.replace('{title}', 'Trimly URL Shortener'),
         }),
       ).toBeInTheDocument();
     });

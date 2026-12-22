@@ -8,7 +8,7 @@ import {
 } from './deepLink';
 
 const APPS = ['about-me', 'projects', 'feeds', 'experience', 'contact', 'terminal'];
-const PROJECTS = ['demoexam', 'serverless-url-shortener'];
+const PROJECTS = ['demoexam', 'trimly'];
 const POSTS = ['feed-1', 'feed-2'];
 
 describe('parseDeepLink', () => {

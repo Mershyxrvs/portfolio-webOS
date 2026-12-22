@@ -100,6 +100,21 @@ describe('deep-link router (shell integration)', () => {
     expect(screen.queryByRole('region', { name: /project detail/ })).not.toBeInTheDocument();
   });
 
+  it('deep links to the deleted shortener ids fall back to their app defaults (wm-03)', async () => {
+    visit('?app=projects&project=serverless-url-shortener');
+    render(<App />);
+    expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /project detail/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Serverless URL Shortener')).not.toBeInTheDocument();
+  });
+
+  it('a deep link to the deleted shortener feed post falls back to the Feeds list (wm-03)', async () => {
+    visit('?app=feeds&post=project-serverless-url-shortener');
+    render(<App />);
+    expect(await screen.findByRole('region', { name: content.copy.feeds.feedPostsLabel })).toBeInTheDocument();
+    expect(document.querySelector('[data-feed-post-id="project-serverless-url-shortener"]')).toBeNull();
+  });
+
   it('an unknown app falls back to the normal lock-screen entry', async () => {
     visit('?app=no-such-app');
     render(<App />);
