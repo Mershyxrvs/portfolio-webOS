@@ -286,6 +286,53 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
 
+  it('uses the shared carousel as the card cover for a multi-photo project, without opening the detail on paging', () => {
+    render(<ProjectsWindow />);
+    const project = content.projects[0];
+    const slides = [project.thumbnailPath!, ...(project.gallery ?? [])];
+    expect(slides.length).toBeGreaterThan(1);
+
+    const card = cardFor(project.title);
+    const carousel = within(card).getByRole('group', {
+      name: fillTemplate(copy.galleryLabel, { title: project.title }),
+    });
+    expect(carousel).toHaveStyle({ aspectRatio: '4 / 5' });
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[0]);
+    expect(within(carousel).getByText(`1 / ${slides.length}`)).toBeInTheDocument();
+    expect(within(carousel).getByRole('button', { name: 'Previous image' })).toBeDisabled();
+
+    fireEvent.click(within(carousel).getByRole('button', { name: 'Next image' }));
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[1]);
+    expect(within(carousel).getByText(`2 / ${slides.length}`)).toBeInTheDocument();
+    // Paging the card carousel must not open the detail.
+    expect(screen.queryByRole('region', { name: fillTemplate(copy.detailLabel, { title: project.title }) })).not.toBeInTheDocument();
+
+    fireEvent.click(within(carousel).getByRole('button', { name: `${slides.length} / ${slides.length}` }));
+    expect(within(carousel).getByRole('img')).toHaveAttribute('src', slides[slides.length - 1]);
+    expect(within(carousel).getByRole('button', { name: 'Next image' })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: fillTemplate(copy.detailLabel, { title: project.title }) })).not.toBeInTheDocument();
+
+    // The card's own open control still opens the detail.
+    fireEvent.click(openControlFor(project.title));
+    expect(detailSection(project.title)).toBeInTheDocument();
+  });
+
+  it('shows no counter, dots or arrows on a single-photo project card', () => {
+    const single: Project = {
+      ...content.projects[0],
+      id: 'fixture-single-photo',
+      title: 'Single Photo Fixture',
+      gallery: undefined,
+      flagship: false,
+    };
+    render(<ProjectsWindow projects={[single]} />);
+    const card = cardFor(single.title);
+    expect(within(card).getByRole('img')).toHaveAttribute('src', single.thumbnailPath);
+    expect(within(card).queryByText('1 / 1')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+  });
+
   it('empty project list renders an empty state instead of crashing', () => {
     render(<ProjectsWindow projects={[]} />);
     expect(screen.getByText(/no projects/i)).toBeInTheDocument();

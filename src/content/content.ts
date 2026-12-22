@@ -28,10 +28,10 @@ export interface Project {
    */
   thumbnailPath?: string;
   /**
-   * Additional gallery images after the thumbnail for the detail-page
-   * carousel (v5-parity). Shared with the matching feed post — one slide
-   * array per project slug; the card cover stays the first image
-   * (`thumbnailPath`) in its landscape frame.
+   * Additional gallery images after the thumbnail for the shared carousel
+   * (v5-parity; window-media 02). Shared with the matching feed post — one
+   * slide array per project slug, used by the Feeds post, the Projects card
+   * cover and the Projects detail gallery alike.
    */
   gallery?: string[];
   technologies: string[];

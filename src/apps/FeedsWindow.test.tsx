@@ -508,6 +508,81 @@ describe('Feeds post-card layout (v5 parity)', () => {
     expect(screen.getByRole('button', { name: 'Next image' })).toBeDisabled();
   });
 
+  it('pages a multi-image post by swiping left and right on touch', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'swipe-1',
+        cover: { kind: 'image', src: '/assets/feeds/demoexam/01-problem.webp' },
+        gallery: ['/assets/feeds/demoexam/02-features.webp', '/assets/feeds/demoexam/03-architecture.webp'],
+        caption: 'Swipe post',
+        date: '2026-01-01',
+        type: 'projects',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    const carousel = screen.getByRole('group', { name: /Post images: Swipe post/ });
+
+    // Swipe left (finger moves left) pages forward.
+    fireEvent.touchStart(carousel, { touches: [{ clientX: 200, clientY: 10 }] });
+    fireEvent.touchEnd(carousel, { changedTouches: [{ clientX: 100, clientY: 12 }] });
+    expect(cover(/Swipe post/)).toHaveAttribute('src', '/assets/feeds/demoexam/02-features.webp');
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    // A short, non-swipe touch does not page.
+    fireEvent.touchStart(carousel, { touches: [{ clientX: 200, clientY: 10 }] });
+    fireEvent.touchEnd(carousel, { changedTouches: [{ clientX: 190, clientY: 10 }] });
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    // Swipe right pages back.
+    fireEvent.touchStart(carousel, { touches: [{ clientX: 100, clientY: 10 }] });
+    fireEvent.touchEnd(carousel, { changedTouches: [{ clientX: 210, clientY: 12 }] });
+    expect(cover(/Swipe post/)).toHaveAttribute('src', '/assets/feeds/demoexam/01-problem.webp');
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+  });
+
+  it('pages with ArrowLeft/ArrowRight while a carousel control has focus', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'keys-1',
+        cover: { kind: 'image', src: '/assets/feeds/demoexam/01-problem.webp' },
+        gallery: ['/assets/feeds/demoexam/02-features.webp'],
+        caption: 'Key post',
+        date: '2026-01-01',
+        type: 'projects',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    const next = screen.getByRole('button', { name: 'Next image' });
+    next.focus();
+    fireEvent.keyDown(next, { key: 'ArrowRight' });
+    expect(cover(/Key post/)).toHaveAttribute('src', '/assets/feeds/demoexam/02-features.webp');
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+
+    const prev = screen.getByRole('button', { name: 'Previous image' });
+    prev.focus();
+    fireEvent.keyDown(prev, { key: 'ArrowLeft' });
+    expect(cover(/Key post/)).toHaveAttribute('src', '/assets/feeds/demoexam/01-problem.webp');
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+  });
+
+  it('shows no counter, dots or arrows for a single-image post', () => {
+    const posts: FeedPost[] = [
+      {
+        id: 'single-1',
+        cover: { kind: 'image', src: '/assets/mershy-3d.jpg' },
+        caption: 'Solo post',
+        date: '2026-01-01',
+        type: 'activities',
+      },
+    ];
+    render(<FeedsWindow posts={posts} />);
+    expect(cover(/Solo post/)).toHaveAttribute('src', '/assets/mershy-3d.jpg');
+    expect(screen.queryByText('1 / 1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '1 / 1' })).not.toBeInTheDocument();
+  });
+
   it('stays keyboard reachable: the scroll region is focusable and the peek is a focusable button', () => {
     render(<FeedsWindow posts={makePosts(6, 'keys')} />);
     expect(scrollRegion()).toHaveAttribute('tabindex', '0');

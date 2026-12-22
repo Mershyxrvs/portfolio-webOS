@@ -154,9 +154,34 @@ function CoverShell({
   );
 }
 
+/** The project's shared slide array: cover thumbnail first, then gallery. */
+function projectSlides(project: Project): string[] {
+  return [...(project.thumbnailPath ? [project.thumbnailPath] : []), ...(project.gallery ?? [])];
+}
+
 function Cover({ project, large = false }: { project: Project; large?: boolean }) {
   const copy = content.copy.projects;
   const frame = large ? 'aspect-[16/8] w-full rounded-xl' : 'aspect-[16/10] w-full';
+  const slides = projectSlides(project);
+
+  // Card cover (window-media 02): the one shared carousel is the cover, on
+  // the same 4:5 slide contract as Feeds and the detail gallery, so slides
+  // are never cropped to the old landscape card frame. A single-photo set
+  // renders as a plain image (the carousel hides its controls). `z-10`
+  // keeps the carousel above the card's stretched open-button overlay so
+  // its controls and swipes receive their own events; the controls also
+  // stopPropagation, and the stretched button still opens the detail.
+  if (!large && slides.length > 0) {
+    return (
+      <ImageCarousel
+        images={slides}
+        label={fillTemplate(copy.galleryLabel, { title: project.title })}
+        caption={fillTemplate(copy.coverAlt, { title: project.title })}
+        aspectRatio={SLIDE_ASPECT_RATIO}
+        className="z-10"
+      />
+    );
+  }
 
   if (project.thumbnailPath) {
     return (
@@ -277,13 +302,13 @@ function ProjectCard({
       data-project-featured={featured ? 'true' : undefined}
       className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl ring-1 transition ${
         featured
-          ? 'bg-gradient-to-br from-indigo-100/70 via-white/50 to-sky-100/60 shadow-[4px_4px_0_0_rgba(79,70,229,0.30)] ring-indigo-400/50 @2xl:flex-row dark:from-indigo-500/15 dark:via-white/5 dark:to-sky-500/10 dark:ring-indigo-300/30'
+          ? 'bg-gradient-to-br from-indigo-100/70 via-white/50 to-sky-100/60 shadow-[4px_4px_0_0_rgba(79,70,229,0.30)] ring-indigo-400/50 dark:from-indigo-500/15 dark:via-white/5 dark:to-sky-500/10 dark:ring-indigo-300/30'
           : 'bg-white/40 ring-white/60 dark:bg-white/5 dark:ring-white/15'
       } ${highlighted ? 'ring-2 ring-blue-500 dark:ring-blue-300' : ''}`}
     >
-      <div className={featured ? '@2xl:w-1/2 @2xl:shrink-0' : ''}>
-        <Cover project={project} />
-      </div>
+      {/* Cover on top, text below (window-media 02): the 4:5 carousel cover
+          needs the full card width without cropping. */}
+      <Cover project={project} />
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
           {featured && (
@@ -667,9 +692,9 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
                 </span>
               </button>
 
-              {selectedProject.thumbnailPath && selectedProject.gallery?.length ? (
+              {projectSlides(selectedProject).length > 1 ? (
                 <ImageCarousel
-                  images={[selectedProject.thumbnailPath, ...selectedProject.gallery]}
+                  images={projectSlides(selectedProject)}
                   label={fillTemplate(copy.galleryLabel, { title: selectedProject.title })}
                   caption={selectedProject.title}
                   aspectRatio={SLIDE_ASPECT_RATIO}
