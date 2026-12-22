@@ -243,9 +243,11 @@ describe('v4 gate: Projects detail architecture + Back focus', () => {
       lastIdx = idx;
     }
 
-    // v5-07: no URL shipped, so no dead GitHub/live control exists.
-    expect(within(dialog).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    // Window-media 04: no URL shipped, so footer Source/Live actions are
+    // dimmed/disabled (never dead links).
+    expect(within(detail).getByRole('button', { name: new RegExp(`view live unavailable.*${project.title}`, 'i') })).toBeDisabled();
+    expect(within(detail).getByRole('button', { name: new RegExp(`view source code unavailable.*${project.title}`, 'i') })).toBeDisabled();
+    expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     back.focus();
     fireEvent.click(back);

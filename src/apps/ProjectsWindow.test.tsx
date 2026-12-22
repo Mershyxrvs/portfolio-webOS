@@ -41,7 +41,7 @@ function listScrollerFor(title: string): HTMLElement {
 }
 
 describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () => {
-  it('renders every content project as a clean card with NO direct external buttons (detail owns them)', () => {
+  it('renders every content project as a clean card with confirm-gated Source/Live buttons and no direct external links', () => {
     render(<ProjectsWindow />);
 
     for (const project of content.projects) {
@@ -56,7 +56,11 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       } else {
         expect(cover.getAttribute('aria-label')).toMatch(/architecture cover|topic cover/i);
       }
-      // v3 Q8 ruling: card-level GitHub/live buttons are gone from cards.
+      // Window-media 04: card-level Source/Live are buttons (confirm-gated,
+      // never direct links); shipped projects have no URLs so both are
+      // dimmed/disabled with unavailable names.
+      expect(within(card).getByRole('button', { name: new RegExp(`view live unavailable.*${project.title}`, 'i') })).toBeDisabled();
+      expect(within(card).getByRole('button', { name: new RegExp(`view source code unavailable.*${project.title}`, 'i') })).toBeDisabled();
       expect(within(card).queryByRole('link')).not.toBeInTheDocument();
       expect(within(card).getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title: project.title }) })).toBeInTheDocument();
     }
@@ -174,13 +178,13 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
       new RegExp(`open ${bothLinks.title} view live`, 'i'),
     );
     assertConfirmedLink(
-      new RegExp(`github.*${bothLinks.title}`, 'i'),
+      new RegExp(`view source code.*${bothLinks.title}`, 'i'),
       bothLinks.githubUrl!,
-      new RegExp(`open ${bothLinks.title} github`, 'i'),
+      new RegExp(`open ${bothLinks.title} view source code`, 'i'),
     );
   });
 
-  it('missing live URL: no dead View Live control is rendered; the existing GitHub control still confirms and opens', () => {
+  it('missing live URL: View Live is dimmed/disabled with an unavailable name; the source action still confirms and opens', () => {
     const githubOnly: Project = {
       id: 'fixture-github-only', title: 'GitHub Only Fixture', description: 'Fixture with github only.',
       thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
@@ -191,18 +195,21 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     openDetail(githubOnly.title);
     const detail = detailSection(githubOnly.title);
 
-    expect(within(detail).queryByRole('button', { name: /view live/i })).not.toBeInTheDocument();
+    const liveBtn = within(detail).getByRole('button', { name: new RegExp(`view live unavailable.*${githubOnly.title}`, 'i') });
+    expect(liveBtn).toBeDisabled();
+    fireEvent.click(liveBtn);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(detail).queryByRole('link', { name: /view live/i })).not.toBeInTheDocument();
-    // GitHub side exists and still goes through the shared confirmation.
-    fireEvent.click(within(detail).getByRole('button', { name: new RegExp(`github.*${githubOnly.title}`, 'i') }));
-    const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${githubOnly.title} github`, 'i') });
+    // Source side exists and still goes through the shared confirmation.
+    fireEvent.click(within(detail).getByRole('button', { name: new RegExp(`view source code.*${githubOnly.title}`, 'i') }));
+    const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${githubOnly.title} view source code`, 'i') });
     expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', githubOnly.githubUrl);
     fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
   });
 
-  it('missing github URL: no dead GitHub control is rendered; the existing live control still confirms and opens', () => {
+  it('missing github URL: View source code is dimmed/disabled; the existing live control still confirms and opens', () => {
     const liveOnly: Project = {
       id: 'fixture-live-only', title: 'Live Only Fixture', description: 'Fixture with live only.',
       thumbnailPath: '/assets/project-demoexam.svg', technologies: ['TypeScript'],
@@ -217,13 +224,13 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     const dialog = screen.getByRole('dialog', { name: new RegExp(`open ${liveOnly.title} view live`, 'i') });
     expect(within(dialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', liveOnly.liveUrl);
     fireEvent.click(within(dialog).getByRole('button', { name: copyCancel }));
-    expect(within(detail).queryByRole('button', { name: /github/i })).not.toBeInTheDocument();
-    expect(within(detail).queryByRole('link', { name: /github/i })).not.toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: new RegExp(`view source code unavailable.*${liveOnly.title}`, 'i') })).toBeDisabled();
+    expect(within(detail).queryByRole('link', { name: /view source code/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
   });
 
-  it('a project with missing/empty detail fields renders its document without those sections (gradient cover, both footer buttons)', async () => {
+  it('a project with missing/empty detail fields renders its document without those sections (gradient cover, dimmed footer buttons)', async () => {
     const fixture: Project[] = [
       {
         id: 'fixture-bare',
@@ -265,9 +272,10 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     expect(within(detail).queryByRole('heading', { name: copy.highlightsHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.architectureHeading })).not.toBeInTheDocument();
     expect(within(detail).queryByRole('heading', { name: copy.techStackHeading })).not.toBeInTheDocument();
-    // No dead-link controls: the footer only exists for URLs that exist.
-    expect(within(detail).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(detail).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    // No dead-link controls: both footer actions render dimmed/disabled.
+    expect(within(detail).getByRole('button', { name: /view live unavailable.*Bare Fixture Project/i })).toBeDisabled();
+    expect(within(detail).getByRole('button', { name: /view source code unavailable.*Bare Fixture Project/i })).toBeDisabled();
+    expect(within(detail).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
 
     openDetail('Empty Detail Fixture');
@@ -281,7 +289,7 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
     const liveDialog = screen.getByRole('dialog', { name: /open Empty Detail Fixture view live/i });
     expect(within(liveDialog).getByRole('link', { name: copyVisit })).toHaveAttribute('href', 'https://example.com/empty-detail');
     fireEvent.click(within(liveDialog).getByRole('button', { name: copyCancel }));
-    expect(within(detail).queryByRole('button', { name: /github.*Empty Detail Fixture/i })).not.toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: /view source code unavailable.*Empty Detail Fixture/i })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: /back to projects/i }));
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });

@@ -206,8 +206,9 @@ describe('ticket 08 gate: project detail keyboard + honest no-dead-link controls
     expect(within(dialog).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
     const detail = within(dialog).getByRole('region', { name: `${p1.title} project detail` });
     expect(within(detail).getAllByText(p1.architecture![0].title).length).toBeGreaterThan(0);
-    expect(within(dialog).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: new RegExp(`view live unavailable.*${p1.title}`, 'i') })).toBeDisabled();
+    expect(within(detail).getByRole('button', { name: new RegExp(`view source code unavailable.*${p1.title}`, 'i') })).toBeDisabled();
+    expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     // Back by keyboard activation returns focus to the originating card.
     first.back.focus();
@@ -216,8 +217,10 @@ describe('ticket 08 gate: project detail keyboard + honest no-dead-link controls
 
     const p4 = content.projects.find((p) => p.id === 'portfolio-site')!;
     await openCard(p4.title);
-    expect(within(dialog).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    const detail4 = within(dialog).getByRole('region', { name: `${p4.title} project detail` });
+    expect(within(detail4).getByRole('button', { name: new RegExp(`view live unavailable.*${p4.title}`, 'i') })).toBeDisabled();
+    expect(within(detail4).getByRole('button', { name: new RegExp(`view source code unavailable.*${p4.title}`, 'i') })).toBeDisabled();
+    expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
   });
 });
 
@@ -243,8 +246,10 @@ describe('ticket 08 gate: accessible names across all v3 surfaces at once', () =
     // so no dead-link footer controls render at all.
     const shipped = content.projects[0];
     fireEvent.click(within(projects).getByRole('button', { name: new RegExp(`view project: ${escapeRe(shipped.title)}`, 'i') }));
-    expect(within(projects).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-    expect(within(projects).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
+    const shippedDetail = within(projects).getByRole('region', { name: `${shipped.title} project detail` });
+    expect(within(shippedDetail).getByRole('button', { name: new RegExp(`view live unavailable.*${shipped.title}`, 'i') })).toBeDisabled();
+    expect(within(shippedDetail).getByRole('button', { name: new RegExp(`view source code unavailable.*${shipped.title}`, 'i') })).toBeDisabled();
+    expect(within(projects).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /github \(dock\)/i }));
     expect(await screen.findByText(githubConfirmTitle())).toBeInTheDocument();
