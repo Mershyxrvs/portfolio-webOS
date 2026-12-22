@@ -10,6 +10,16 @@ cd "$(dirname "$0")/.."
 ENV_FILE=".env"
 touch "$ENV_FILE"
 
+env_value() {
+  grep "^$1=" "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true
+}
+
+HTTP_PORT="${HTTP_PORT:-$(env_value HTTP_PORT)}"
+HTTP_PORT="${HTTP_PORT:-8081}"
+USE_TLS="${USE_TLS:-$(env_value USE_TLS)}"
+USE_TLS="${USE_TLS:-0}"
+export HTTP_PORT USE_TLS
+
 previous_tag() {
   grep '^IMAGE_TAG=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true
 }
@@ -39,7 +49,7 @@ compose up -d web
 
 healthy=0
 for _ in $(seq 1 15); do
-  if curl -fs "http://127.0.0.1:${HTTP_PORT:-80}/healthz" >/dev/null 2>&1; then
+  if curl -fs "http://127.0.0.1:${HTTP_PORT}/healthz" >/dev/null 2>&1; then
     healthy=1
     break
   fi

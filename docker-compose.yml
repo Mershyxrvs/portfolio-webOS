@@ -8,12 +8,20 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: pf-web
+    networks:
+      - default
+      - caddy-net
     restart: unless-stopped
     ports:
-      - "${HTTP_PORT:-80}:8080"
+      # Localhost only: Caddy is the public 80/443 front door.
+      - "127.0.0.1:${HTTP_PORT:-8081}:8080"
     volumes:
       - acme-webroot:/var/www/certbot:ro
     read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
     cap_drop:
       - ALL
     security_opt:
@@ -41,8 +49,8 @@ services:
     image: certbot/certbot:latest
     profiles: ["tls"]
     environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in /opt/pf-web/.env, e.g. example.com}
-      CERTBOT_EMAIL: ${CERTBOT_EMAIL:?set CERTBOT_EMAIL in /opt/pf-web/.env}
+      DOMAIN: ${DOMAIN:-mershy.space}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:-admin@mershy.space}
     volumes:
       - le-certs:/etc/letsencrypt
       - acme-webroot:/var/www/certbot
@@ -69,3 +77,7 @@ volumes:
   acme-webroot:
   le-certs:
   site-certs:
+
+networks:
+  caddy-net:
+    external: true
