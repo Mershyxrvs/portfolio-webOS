@@ -283,6 +283,11 @@ export interface UiCopy {
     techStackHeading: string;
     viewLiveLink: string;
     viewLiveAriaLabel: string;
+    /** Source/live action labels + unavailable names (window-media 04). */
+    viewSourceLink: string;
+    viewSourceAriaLabel: string;
+    viewLiveUnavailableAriaLabel: string;
+    viewSourceUnavailableAriaLabel: string;
   };
   certifications: {
     emptyState: string;
@@ -1013,6 +1018,10 @@ export const content: PortfolioContent = {
       techStackHeading: 'Tech stack',
       viewLiveLink: 'View Live',
       viewLiveAriaLabel: 'View live site for {title}',
+      viewSourceLink: 'View source code',
+      viewSourceAriaLabel: 'View source code for {title}',
+      viewLiveUnavailableAriaLabel: 'View live unavailable for {title}',
+      viewSourceUnavailableAriaLabel: 'View source code unavailable for {title}',
     },
     certifications: certificationsCopy,
     resume: resumeCopy,

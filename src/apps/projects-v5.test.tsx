@@ -202,7 +202,7 @@ describe('Projects v5 (ticket 07)', () => {
     expect(within(detail).getByRole('img', { name: /No Gallery Fixture.*cover/i })).toBeInTheDocument();
   });
 
-  it('keeps live/GitHub actions on the featured card and off grid cards', () => {
+  it('shows bright Source/Live actions on every card (featured and grid), dimmed when no URL exists', () => {
     const flagshipWithLinks: Project = {
       id: 'fixture-featured-both-links',
       title: 'Featured Both Links Fixture',
@@ -217,7 +217,7 @@ describe('Projects v5 (ticket 07)', () => {
     const gridWithLinks: Project = {
       id: 'fixture-grid-both-links',
       title: 'Grid Both Links Fixture',
-      description: 'Has both URLs, but grid cards stay View project only.',
+      description: 'Has both URLs, so its grid card actions are bright too.',
       technologies: ['TypeScript'],
       liveUrl: 'https://example.com/grid-live',
       githubUrl: 'https://github.com/example/grid-repo',
@@ -227,7 +227,7 @@ describe('Projects v5 (ticket 07)', () => {
     const gridWithoutLinks: Project = {
       id: 'fixture-grid-no-links',
       title: 'Grid No Links Fixture',
-      description: 'Has no URLs, so no card actions exist.',
+      description: 'Has no URLs, so its card actions are dimmed and disabled.',
       technologies: ['TypeScript'],
       status: 'case-study',
       categories: ['devops'],
@@ -237,19 +237,25 @@ describe('Projects v5 (ticket 07)', () => {
     const featured = cardFor(flagshipWithLinks.title);
     expect(featured).toHaveAttribute('data-project-featured', 'true');
     expect(
-      within(featured).getByRole('button', { name: fillTemplate(copy.liveDemoAriaLabel, { title: flagshipWithLinks.title }) }),
-    ).toBeInTheDocument();
+      within(featured).getByRole('button', { name: fillTemplate(copy.viewLiveAriaLabel, { title: flagshipWithLinks.title }) }),
+    ).toBeEnabled();
     expect(
-      within(featured).getByRole('button', { name: fillTemplate(copy.githubAriaLabel, { title: flagshipWithLinks.title }) }),
-    ).toBeInTheDocument();
+      within(featured).getByRole('button', { name: fillTemplate(copy.viewSourceAriaLabel, { title: flagshipWithLinks.title }) }),
+    ).toBeEnabled();
 
-    for (const gridProject of [gridWithLinks, gridWithoutLinks]) {
-      const card = cardFor(gridProject.title);
-      expect(card).not.toHaveAttribute('data-project-featured');
-      expect(within(card).queryByRole('button', { name: /view live|github/i })).not.toBeInTheDocument();
-      expect(within(card).queryByRole('link', { name: /view live|github/i })).not.toBeInTheDocument();
-      expect(openControlFor(gridProject.title)).toBeInTheDocument();
-    }
+    // Grid card with both URLs: bright actions too (window-media 04).
+    const gridCard = cardFor(gridWithLinks.title);
+    expect(gridCard).not.toHaveAttribute('data-project-featured');
+    expect(within(gridCard).getByRole('button', { name: fillTemplate(copy.viewLiveAriaLabel, { title: gridWithLinks.title }) })).toBeEnabled();
+    expect(within(gridCard).getByRole('button', { name: fillTemplate(copy.viewSourceAriaLabel, { title: gridWithLinks.title }) })).toBeEnabled();
+    expect(openControlFor(gridWithLinks.title)).toBeInTheDocument();
+
+    // Grid card without URLs: both actions dimmed/disabled, never links.
+    const noLinksCard = cardFor(gridWithoutLinks.title);
+    expect(within(noLinksCard).getByRole('button', { name: fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: gridWithoutLinks.title }) })).toBeDisabled();
+    expect(within(noLinksCard).getByRole('button', { name: fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: gridWithoutLinks.title }) })).toBeDisabled();
+    expect(within(noLinksCard).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
+    expect(openControlFor(gridWithoutLinks.title)).toBeInTheDocument();
   });
 
   it('never labels a project Live without a verified live URL', () => {
@@ -268,13 +274,14 @@ describe('Projects v5 (ticket 07)', () => {
     expect(within(card).queryByText(copy.statusLive)).not.toBeInTheDocument();
   });
 
-  it("demoexam's detail ends as an honest case study: no live/GitHub controls when no URL exists", () => {
+  it("demoexam's detail ends as an honest case study: Source/Live actions dimmed/disabled when no URL exists", () => {
     render(<ProjectsWindow />);
     fireEvent.click(openControlFor('demoexam'));
     const detail = screen.getByRole('region', { name: fillTemplate(copy.detailLabel, { title: 'demoexam' }) });
 
-    expect(within(detail).queryByRole('link', { name: /live|github/i })).not.toBeInTheDocument();
-    expect(within(detail).queryByRole('button', { name: /live|github/i })).not.toBeInTheDocument();
+    expect(within(detail).queryByRole('link', { name: /live|source code/i })).not.toBeInTheDocument();
+    expect(within(detail).getByRole('button', { name: fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: 'demoexam' }) })).toBeDisabled();
+    expect(within(detail).getByRole('button', { name: fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: 'demoexam' }) })).toBeDisabled();
     expect(within(detail).queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Cloud,
   ExternalLink,
+  Globe,
   Infinity as InfinityIcon,
   Sparkles,
   Star,
@@ -28,8 +29,11 @@ import {
   scrollElementIntoViewCenter,
 } from '../os/scrollTargetSeam';
 
-const footerActionClass =
-  'relative z-10 inline-flex items-center gap-1.5 rounded-full bg-white/60 px-4 py-2 text-sm font-semibold ring-1 ring-black/10 transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11 dark:bg-white/10 dark:ring-white/20 dark:hover:bg-white/20';
+const footerActionBaseClass =
+  'relative z-10 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold ring-1 transition focus-visible:outline-2 focus-visible:outline-blue-500 max-md:min-h-11';
+/** Bright/solid when the URL exists; dimmed/disabled when it does not (window-media 04). */
+const footerActionBrightClass = `${footerActionBaseClass} bg-indigo-600 text-white ring-indigo-600 hover:bg-indigo-500 dark:bg-indigo-500 dark:ring-indigo-500 dark:hover:bg-indigo-400`;
+const footerActionDimClass = `${footerActionBaseClass} cursor-not-allowed bg-white/40 text-neutral-400 ring-black/10 opacity-50 dark:bg-white/5 dark:text-neutral-500 dark:ring-white/15`;
 
 type ProjectFilter = 'all' | ProjectCategory;
 
@@ -275,8 +279,9 @@ function StatusBadge({ status, className = '' }: { status: ProjectStatus; classN
  * every project in the remaining grid. The featured variant is the design
  * page's lead card: horizontal on a wide window, Flagship badge, and the
  * status badge pushed to the far edge. `View project` is always the open
- * control; live/GitHub actions appear only when the project supplies a real
- * URL, so demoexam stays an honest Case study with no dead action.
+ * control; Source/Live actions render on every card, bright when the
+ * project supplies a well-formed URL and dimmed/disabled otherwise, so
+ * demoexam stays an honest Case study with no dead action.
  */
 function ProjectCard({
   project,
@@ -341,28 +346,27 @@ function ProjectCard({
         {/* One open control per card: the button's stretched ::after covers
             the whole article, so a pointer click anywhere opens the detail
             while keyboard users reach exactly one named open control (no
-            second onClick on the article itself). Owner-supplied live/GitHub
-            URLs add their own actions above that overlay only when they
-            actually exist. */}
+            second onClick on the article itself). Source/Live actions sit
+            above that overlay on every card (window-media 04): bright and
+            confirm-gated when a well-formed URL exists, dimmed/disabled
+            with an unavailable accessible name when it does not. */}
         <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
-          {/* Grid cards stay View project only; external actions belong to the
-              featured card (and the detail footer). */}
-          {featured && liveHref && (
-            <FooterAction
-              ariaLabel={fillTemplate(copy.liveDemoAriaLabel, { title: project.title })}
-              label={copy.liveDemoLink}
-              icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-              onOpen={(anchor) => onOpenLink(anchor, { href: liveHref, label: `${project.title} ${copy.liveDemoLink}` })}
-            />
-          )}
-          {featured && githubHref && (
-            <FooterAction
-              ariaLabel={fillTemplate(copy.githubAriaLabel, { title: project.title })}
-              label={copy.githubLink}
-              icon={<GithubGlyph className="h-4 w-4" />}
-              onOpen={(anchor) => onOpenLink(anchor, { href: githubHref, label: `${project.title} ${copy.githubLink}` })}
-            />
-          )}
+          <FooterAction
+            ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: project.title })}
+            unavailableAriaLabel={fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: project.title })}
+            label={copy.viewLiveLink}
+            icon={<Globe aria-hidden="true" className="h-4 w-4" />}
+            href={liveHref}
+            onOpen={(anchor) => onOpenLink(anchor, { href: liveHref!, label: `${project.title} ${copy.viewLiveLink}` })}
+          />
+          <FooterAction
+            ariaLabel={fillTemplate(copy.viewSourceAriaLabel, { title: project.title })}
+            unavailableAriaLabel={fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: project.title })}
+            label={copy.viewSourceLink}
+            icon={<GithubGlyph className="h-4 w-4" />}
+            href={githubHref}
+            onOpen={(anchor) => onOpenLink(anchor, { href: githubHref!, label: `${project.title} ${copy.viewSourceLink}` })}
+          />
           <button
             type="button"
             ref={registerButton}
@@ -383,24 +387,42 @@ function ProjectCard({
   );
 }
 
+/**
+ * Source/Live action (window-media 04): with a well-formed URL it is a
+ * bright/solid button that opens the shared ConfirmPopover; without one it
+ * is a dimmed, natively disabled button whose accessible name conveys
+ * unavailability — never a dead link, never clickable.
+ */
 function FooterAction({
   ariaLabel,
+  unavailableAriaLabel,
   label,
   icon,
+  href,
   onOpen,
 }: {
   ariaLabel: string;
+  unavailableAriaLabel: string;
   label: string;
   icon: ReactNode;
+  href: string | undefined;
   onOpen: (anchor: HTMLButtonElement) => void;
 }) {
+  if (!href) {
+    return (
+      <button type="button" disabled aria-label={unavailableAriaLabel} className={footerActionDimClass}>
+        {icon}
+        {label}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
       aria-haspopup="dialog"
       aria-label={ariaLabel}
       onClick={(e) => onOpen(e.currentTarget)}
-      className={footerActionClass}
+      className={footerActionBrightClass}
     >
       {icon}
       {label}
@@ -786,33 +808,32 @@ export function ProjectsWindow({ projects = content.projects }: { projects?: Pro
             </div>
           </div>
 
-          {/* Sticky footer, rendered only for links that actually exist: a
-              project with no URL ends as an honest case study, never as a
-              dead "Link unavailable" control. Real links still ask first. */}
-          {(liveHref || githubHref) && (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pb-[max(5.5rem,env(safe-area-inset-bottom))] dark:border-white/15">
-              {liveHref && (
-                <FooterAction
-                  ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
-                  label={copy.viewLiveLink}
-                  icon={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-                  onOpen={(anchor) =>
-                    openLink(anchor, { href: liveHref, label: `${selectedProject.title} ${copy.viewLiveLink}` })
-                  }
-                />
-              )}
-              {githubHref && (
-                <FooterAction
-                  ariaLabel={fillTemplate(copy.githubAriaLabel, { title: selectedProject.title })}
-                  label={copy.githubLink}
-                  icon={<GithubGlyph className="h-4 w-4" />}
-                  onOpen={(anchor) =>
-                    openLink(anchor, { href: githubHref, label: `${selectedProject.title} ${copy.githubLink}` })
-                  }
-                />
-              )}
-            </footer>
-          )}
+          {/* Sticky footer (window-media 04): both Source/Live actions always
+              render — bright/confirm-gated with a well-formed URL, dimmed
+              and disabled without one — so availability is honest at a
+              glance and matches the status badge (Live ⇔ bright View live). */}
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-black/10 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:pb-[max(5.5rem,env(safe-area-inset-bottom))] dark:border-white/15">
+            <FooterAction
+              ariaLabel={fillTemplate(copy.viewLiveAriaLabel, { title: selectedProject.title })}
+              unavailableAriaLabel={fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: selectedProject.title })}
+              label={copy.viewLiveLink}
+              icon={<Globe aria-hidden="true" className="h-4 w-4" />}
+              href={liveHref}
+              onOpen={(anchor) =>
+                openLink(anchor, { href: liveHref!, label: `${selectedProject.title} ${copy.viewLiveLink}` })
+              }
+            />
+            <FooterAction
+              ariaLabel={fillTemplate(copy.viewSourceAriaLabel, { title: selectedProject.title })}
+              unavailableAriaLabel={fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: selectedProject.title })}
+              label={copy.viewSourceLink}
+              icon={<GithubGlyph className="h-4 w-4" />}
+              href={githubHref}
+              onOpen={(anchor) =>
+                openLink(anchor, { href: githubHref!, label: `${selectedProject.title} ${copy.viewSourceLink}` })
+              }
+            />
+          </footer>
         </section>
       )}
 
