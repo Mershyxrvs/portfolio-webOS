@@ -7,30 +7,38 @@ beforeEach(() => resetProjectDetailViewStateForTests());
 afterEach(() => cleanup());
 
 const copy = content.copy.projects;
+const casesGrid = () => {
+  const el = document.querySelector('[data-project-grid]');
+  if (!el) throw new Error('project grid not found');
+  return el as HTMLElement;
+};
 
 /**
- * v5 parity ticket 04: the featured project is its own full-width card above
- * the remaining two-column grid, not just the first cell of that grid.
+ * Uniform project cards (owner request): demoexam no longer gets a larger
+ * full-width featured card — every project renders as the same sized card
+ * in one grid, and demoexam keeps only its Flagship badge.
  */
-describe('Projects parity layout (ticket 04)', () => {
-  it('leads with demoexam as a featured card outside the remaining-project grid', () => {
+describe('Projects uniform layout', () => {
+  it('renders all projects as same-sized cards in one grid, demoexam first with its Flagship badge', () => {
     render(<ProjectsWindow />);
     const cards = screen.getAllByRole('article');
-    const [featured, ...rest] = cards;
+    expect(cards).toHaveLength(content.projects.length);
 
-    expect(within(featured).getByRole('heading', { name: 'demoexam' })).toBeInTheDocument();
-    expect(featured).toHaveAttribute('data-project-featured', 'true');
-    expect(within(featured).getByText(copy.flagshipLabel)).toBeInTheDocument();
-    expect(within(featured).getByText(copy.statusCaseStudy)).toBeInTheDocument();
-    // Only the View project control: no live/GitHub action without a real URL.
-    expect(within(featured).queryByRole('link')).not.toBeInTheDocument();
-    expect(
-      within(featured).getByRole('button', { name: copy.viewProjectLabel.replace('{title}', 'demoexam') }),
-    ).toBeInTheDocument();
+    const grid = casesGrid();
+    for (const card of cards) {
+      expect(grid).toContainElement(card);
+      expect(card).not.toHaveAttribute('data-project-featured');
+      // Uniform base card styling (featured variant classes are gone).
+      expect(card.className).toContain('h-full');
+      expect(card.className).not.toContain('text-lg');
+    }
 
-    const grid = rest[0].closest('[data-project-grid]');
-    expect(grid).not.toBeNull();
-    expect(grid).not.toContainElement(featured);
-    expect(within(grid as HTMLElement).getAllByRole('article')).toHaveLength(rest.length);
+    const [first, ...rest] = cards;
+    expect(within(first).getByRole('heading', { name: 'demoexam' })).toBeInTheDocument();
+    expect(within(first).getByText(copy.flagshipLabel)).toBeInTheDocument();
+    expect(within(first).getByText(copy.statusLive)).toBeInTheDocument();
+    for (const card of rest) {
+      expect(within(card).queryByText(copy.flagshipLabel)).not.toBeInTheDocument();
+    }
   });
 });

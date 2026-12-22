@@ -271,15 +271,15 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 project set: demoexam leads as an honest Case
   // study, every project declares a status + filter categories, and no
   // project can claim "Live" without a verified live URL.
-  it('projects are the five window-media slugs, demoexam first as a Case study (wm-03)', () => {
+  it('projects are the five window-media slugs, demoexam first and Live (wm-03)', () => {
     expect(content.projects.map((p) => p.id)).toEqual([
       'demoexam', 'trimly', 'news-aggregator', 'askmydoc', 'portfolio-site',
     ]);
     expect(content.projects.map((p) => p.title)).not.toContain('Serverless URL Shortener');
     const trimly = content.projects.find((p) => p.id === 'trimly')!;
-    expect(trimly.status).toBe('in-progress');
-    expect(trimly.liveUrl).toBeUndefined();
-    expect(trimly.githubUrl).toBeUndefined();
+    expect(trimly.status).toBe('live');
+    expect(trimly.liveUrl).toBe('https://trimly.mershy.space');
+    expect(trimly.githubUrl).toBe('https://github.com/Mershyxrvs/Trimly-url-shortener');
     expect(trimly.description).toBe(
       'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
     );
@@ -306,8 +306,8 @@ describe('content contract', () => {
     expect(trimly.architecture?.map((s) => s.title)).toEqual(['Client', 'Data & security', 'Packaging', 'Delivery']);
     const demo = content.projects[0];
     expect(demo.title).toBe('demoexam');
-    expect(demo.status).toBe('case-study');
-    expect(demo.liveUrl).toBeUndefined();
+    expect(demo.status).toBe('live');
+    expect(demo.liveUrl).toBe('https://demoexam.mershy.space');
     expect(demo.githubUrl).toBeUndefined();
     expect(demo.technologies).toEqual(
       expect.arrayContaining(['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy']),

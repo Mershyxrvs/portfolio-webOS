@@ -58,10 +58,11 @@ describe('ProjectsWindow (content-driven cards + detail drill-in, v3-04)', () =>
         expect(cover.getAttribute('aria-label')).toMatch(/architecture cover|topic cover/i);
       }
       // Window-media 04: card-level Source/Live are buttons (confirm-gated,
-      // never direct links); shipped projects have no URLs so both are
-      // dimmed/disabled with unavailable names.
-      expect(projectLinkButton(card, 'live', project.title, true)).toBeDisabled();
-      expect(projectLinkButton(card, 'source', project.title, true)).toBeDisabled();
+      // never direct links); bright when that URL exists, dimmed otherwise.
+      expect(projectLinkButton(card, 'live', project.title, !project.liveUrl)).toBeInTheDocument();
+      expect(projectLinkButton(card, 'source', project.title, !project.githubUrl)).toBeInTheDocument();
+      if (project.liveUrl) expect(projectLinkButton(card, 'live', project.title)).toBeEnabled();
+      if (project.githubUrl) expect(projectLinkButton(card, 'source', project.title)).toBeEnabled();
       expect(within(card).queryByRole('link')).not.toBeInTheDocument();
       expect(within(card).getByRole('button', { name: fillTemplate(copy.viewProjectLabel, { title: project.title }) })).toBeInTheDocument();
     }

@@ -244,9 +244,8 @@ describe('v4 gate: Projects detail architecture + Back focus', () => {
       lastIdx = idx;
     }
 
-    // Window-media 04: no URL shipped, so footer Source/Live actions are
-    // dimmed/disabled (never dead links).
-    expect(projectLinkButton(detail, 'live', project.title, true)).toBeDisabled();
+    // askmydoc ships a live URL (bright) but no source URL yet (dimmed).
+    expect(projectLinkButton(detail, 'live', project.title)).toBeEnabled();
     expect(projectLinkButton(detail, 'source', project.title, true)).toBeDisabled();
     expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 

@@ -89,14 +89,14 @@ describe('Projects v5 (ticket 07)', () => {
     expect(cardFor(devopsOnly.title)).toBeInTheDocument();
   });
 
-  it('leads with demoexam as the flagship: flagship styling, architecture cover, Case study badge, no dead links', () => {
+  it('leads with demoexam as the flagship: flagship badge, same uniform card, Live badge', () => {
     render(<ProjectsWindow />);
 
     const first = cards()[0];
     expect(within(first).getByRole('heading', { name: 'demoexam' })).toBeInTheDocument();
     expect(within(first).getByText(copy.flagshipLabel)).toBeInTheDocument();
-    expect(within(first).getByText(copy.statusCaseStudy)).toBeInTheDocument();
-    expect(within(first).queryByText(copy.statusLive)).not.toBeInTheDocument();
+    expect(within(first).getByText(copy.statusLive)).toBeInTheDocument();
+    expect(within(first).queryByText(copy.statusCaseStudy)).not.toBeInTheDocument();
     // No invented or dead live/GitHub control on the card.
     expect(within(first).queryByRole('link')).not.toBeInTheDocument();
     // A real cover, not a generic placeholder.
@@ -235,7 +235,7 @@ describe('Projects v5 (ticket 07)', () => {
     render(<ProjectsWindow projects={[flagshipWithLinks, gridWithLinks, gridWithoutLinks]} />);
 
     const featured = cardFor(flagshipWithLinks.title);
-    expect(featured).toHaveAttribute('data-project-featured', 'true');
+    expect(featured).not.toHaveAttribute('data-project-featured');
     expect(
       within(featured).getByRole('button', { name: fillTemplate(copy.viewLiveAriaLabel, { title: flagshipWithLinks.title }) }),
     ).toBeEnabled();
@@ -276,13 +276,13 @@ describe('Projects v5 (ticket 07)', () => {
     expect(within(card).queryByText(copy.statusLive)).not.toBeInTheDocument();
   });
 
-  it("demoexam's detail ends as an honest case study: Source/Live actions dimmed/disabled when no URL exists", () => {
+  it("demoexam's detail: live URL makes View Live bright, source stays dimmed until a repo URL exists", () => {
     render(<ProjectsWindow />);
     fireEvent.click(openControlFor('demoexam'));
     const detail = screen.getByRole('region', { name: fillTemplate(copy.detailLabel, { title: 'demoexam' }) });
 
     expect(within(detail).queryByRole('link', { name: /live|source code/i })).not.toBeInTheDocument();
-    expect(within(detail).getByRole('button', { name: fillTemplate(copy.viewLiveUnavailableAriaLabel, { title: 'demoexam' }) })).toBeDisabled();
+    expect(within(detail).getByRole('button', { name: fillTemplate(copy.viewLiveAriaLabel, { title: 'demoexam' }) })).toBeEnabled();
     expect(within(detail).getByRole('button', { name: fillTemplate(copy.viewSourceUnavailableAriaLabel, { title: 'demoexam' }) })).toBeDisabled();
     expect(within(detail).queryByRole('dialog')).not.toBeInTheDocument();
   });

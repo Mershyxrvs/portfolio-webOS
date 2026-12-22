@@ -766,12 +766,13 @@ export const content: PortfolioContent = {
       description:
         'AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
       thumbnailPath: PROJECT_SLIDES.demoexam[0],
+      liveUrl: 'https://demoexam.mershy.space',
       gallery: projectGalleries.demoexam,
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
-      // Flagship Case study this round: no invented live/GitHub URLs and no
-      // screenshot. Real links and a screenshot arrive later via content.
+      // Flagship, live at its mershy.space subdomain; GitHub repo not yet
+      // supplied, so View source stays dimmed until content adds it.
       flagship: true,
-      status: 'case-study',
+      status: 'live',
       categories: ['devops'],
       overview:
         'demoexam is a web app for practising AWS certification exams under real time pressure. It serves timed mock exams with shuffled question sets, saves progress so a sitting can resume after a refresh, breaks results down by exam category, and gives admins a question-bank UI for maintaining the content.',
@@ -795,10 +796,12 @@ export const content: PortfolioContent = {
       title: 'Trimly URL Shortener',
       description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
       thumbnailPath: PROJECT_SLIDES.trimly[0],
+      liveUrl: 'https://trimly.mershy.space',
+      githubUrl: 'https://github.com/Mershyxrvs/Trimly-url-shortener',
       gallery: projectGalleries.trimly,
       technologies: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions', 'GHCR'],
-      // No live/GitHub URL supplied yet: In progress (never Case study).
-      status: 'in-progress',
+      // Live at trimly.mershy.space (never Case study).
+      status: 'live',
       categories: ['devops'],
       overview:
         'Trimly is a full-stack short-link service with QR codes and click analytics. Supabase provides the data layer with row-level security policies, the React + Vite client is containerized with Docker and served over HTTPS by Caddy, and GitHub Actions builds and publishes the image to GHCR.',
@@ -820,11 +823,11 @@ export const content: PortfolioContent = {
       title: 'News Aggregator',
       description: 'Scheduled news ingestion pipeline with storage and frontend.',
       thumbnailPath: PROJECT_SLIDES['news-aggregator'][0],
+      liveUrl: 'https://news.mershy.space',
       gallery: projectGalleries['news-aggregator'],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci', 'Python', 'Automation'],
-      status: 'in-progress',
+      status: 'live',
       categories: ['aws', 'devops'],
-      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'A serverless news aggregator that pulls articles from RSS feeds through API Gateway and Lambda functions and presents them in a styled frontend. CloudWatch provides observability over the ingestion flow, and the infrastructure is declared in Terraform so the whole system runs on floci locally.',
       highlights: [
@@ -846,11 +849,11 @@ export const content: PortfolioContent = {
       title: 'askmydoc',
       description: 'RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
       thumbnailPath: PROJECT_SLIDES.askmydoc[0],
+      liveUrl: 'https://askmydoc.mershy.space',
       gallery: projectGalleries.askmydoc,
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker', 'AI', 'RAG', 'LLM'],
-      status: 'in-progress',
+      status: 'live',
       categories: ['ai', 'aws'],
-      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'askmydoc is a retrieval-augmented generation app for asking questions over your own PDFs. Uploaded documents are stored in S3, embedded with AWS Bedrock Titan embeddings, and indexed for retrieval (FAISS/pgvector via LangChain); answers are generated with Claude on Bedrock and returned with citations so responses stay grounded in the source material rather than hallucinated. The Next.js frontend talks to a FastAPI backend, and the whole system is packaged with Docker.',
       highlights: [
@@ -873,11 +876,12 @@ export const content: PortfolioContent = {
       title: 'Mershy OS',
       description: 'Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
       thumbnailPath: PROJECT_SLIDES['portfolio-site'][0],
+      liveUrl: 'https://mershy.space',
+      githubUrl: 'https://github.com/Mershyxrvs/portfolio-webOS',
       gallery: projectGalleries['portfolio-site'],
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Portfolio'],
-      status: 'in-progress',
+      status: 'live',
       categories: ['devops'],
-      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
       overview:
         'This portfolio site doubles as a DevOps practice project: a React + TypeScript + Tailwind app styled as a desktop OS, containerized with Docker, and deployed through a GitHub Actions CI/CD pipeline.',
       highlights: [

@@ -200,15 +200,15 @@ describe('ticket 08 gate: project detail keyboard + honest no-dead-link controls
       return { card, back };
     };
 
-    // v5-07: shipped projects have no URLs, so no dead-link control renders.
+    // Shipped projects now supply live/source URLs: bright buttons, never direct links.
     const p1 = content.projects.find((p) => p.id === 'trimly')!;
     const first = await openCard(p1.title);
     expect(within(dialog).getByText(p1.overview!)).toBeInTheDocument();
     expect(within(dialog).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
     const detail = within(dialog).getByRole('region', { name: `${p1.title} project detail` });
     expect(within(detail).getAllByText(p1.architecture![0].title).length).toBeGreaterThan(0);
-    expect(projectLinkButton(detail, 'live', p1.title, true)).toBeDisabled();
-    expect(projectLinkButton(detail, 'source', p1.title, true)).toBeDisabled();
+    expect(projectLinkButton(detail, 'live', p1.title)).toBeEnabled();
+    expect(projectLinkButton(detail, 'source', p1.title)).toBeEnabled();
     expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     // Back by keyboard activation returns focus to the originating card.
@@ -219,8 +219,8 @@ describe('ticket 08 gate: project detail keyboard + honest no-dead-link controls
     const p4 = content.projects.find((p) => p.id === 'portfolio-site')!;
     await openCard(p4.title);
     const detail4 = within(dialog).getByRole('region', { name: `${p4.title} project detail` });
-    expect(projectLinkButton(detail4, 'live', p4.title, true)).toBeDisabled();
-    expect(projectLinkButton(detail4, 'source', p4.title, true)).toBeDisabled();
+    expect(projectLinkButton(detail4, 'live', p4.title)).toBeEnabled();
+    expect(projectLinkButton(detail4, 'source', p4.title)).toBeEnabled();
     expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
   });
 });
@@ -243,12 +243,11 @@ describe('ticket 08 gate: accessible names across all v3 surfaces at once', () =
 
     fireEvent.click(dockButton('Projects'));
     const projects = await screen.findByRole('dialog', { name: /projects/i });
-    // v5-07 supersedes the both-links gate: shipped projects have no URLs,
-    // so no dead-link footer controls render at all.
+    // Shipped demoexam: live URL bright, no source URL yet (dimmed).
     const shipped = content.projects[0];
     fireEvent.click(within(projects).getByRole('button', { name: new RegExp(`view project: ${escapeRe(shipped.title)}`, 'i') }));
     const shippedDetail = within(projects).getByRole('region', { name: `${shipped.title} project detail` });
-    expect(projectLinkButton(shippedDetail, 'live', shipped.title, true)).toBeDisabled();
+    expect(projectLinkButton(shippedDetail, 'live', shipped.title)).toBeEnabled();
     expect(projectLinkButton(shippedDetail, 'source', shipped.title, true)).toBeDisabled();
     expect(within(projects).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 

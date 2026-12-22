@@ -107,12 +107,12 @@ describe('project detail in the mobile sheet', () => {
     // Detail document + sticky footer actions are inside the sheet.
     expect(within(sheet).getByText(project.overview!)).toBeInTheDocument();
     expect(within(sheet).getByRole('heading', { name: content.copy.projects.architectureHeading })).toBeInTheDocument();
-    // Window-media 04 supersedes the both-links assertion: no shipped project
-    // has URLs, so the footer Source/Live actions render dimmed/disabled.
-    expect(project.githubUrl).toBeUndefined();
-    expect(project.liveUrl).toBeUndefined();
-    expect(projectLinkButton(sheet, 'live', project.title, true)).toBeDisabled();
-    expect(projectLinkButton(sheet, 'source', project.title, true)).toBeDisabled();
+    // Shipped projects now supply live (and some source) URLs: bright/enabled
+    // where present; still buttons, never direct links.
+    expect(projectLinkButton(sheet, 'live', project.title, !project.liveUrl)).toBeInTheDocument();
+    expect(projectLinkButton(sheet, 'source', project.title, !project.githubUrl)).toBeInTheDocument();
+    if (project.liveUrl) expect(projectLinkButton(sheet, 'live', project.title)).toBeEnabled();
+    if (project.githubUrl) expect(projectLinkButton(sheet, 'source', project.title)).toBeEnabled();
     expect(within(sheet).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     // Back to the list inside the sheet.
