@@ -85,7 +85,7 @@ describe('desktop shell (public UI seam)', () => {
     expect(screen.getByTestId('menu-clock').textContent?.trim().length).toBeGreaterThan(0);
   });
 
-  it('clicking a desktop icon opens that window; traffic lights close/minimize/maximize it', async () => {
+  it('clicking a desktop icon opens that window; window controls close/minimize/maximize it', async () => {
     await renderAndSkipBoot();
     fireEvent.click(screen.getByRole('button', { name: /open projects/i }));
     expect(await screen.findByRole('dialog', { name: /projects/i })).toBeInTheDocument();
@@ -113,12 +113,61 @@ describe('desktop shell (public UI seam)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /projects/i })).not.toBeInTheDocument());
   });
 
-  it('traffic-light controls are keyboard-focusable buttons with accessible names', async () => {
+  it('window controls are keyboard-focusable buttons with accessible names', async () => {
     await renderAndSkipBoot();
     const close = screen.getByRole('button', { name: /close about me window/i });
     expect(close.tagName).toBe('BUTTON');
     close.focus();
     expect(document.activeElement).toBe(close);
+  });
+
+  it('window controls sit on the right in minimize/maximize-restore/close order, title centered, drag and double-click preserved', async () => {
+    await renderAndSkipBoot();
+    const dialog = await screen.findByRole('dialog', { name: /about me/i });
+    const heading = within(dialog).getByRole('heading', { level: 2 });
+    const titleBar = heading.parentElement as HTMLElement;
+    const controlLabels = () =>
+      within(titleBar)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'));
+
+    // DOM order (tab order) is minimize -> maximize -> close, and the
+    // controls follow the centered title in the title bar (right side,
+    // nothing on the left) rather than leading it.
+    expect(controlLabels()).toEqual([
+      expect.stringMatching(/minimize about me window/i),
+      expect.stringMatching(/maximize about me window/i),
+      expect.stringMatching(/close about me window/i),
+    ]);
+    const firstControl = within(titleBar).getAllByRole('button')[0];
+    expect(
+      heading.compareDocumentPosition(firstControl) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(firstControl.parentElement?.className).toContain('ml-auto');
+    // Close (far right) keeps a red hover treatment.
+    expect(within(titleBar).getAllByRole('button')[2].className).toMatch(/hover:bg-\[#e81123\]/);
+
+    // Pressing a control never starts a title-bar drag.
+    const leftBefore = dialog.style.left;
+    fireEvent.pointerDown(firstControl, { clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(titleBar, { clientX: 200, clientY: 120 });
+    fireEvent.pointerUp(titleBar);
+    expect(screen.getByRole('dialog', { name: /about me/i }).style.left).toBe(leftBefore);
+
+    // Maximize swaps the middle control to its restore label, order kept.
+    fireEvent.click(within(titleBar).getByRole('button', { name: /maximize about me window/i }));
+    expect(screen.getByRole('dialog', { name: /about me/i }).dataset.maximized).toBe('true');
+    expect(controlLabels()).toEqual([
+      expect.stringMatching(/minimize about me window/i),
+      expect.stringMatching(/restore about me window/i),
+      expect.stringMatching(/close about me window/i),
+    ]);
+
+    // Double-clicking the title bar toggles maximize/restore.
+    fireEvent.doubleClick(titleBar);
+    expect(screen.getByRole('dialog', { name: /about me/i }).dataset.maximized).toBe('false');
+    fireEvent.doubleClick(titleBar);
+    expect(screen.getByRole('dialog', { name: /about me/i }).dataset.maximized).toBe('true');
   });
 
   it('other windows stack: opening a second window brings it to front', async () => {

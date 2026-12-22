@@ -46,7 +46,7 @@ interface Props {
   children: ReactNode;
 }
 
-const lightBtn =
+const controlBtn =
   'h-3.5 w-3.5 rounded-full ring-1 ring-black/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 /** How long the genie minimize travel runs before the real state change. */
@@ -278,7 +278,7 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   }
 
   // Terminal-originated fade-close (close <app> / exit): same fade as the
-  // traffic-light close, then dispatch the real close. The request is
+  // window-control close, then dispatch the real close. The request is
   // consumed exactly once (nonce) and settled (cleared) by this frame at
   // commit time; the owner may also clear it early to cancel (reopen).
   const consumedFadeNonce = useRef<number | null>(null);
@@ -295,10 +295,10 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
   // Reopen during the fade cancels the pending close, via two signals:
   // (1) terminal path: the owner clears its request (openApp/overview/
   //     spotlight cancel) — only counts if a request was actually present
-  //     (traffic-light fades have no owner request);
+  //     (window-control fades have no owner request);
   // (2) any path: a WM `open`/bring-to-front bumps zIndex, unlike the
   //     zIndex captured when the fade started (dock/desktop/terminal
-  //     reopen of a traffic-light-fading window lands here).
+  //     reopen of a window-control-fading window lands here).
   const prevFadeRequestRef = useRef(fadeCloseRequest);
   useEffect(() => {
     const hadRequest = prevFadeRequestRef.current;
@@ -370,20 +370,25 @@ export function WindowFrame({ app, win, focused, onClose, onMinimize, onToggleMa
         onPointerMove={onTitlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onDoubleClick={(e) => {
+          // Double-clicking the title bar toggles maximize; a control press never does.
+          if ((e.target as HTMLElement).closest('button')) return;
+          onToggleMaximize();
+        }}
         style={{ touchAction: 'none' }}
       >
-        <div className="flex items-center gap-2">
-          <button type="button" aria-label={fillTemplate(content.copy.shell.windowCloseLabel, { title: app.title })} onClick={onCloseClick} className={`${lightBtn} bg-[#ff5f57]`} />
-          <button type="button" aria-label={fillTemplate(content.copy.shell.windowMinimizeLabel, { title: app.title })} onClick={onMinimizeClick} className={`${lightBtn} bg-[#febc2e]`} />
-          {win.maximized ? (
-            <button type="button" aria-label={fillTemplate(content.copy.shell.windowRestoreLabel, { title: app.title })} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
-          ) : (
-            <button type="button" aria-label={fillTemplate(content.copy.shell.windowMaximizeLabel, { title: app.title })} onClick={onToggleMaximize} className={`${lightBtn} bg-[#28c840]`} />
-          )}
-        </div>
         <h2 className="font-mono-os pointer-events-none absolute left-1/2 -translate-x-1/2 text-[13px] font-medium text-neutral-700 dark:text-neutral-200">
           {app.windowPath}
         </h2>
+        <div className="ml-auto flex items-center gap-2">
+          <button type="button" aria-label={fillTemplate(content.copy.shell.windowMinimizeLabel, { title: app.title })} onClick={onMinimizeClick} className={`${controlBtn} bg-[#febc2e]`} />
+          {win.maximized ? (
+            <button type="button" aria-label={fillTemplate(content.copy.shell.windowRestoreLabel, { title: app.title })} onClick={onToggleMaximize} className={`${controlBtn} bg-[#28c840]`} />
+          ) : (
+            <button type="button" aria-label={fillTemplate(content.copy.shell.windowMaximizeLabel, { title: app.title })} onClick={onToggleMaximize} className={`${controlBtn} bg-[#28c840]`} />
+          )}
+          <button type="button" aria-label={fillTemplate(content.copy.shell.windowCloseLabel, { title: app.title })} onClick={onCloseClick} className={`${controlBtn} bg-[#ff5f57] hover:bg-[#e81123]`} />
+        </div>
       </div>
       <div data-window-body className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       {!win.maximized &&

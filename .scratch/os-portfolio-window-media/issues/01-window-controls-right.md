@@ -6,9 +6,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Controls render right-aligned in minimize → maximize/restore → close order, with the red close hover treatment at the far right.
-- [ ] The title stays centered and the left side has no traffic-light cluster.
-- [ ] Dragging, double-click maximize, minimize travel, and fade-close animations behave as before; pressing a control never starts a drag.
-- [ ] Accessible names and tab order cover all three controls, including the restore label when maximized.
-- [ ] Mobile sheets are unchanged.
+- [x] Controls render right-aligned in minimize → maximize/restore → close order, with the red close hover treatment at the far right.
+- [x] The title stays centered and the left side has no traffic-light cluster.
+- [x] Dragging, double-click maximize, minimize travel, and fade-close animations behave as before; pressing a control never starts a drag.
+- [x] Accessible names and tab order cover all three controls, including the restore label when maximized.
+- [x] Mobile sheets are unchanged.
 - [ ] Spec: `.scratch/os-portfolio-window-media/spec.md`.
