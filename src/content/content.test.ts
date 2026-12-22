@@ -271,10 +271,39 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 project set: demoexam leads as an honest Case
   // study, every project declares a status + filter categories, and no
   // project can claim "Live" without a verified live URL.
-  it('projects are the six v5 slugs, demoexam first as a Case study (v5-01)', () => {
+  it('projects are the five window-media slugs, demoexam first as a Case study (wm-03)', () => {
     expect(content.projects.map((p) => p.id)).toEqual([
-      'demoexam', 'trimly', 'serverless-url-shortener', 'news-aggregator', 'askmydoc', 'portfolio-site',
+      'demoexam', 'trimly', 'news-aggregator', 'askmydoc', 'portfolio-site',
     ]);
+    expect(content.projects.map((p) => p.title)).not.toContain('Serverless URL Shortener');
+    const trimly = content.projects.find((p) => p.id === 'trimly')!;
+    expect(trimly.status).toBe('in-progress');
+    expect(trimly.liveUrl).toBeUndefined();
+    expect(trimly.githubUrl).toBeUndefined();
+    expect(trimly.description).toBe(
+      'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+    );
+    expect(trimly.technologies).toEqual(['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions', 'GHCR']);
+    expect(trimly.thumbnailPath).toBe('/assets/feeds/trimly/01-problem.webp');
+    expect(trimly.gallery).toEqual([
+      '/assets/feeds/trimly/02-architecture.webp',
+      '/assets/feeds/trimly/03-features.webp',
+      '/assets/feeds/trimly/04-security.webp',
+      '/assets/feeds/trimly/05-observability.webp',
+      '/assets/feeds/trimly/06-lessons.webp',
+    ]);
+    const trimlyText = [
+      trimly.description,
+      trimly.overview ?? '',
+      ...(trimly.highlights ?? []),
+      ...(trimly.architecture ?? []).flatMap((s) => [s.title, s.description, s.tech ?? '']),
+      ...trimly.technologies,
+    ].join(' ');
+    expect(trimlyText).toMatch(/QR codes/);
+    expect(trimlyText).toMatch(/click analytics/);
+    expect(trimlyText).toMatch(/row-level security/);
+    expect(trimlyText).not.toMatch(/API Gateway|Lambda|DynamoDB|Terraform|floci|Cognito|Serverless URL Shortener/);
+    expect(trimly.architecture?.map((s) => s.title)).toEqual(['Client', 'Data & security', 'Packaging', 'Delivery']);
     const demo = content.projects[0];
     expect(demo.title).toBe('demoexam');
     expect(demo.status).toBe('case-study');
@@ -304,7 +333,16 @@ describe('content contract', () => {
   // v5-01 supersedes the v4 like-count assertion: posts keep their DevOps
   // captions and 2026 dates, but no fabricated global like count ships.
   it('feed posts keep 2026 DevOps captions without global like counts (v5-01)', () => {
-    expect(content.feedPosts).toHaveLength(7);
+    expect(content.feedPosts.map((f) => f.id)).toEqual([
+      'project-demoexam', 'project-trimly', 'project-news-aggregator',
+      'project-askmydoc', 'project-mershy-os', 'guide-terraform-docker-k8s',
+    ]);
+    const trimlyPost = content.feedPosts.find((f) => f.id === 'project-trimly')!;
+    const trimlyProject = content.projects.find((p) => p.id === 'trimly')!;
+    expect(trimlyPost.cover).toEqual({ kind: 'image', src: '/assets/feeds/trimly/01-problem.webp' });
+    expect(trimlyPost.gallery).toBe(trimlyProject.gallery);
+    expect(trimlyPost.caption).toContain('Trimly:');
+    expect(content.feedPosts.map((f) => f.caption).join(' ')).not.toMatch(/Serverless URL Shortener/);
     for (const f of content.feedPosts) {
       expect(f.date.startsWith('2026-'), `${f.id} dated 2026`).toBe(true);
     }

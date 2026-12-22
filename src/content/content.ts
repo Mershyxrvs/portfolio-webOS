@@ -646,9 +646,8 @@ const experienceCopy: ExperienceCopy = {
  * cover/thumbnail, derived once per slug into `projectGalleries` so a
  * project and its feed post share the identical gallery array reference.
  * Adding a project touches only this record.
- * Note: `/assets/feeds/trimly/` holds the Serverless URL Shortener slides
- * (its `serverless-url-shortener` entries below) — the directory keeps its
- * original name; the Trimly project itself has no photo set.
+ * Note: `/assets/feeds/trimly/` holds the Trimly slides — the directory
+ * keeps its original name (wm-03: Trimly owns the url-shortener photo set).
  */
 const projectSlides: Record<string, string[]> = {
   demoexam: [
@@ -659,7 +658,7 @@ const projectSlides: Record<string, string[]> = {
     '/assets/feeds/demoexam/05-cicd.webp',
     '/assets/feeds/demoexam/06-lessons.webp',
   ],
-  'serverless-url-shortener': [
+  trimly: [
     '/assets/feeds/trimly/01-problem.webp',
     '/assets/feeds/trimly/02-architecture.webp',
     '/assets/feeds/trimly/03-features.webp',
@@ -790,10 +789,12 @@ export const content: PortfolioContent = {
       id: 'trimly',
       title: 'Trimly URL Shortener',
       description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
+      thumbnailPath: projectSlides.trimly[0],
+      gallery: projectGalleries.trimly,
       technologies: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions', 'GHCR'],
-      status: 'case-study',
+      // No live/GitHub URL supplied yet: In progress (never Case study).
+      status: 'in-progress',
       categories: ['devops'],
-      // No photo set of its own yet and no supplied URLs: composed cover, honest case study.
       overview:
         'Trimly is a full-stack short-link service with QR codes and click analytics. Supabase provides the data layer with row-level security policies, the React + Vite client is containerized with Docker and served over HTTPS by Caddy, and GitHub Actions builds and publishes the image to GHCR.',
       highlights: [
@@ -807,33 +808,6 @@ export const content: PortfolioContent = {
         { title: 'Data & security', description: 'Supabase stores links and analytics, with row-level security policies enforcing access.', tech: 'Supabase' },
         { title: 'Packaging', description: 'The app is containerized with Docker for reproducible runs.', tech: 'Docker' },
         { title: 'Delivery', description: 'Caddy serves the app over HTTPS, and GitHub Actions builds and publishes the image to GHCR.', tech: 'Caddy · GitHub Actions · GHCR' },
-      ],
-    },
-    {
-      id: 'serverless-url-shortener',
-      title: 'Serverless URL Shortener',
-      description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
-      thumbnailPath: projectSlides['serverless-url-shortener'][0],
-      gallery: projectGalleries['serverless-url-shortener'],
-      technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'Docker', 'CI/CD'],
-      status: 'in-progress',
-      categories: ['aws', 'devops'],
-      // No githubUrl/liveUrl supplied yet: the detail footer renders no link controls (honest case study).
-      overview:
-        'A serverless URL shortener built end-to-end on AWS: API Gateway (REST and HTTP v2) fronts Lambda functions backed by DynamoDB with Streams, with S3, CloudFront, and Route53 serving the edge. Cognito handles auth, and the whole stack — security, delivery pipeline, and observability included — is defined in Terraform and runs reproducibly in a local floci lab.',
-      highlights: [
-        'Least-privilege IAM/STS access throughout, with KMS encryption and secrets in Secrets Manager / SSM Parameter Store.',
-        'WAFv2 protects the APIs; CloudWatch Logs, Metrics, and RUM keep the service observable.',
-        'Delivery via ECR images built and shipped with CodeBuild, CodeDeploy, and CodePipeline; ACM manages certificates.',
-        'Fully Terraform-managed infrastructure, reproducible locally on floci (AWS local lab) with no cloud account needed.',
-      ],
-      architecture: [
-        { title: 'Edge & routing', description: 'Route53 and CloudFront serve traffic into API Gateway, exposed as both REST and HTTP v2 APIs.', tech: 'CloudFront · Route53' },
-        { title: 'Compute & data', description: 'Lambda functions create and resolve short links against DynamoDB, which uses Streams to propagate changes.', tech: 'Lambda · DynamoDB' },
-        { title: 'Identity & security', description: 'Cognito authenticates users; IAM/STS policies follow least privilege, backed by KMS, Secrets Manager/SSM, and WAFv2.', tech: 'Cognito · IAM · WAFv2' },
-        { title: 'Delivery pipeline', description: 'Container images land in ECR and roll out through CodeBuild, CodeDeploy, and CodePipeline, with ACM-issued certificates.', tech: 'ECR · CodePipeline' },
-        { title: 'Observability', description: 'CloudWatch Logs and Metrics, plus RUM, track requests and errors across the shortener.', tech: 'CloudWatch' },
-        { title: 'Infrastructure as code', description: 'Every resource above is declared in Terraform and applied against floci locally, so the lab rebuilds from scratch anywhere.', tech: 'Terraform · floci' },
       ],
     },
     {
@@ -927,22 +901,13 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-trimly',
-      cover: { kind: 'topic', title: 'Trimly URL Shortener', subtitle: 'React · Supabase · Docker' },
+      cover: { kind: 'image', src: projectSlides.trimly[0] },
+      gallery: projectGalleries.trimly,
       caption:
         'Trimly: Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
       date: '2026-12-20',
       type: 'projects',
       tags: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions'],
-    },
-    {
-      id: 'project-serverless-url-shortener',
-      cover: { kind: 'image', src: projectSlides['serverless-url-shortener'][0] },
-      gallery: projectGalleries['serverless-url-shortener'],
-      caption:
-        'Serverless URL Shortener: AWS short-link service with API Gateway, Lambda, DynamoDB Streams, Cognito, Terraform and a floci local lab.',
-      date: '2026-12-20',
-      type: 'projects',
-      tags: ['AWS', 'API Gateway', 'Lambda', 'DynamoDB', 'Terraform'],
     },
     {
       id: 'project-news-aggregator',
