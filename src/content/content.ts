@@ -654,7 +654,7 @@ const experienceCopy: ExperienceCopy = {
  * Note: `/assets/feeds/trimly/` holds the Trimly slides — the directory
  * keeps its original name (wm-03: Trimly owns the url-shortener photo set).
  */
-const projectSlides: Record<string, string[]> = {
+const PROJECT_SLIDES: Record<string, string[]> = {
   demoexam: [
     '/assets/feeds/demoexam/01-problem.webp',
     '/assets/feeds/demoexam/02-features.webp',
@@ -697,7 +697,7 @@ const projectSlides: Record<string, string[]> = {
   ],
 };
 const projectGalleries: Record<string, string[]> = Object.fromEntries(
-  Object.entries(projectSlides).map(([slug, slides]) => [slug, slides.slice(1)]),
+  Object.entries(PROJECT_SLIDES).map(([slug, slides]) => [slug, slides.slice(1)]),
 );
 
 /**
@@ -765,7 +765,7 @@ export const content: PortfolioContent = {
       title: 'demoexam',
       description:
         'AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
-      thumbnailPath: projectSlides.demoexam[0],
+      thumbnailPath: PROJECT_SLIDES.demoexam[0],
       gallery: projectGalleries.demoexam,
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
       // Flagship Case study this round: no invented live/GitHub URLs and no
@@ -794,7 +794,7 @@ export const content: PortfolioContent = {
       id: 'trimly',
       title: 'Trimly URL Shortener',
       description: 'Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
-      thumbnailPath: projectSlides.trimly[0],
+      thumbnailPath: PROJECT_SLIDES.trimly[0],
       gallery: projectGalleries.trimly,
       technologies: ['React', 'Vite', 'Supabase', 'Docker', 'Caddy', 'GitHub Actions', 'GHCR'],
       // No live/GitHub URL supplied yet: In progress (never Case study).
@@ -819,7 +819,7 @@ export const content: PortfolioContent = {
       id: 'news-aggregator',
       title: 'News Aggregator',
       description: 'Scheduled news ingestion pipeline with storage and frontend.',
-      thumbnailPath: projectSlides['news-aggregator'][0],
+      thumbnailPath: PROJECT_SLIDES['news-aggregator'][0],
       gallery: projectGalleries['news-aggregator'],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci', 'Python', 'Automation'],
       status: 'in-progress',
@@ -845,7 +845,7 @@ export const content: PortfolioContent = {
       id: 'askmydoc',
       title: 'askmydoc',
       description: 'RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
-      thumbnailPath: projectSlides.askmydoc[0],
+      thumbnailPath: PROJECT_SLIDES.askmydoc[0],
       gallery: projectGalleries.askmydoc,
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker', 'AI', 'RAG', 'LLM'],
       status: 'in-progress',
@@ -872,7 +872,7 @@ export const content: PortfolioContent = {
       id: 'portfolio-site',
       title: 'Mershy OS',
       description: 'Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
-      thumbnailPath: projectSlides['portfolio-site'][0],
+      thumbnailPath: PROJECT_SLIDES['portfolio-site'][0],
       gallery: projectGalleries['portfolio-site'],
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Portfolio'],
       status: 'in-progress',
@@ -896,7 +896,7 @@ export const content: PortfolioContent = {
   feedPosts: [
     {
       id: 'project-demoexam',
-      cover: { kind: 'image', src: projectSlides.demoexam[0] },
+      cover: { kind: 'image', src: PROJECT_SLIDES.demoexam[0] },
       gallery: projectGalleries.demoexam,
       caption:
         'demoexam: AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
@@ -906,7 +906,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-trimly',
-      cover: { kind: 'image', src: projectSlides.trimly[0] },
+      cover: { kind: 'image', src: PROJECT_SLIDES.trimly[0] },
       gallery: projectGalleries.trimly,
       caption:
         'Trimly: Full-stack URL shortener. React + Vite + Supabase, Docker, Caddy HTTPS, GitHub Actions CI to GHCR.',
@@ -916,7 +916,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-news-aggregator',
-      cover: { kind: 'image', src: projectSlides['news-aggregator'][0] },
+      cover: { kind: 'image', src: PROJECT_SLIDES['news-aggregator'][0] },
       gallery: projectGalleries['news-aggregator'],
       caption: 'News Aggregator: Scheduled news ingestion pipeline with storage and frontend.',
       date: '2026-12-20',
@@ -925,7 +925,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-askmydoc',
-      cover: { kind: 'image', src: projectSlides.askmydoc[0] },
+      cover: { kind: 'image', src: PROJECT_SLIDES.askmydoc[0] },
       gallery: projectGalleries.askmydoc,
       caption: 'askmydoc: RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
       date: '2026-12-20',
@@ -934,7 +934,7 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-mershy-os',
-      cover: { kind: 'image', src: projectSlides['portfolio-site'][0] },
+      cover: { kind: 'image', src: PROJECT_SLIDES['portfolio-site'][0] },
       gallery: projectGalleries['portfolio-site'],
       caption:
         'Mershy OS: Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
@@ -1307,12 +1307,14 @@ export function safeHref(value: string | undefined): string | undefined {
 }
 
 /**
- * Honest status for display (v5-parity): a project is only ever shown as Live
- * when it actually supplies a well-formed live URL. A declared `live` status
- * with no URL degrades to Case study, so the badge can never overclaim.
+ * Honest status for display: a well-formed live URL promotes any declared
+ * status to Live (badge agrees with the bright View live button); a declared
+ * `live` with no/invalid URL demotes to In progress (never Case study).
+ * Case-study / in-progress without a URL stay as declared.
  */
 export function resolveProjectStatus(project: Pick<Project, 'status' | 'liveUrl'>): ProjectStatus {
-  return project.status === 'live' && !safeHref(project.liveUrl) ? 'case-study' : project.status;
+  if (safeHref(project.liveUrl)) return 'live';
+  return project.status === 'live' ? 'in-progress' : project.status;
 }
 
 /** Flattened, de-duplicated skill names across all groups (terminal/count consumers). */

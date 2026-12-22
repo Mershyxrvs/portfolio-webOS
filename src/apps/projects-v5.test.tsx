@@ -270,7 +270,9 @@ describe('Projects v5 (ticket 07)', () => {
     render(<ProjectsWindow projects={[overclaimed]} />);
 
     const card = cardFor(overclaimed.title);
-    expect(within(card).getByText(copy.statusCaseStudy)).toBeInTheDocument();
+    // Declared Live without a URL demotes to In progress, never Case study.
+    expect(within(card).getByText(copy.statusInProgress)).toBeInTheDocument();
+    expect(within(card).queryByText(copy.statusCaseStudy)).not.toBeInTheDocument();
     expect(within(card).queryByText(copy.statusLive)).not.toBeInTheDocument();
   });
 

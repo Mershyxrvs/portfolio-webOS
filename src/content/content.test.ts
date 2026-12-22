@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { content, assetPaths, flattenSkillGroups, isWellFormedUrl } from './content';
+import { content, assetPaths, flattenSkillGroups, isWellFormedUrl, resolveProjectStatus } from './content';
 import { APP_IDS } from '../apps/registry';
 
 function assertUnique(ids: string[], label: string) {
@@ -516,4 +516,19 @@ describe('content contract', () => {
     expect(APP_IDS).not.toContain('resume');
     expect(APP_IDS).not.toContain('certifications');
   });
+});
+
+describe('resolveProjectStatus', () => {
+  const cases: Array<[string, Parameters<typeof resolveProjectStatus>[0], string]> = [
+    ['liveUrl promotes in-progress to live', { status: 'in-progress', liveUrl: 'https://example.com/x' }, 'live'],
+    ['liveUrl promotes case-study to live', { status: 'case-study', liveUrl: 'https://example.com/x' }, 'live'],
+    ['liveUrl keeps live', { status: 'live', liveUrl: 'https://example.com/x' }, 'live'],
+    ['declared live without url demotes to in-progress', { status: 'live' }, 'in-progress'],
+    ['declared live with malformed url demotes to in-progress', { status: 'live', liveUrl: 'javascript:alert(1)' }, 'in-progress'],
+    ['case-study without url stays case-study', { status: 'case-study' }, 'case-study'],
+    ['in-progress without url stays in-progress', { status: 'in-progress' }, 'in-progress'],
+  ];
+  for (const [name, input, expected] of cases) {
+    it(name, () => expect(resolveProjectStatus(input)).toBe(expected));
+  }
 });

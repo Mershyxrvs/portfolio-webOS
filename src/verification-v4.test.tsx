@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { projectLinkButton } from './test/projectLinkActions';
 import { render, screen, fireEvent, waitFor, cleanup, within, act, renderHook } from '@testing-library/react';
 import App from './App';
 import { MenuBar } from './components/MenuBar';
@@ -245,8 +246,8 @@ describe('v4 gate: Projects detail architecture + Back focus', () => {
 
     // Window-media 04: no URL shipped, so footer Source/Live actions are
     // dimmed/disabled (never dead links).
-    expect(within(detail).getByRole('button', { name: new RegExp(`view live unavailable.*${project.title}`, 'i') })).toBeDisabled();
-    expect(within(detail).getByRole('button', { name: new RegExp(`view source code unavailable.*${project.title}`, 'i') })).toBeDisabled();
+    expect(projectLinkButton(detail, 'live', project.title, true)).toBeDisabled();
+    expect(projectLinkButton(detail, 'source', project.title, true)).toBeDisabled();
     expect(within(dialog).queryByRole('link', { name: /view live|view source code/i })).not.toBeInTheDocument();
 
     back.focus();
