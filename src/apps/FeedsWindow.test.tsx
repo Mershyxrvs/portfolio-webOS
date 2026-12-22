@@ -1,6 +1,7 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
-import { FeedsWindow, FEED_COVER_ASPECT_RATIO, FEED_IMAGE_ASPECT_RATIO, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
+import { FeedsWindow, FEED_COVER_ASPECT_RATIO, FEED_LIKES_STORAGE_KEY } from './FeedsWindow';
+import { SLIDE_ASPECT_RATIO } from '../components/ImageCarousel';
 import App from '../App';
 import { content, type FeedPost, type FeedPostType } from '../content/content';
 
@@ -477,7 +478,7 @@ describe('Feeds post-card layout (v5 parity)', () => {
     const img = cover(/Image post/);
     expect(img).toHaveAttribute('src', '/assets/mershy-3d.jpg');
     expect(screen.getByRole('group', { name: /Post images: Image post/ })).toHaveStyle({
-      aspectRatio: FEED_IMAGE_ASPECT_RATIO,
+      aspectRatio: SLIDE_ASPECT_RATIO,
     });
   });
 
