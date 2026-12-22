@@ -639,56 +639,62 @@ const experienceCopy: ExperienceCopy = {
 
 /**
  * One shared slide list per project slug (final-fixes 01): each project's
- * photos are declared exactly once here, and both its Projects entry
- * (`thumbnailPath` + `gallery`) and its feed post (`cover.src` + `gallery`)
- * reference these same arrays, so the two surfaces always agree in order.
- * The gallery is every slide after the cover/thumbnail.
+ * photos are declared exactly once here, keyed by project id, and both its
+ * Projects entry (`thumbnailPath` + `gallery`) and its feed post
+ * (`cover.src` + `gallery`) reference these same arrays, so the two
+ * surfaces always agree in order. The gallery is every slide after the
+ * cover/thumbnail, derived once per slug into `projectGalleries` so a
+ * project and its feed post share the identical gallery array reference.
+ * Adding a project touches only this record.
+ * Note: `/assets/feeds/trimly/` holds the Serverless URL Shortener slides
+ * (its `serverless-url-shortener` entries below) — the directory keeps its
+ * original name; the Trimly project itself has no photo set.
  */
-const demoexamSlides = [
-  '/assets/feeds/demoexam/01-problem.webp',
-  '/assets/feeds/demoexam/02-features.webp',
-  '/assets/feeds/demoexam/03-architecture.webp',
-  '/assets/feeds/demoexam/04-security.webp',
-  '/assets/feeds/demoexam/05-cicd.webp',
-  '/assets/feeds/demoexam/06-lessons.webp',
-];
-const demoexamGallery = demoexamSlides.slice(1);
-const serverlessUrlShortenerSlides = [
-  '/assets/feeds/trimly/01-problem.webp',
-  '/assets/feeds/trimly/02-architecture.webp',
-  '/assets/feeds/trimly/03-features.webp',
-  '/assets/feeds/trimly/04-security.webp',
-  '/assets/feeds/trimly/05-observability.webp',
-  '/assets/feeds/trimly/06-lessons.webp',
-];
-const serverlessUrlShortenerGallery = serverlessUrlShortenerSlides.slice(1);
-const newsAggregatorSlides = [
-  '/assets/feeds/news-aggregator/01-problem.webp',
-  '/assets/feeds/news-aggregator/02-architecture.webp',
-  '/assets/feeds/news-aggregator/03-features.webp',
-  '/assets/feeds/news-aggregator/04-decisions.webp',
-  '/assets/feeds/news-aggregator/05-pipeline.webp',
-  '/assets/feeds/news-aggregator/06-lessons.webp',
-];
-const newsAggregatorGallery = newsAggregatorSlides.slice(1);
-const askmydocSlides = [
-  '/assets/feeds/askmydoc/01-problem.webp',
-  '/assets/feeds/askmydoc/02-architecture.webp',
-  '/assets/feeds/askmydoc/03-features.webp',
-  '/assets/feeds/askmydoc/04-decisions.webp',
-  '/assets/feeds/askmydoc/05-privacy.webp',
-  '/assets/feeds/askmydoc/06-lessons.webp',
-];
-const askmydocGallery = askmydocSlides.slice(1);
-const mershyOsSlides = [
-  '/assets/feeds/mershy-os/01-problem.webp',
-  '/assets/feeds/mershy-os/02-projects.webp',
-  '/assets/feeds/mershy-os/03-feeds.webp',
-  '/assets/feeds/mershy-os/04-architecture.webp',
-  '/assets/feeds/mershy-os/05-mobile.webp',
-  '/assets/feeds/mershy-os/06-lessons.webp',
-];
-const mershyOsGallery = mershyOsSlides.slice(1);
+const projectSlides: Record<string, string[]> = {
+  demoexam: [
+    '/assets/feeds/demoexam/01-problem.webp',
+    '/assets/feeds/demoexam/02-features.webp',
+    '/assets/feeds/demoexam/03-architecture.webp',
+    '/assets/feeds/demoexam/04-security.webp',
+    '/assets/feeds/demoexam/05-cicd.webp',
+    '/assets/feeds/demoexam/06-lessons.webp',
+  ],
+  'serverless-url-shortener': [
+    '/assets/feeds/trimly/01-problem.webp',
+    '/assets/feeds/trimly/02-architecture.webp',
+    '/assets/feeds/trimly/03-features.webp',
+    '/assets/feeds/trimly/04-security.webp',
+    '/assets/feeds/trimly/05-observability.webp',
+    '/assets/feeds/trimly/06-lessons.webp',
+  ],
+  'news-aggregator': [
+    '/assets/feeds/news-aggregator/01-problem.webp',
+    '/assets/feeds/news-aggregator/02-architecture.webp',
+    '/assets/feeds/news-aggregator/03-features.webp',
+    '/assets/feeds/news-aggregator/04-decisions.webp',
+    '/assets/feeds/news-aggregator/05-pipeline.webp',
+    '/assets/feeds/news-aggregator/06-lessons.webp',
+  ],
+  askmydoc: [
+    '/assets/feeds/askmydoc/01-problem.webp',
+    '/assets/feeds/askmydoc/02-architecture.webp',
+    '/assets/feeds/askmydoc/03-features.webp',
+    '/assets/feeds/askmydoc/04-decisions.webp',
+    '/assets/feeds/askmydoc/05-privacy.webp',
+    '/assets/feeds/askmydoc/06-lessons.webp',
+  ],
+  'portfolio-site': [
+    '/assets/feeds/mershy-os/01-problem.webp',
+    '/assets/feeds/mershy-os/02-projects.webp',
+    '/assets/feeds/mershy-os/03-feeds.webp',
+    '/assets/feeds/mershy-os/04-architecture.webp',
+    '/assets/feeds/mershy-os/05-mobile.webp',
+    '/assets/feeds/mershy-os/06-lessons.webp',
+  ],
+};
+const projectGalleries: Record<string, string[]> = Object.fromEntries(
+  Object.entries(projectSlides).map(([slug, slides]) => [slug, slides.slice(1)]),
+);
 
 /**
  * Single typed content source. Swap values / asset files at the fixed paths
@@ -755,8 +761,8 @@ export const content: PortfolioContent = {
       title: 'demoexam',
       description:
         'AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
-      thumbnailPath: demoexamSlides[0],
-      gallery: demoexamGallery,
+      thumbnailPath: projectSlides.demoexam[0],
+      gallery: projectGalleries.demoexam,
       technologies: ['Vanilla JS', 'Express', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Caddy'],
       // Flagship Case study this round: no invented live/GitHub URLs and no
       // screenshot. Real links and a screenshot arrive later via content.
@@ -807,8 +813,8 @@ export const content: PortfolioContent = {
       id: 'serverless-url-shortener',
       title: 'Serverless URL Shortener',
       description: 'A serverless URL shortener on AWS — API Gateway, Lambda, and DynamoDB — with all infrastructure managed in Terraform and reproducible locally on floci.',
-      thumbnailPath: serverlessUrlShortenerSlides[0],
-      gallery: serverlessUrlShortenerGallery,
+      thumbnailPath: projectSlides['serverless-url-shortener'][0],
+      gallery: projectGalleries['serverless-url-shortener'],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'DynamoDB', 'Terraform', 'S3', 'CloudFront', 'Cognito', 'floci', 'Docker', 'CI/CD'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -834,8 +840,8 @@ export const content: PortfolioContent = {
       id: 'news-aggregator',
       title: 'News Aggregator',
       description: 'Scheduled news ingestion pipeline with storage and frontend.',
-      thumbnailPath: newsAggregatorSlides[0],
-      gallery: newsAggregatorGallery,
+      thumbnailPath: projectSlides['news-aggregator'][0],
+      gallery: projectGalleries['news-aggregator'],
       technologies: ['AWS API Gateway', 'AWS Lambda', 'RSS', 'Terraform', 'CloudWatch', 'floci', 'Python', 'Automation'],
       status: 'in-progress',
       categories: ['aws', 'devops'],
@@ -860,8 +866,8 @@ export const content: PortfolioContent = {
       id: 'askmydoc',
       title: 'askmydoc',
       description: 'RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
-      thumbnailPath: askmydocSlides[0],
-      gallery: askmydocGallery,
+      thumbnailPath: projectSlides.askmydoc[0],
+      gallery: projectGalleries.askmydoc,
       technologies: ['Next.js', 'FastAPI', 'TypeScript', 'Tailwind CSS', 'shadcn/ui', 'TanStack Query', 'LangChain', 'FAISS/pgvector', 'AWS Bedrock', 'S3', 'Docker', 'AI', 'RAG', 'LLM'],
       status: 'in-progress',
       categories: ['ai', 'aws'],
@@ -887,8 +893,8 @@ export const content: PortfolioContent = {
       id: 'portfolio-site',
       title: 'Mershy OS',
       description: 'Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
-      thumbnailPath: mershyOsSlides[0],
-      gallery: mershyOsGallery,
+      thumbnailPath: projectSlides['portfolio-site'][0],
+      gallery: projectGalleries['portfolio-site'],
       technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Portfolio'],
       status: 'in-progress',
       categories: ['devops'],
@@ -911,8 +917,8 @@ export const content: PortfolioContent = {
   feedPosts: [
     {
       id: 'project-demoexam',
-      cover: { kind: 'image', src: demoexamSlides[0] },
-      gallery: demoexamGallery,
+      cover: { kind: 'image', src: projectSlides.demoexam[0] },
+      gallery: projectGalleries.demoexam,
       caption:
         'demoexam: AWS mock exam platform. 143-question bank, Mock/Practice modes, category results, Docker + GitHub Actions + Caddy. Neo-brutalist redesign.',
       date: '2026-12-20',
@@ -930,8 +936,8 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-serverless-url-shortener',
-      cover: { kind: 'image', src: serverlessUrlShortenerSlides[0] },
-      gallery: serverlessUrlShortenerGallery,
+      cover: { kind: 'image', src: projectSlides['serverless-url-shortener'][0] },
+      gallery: projectGalleries['serverless-url-shortener'],
       caption:
         'Serverless URL Shortener: AWS short-link service with API Gateway, Lambda, DynamoDB Streams, Cognito, Terraform and a floci local lab.',
       date: '2026-12-20',
@@ -940,8 +946,8 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-news-aggregator',
-      cover: { kind: 'image', src: newsAggregatorSlides[0] },
-      gallery: newsAggregatorGallery,
+      cover: { kind: 'image', src: projectSlides['news-aggregator'][0] },
+      gallery: projectGalleries['news-aggregator'],
       caption: 'News Aggregator: Scheduled news ingestion pipeline with storage and frontend.',
       date: '2026-12-20',
       type: 'projects',
@@ -949,8 +955,8 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-askmydoc',
-      cover: { kind: 'image', src: askmydocSlides[0] },
-      gallery: askmydocGallery,
+      cover: { kind: 'image', src: projectSlides.askmydoc[0] },
+      gallery: projectGalleries.askmydoc,
       caption: 'askmydoc: RAG document Q&A. Upload, embeddings, retrieval, grounded answers.',
       date: '2026-12-20',
       type: 'projects',
@@ -958,8 +964,8 @@ export const content: PortfolioContent = {
     },
     {
       id: 'project-mershy-os',
-      cover: { kind: 'image', src: mershyOsSlides[0] },
-      gallery: mershyOsGallery,
+      cover: { kind: 'image', src: projectSlides['portfolio-site'][0] },
+      gallery: projectGalleries['portfolio-site'],
       caption:
         'Mershy OS: Portfolio as an operating system. Liquid Glass, live wallpaper, Projects, Feeds, Terminal, Island.',
       date: '2026-12-20',
