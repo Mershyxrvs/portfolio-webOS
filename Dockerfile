@@ -14,7 +14,14 @@ COPY . .
 RUN npm run build
 
 # --- Stage 3: runtime (static nginx only; no Node, no node_modules) ----------
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
+# Pull the latest Alpine security fixes available for this base release so
+# the Trivy gate (HIGH/CRITICAL, exit-code 1) reflects patched packages.
+# apk needs root; the unprivileged image runs as `nginx`, restored below.
+USER root
+# Two passes: busybox (the running shell) only upgrades on the second pass.
+RUN apk upgrade --no-cache && apk upgrade --no-cache
+USER nginx
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx/server.conf /etc/nginx/conf.d/default.conf
